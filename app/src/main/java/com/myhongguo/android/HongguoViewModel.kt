@@ -233,7 +233,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         autoPlayNext = preferences.getBoolean("auto_play_next", true),
         autoPictureInPicture = initialAutoPictureInPicture,
         backgroundPlayback = initialBackgroundPlayback,
-        portraitImmersiveIdleSeconds = PortraitImmersiveRules.clamp(
+        portraitImmersiveIdleSeconds = PortraitImmersiveRules.normalize(
             preferences.getInt("portrait_immersive_idle_seconds", PortraitImmersiveRules.DEFAULT_SECONDS)),
         sleepTimer = SleepTimerUiState(
             finishCurrentEpisodeAfterCountdown = preferences.getBoolean("sleep_timer_finish_episode", true),

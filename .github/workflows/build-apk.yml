@@ -11,6 +11,12 @@ on:
 permissions:
   contents: write
 
+# 同一个 ci-latest Release 只能串行发布：并发 run 会互相覆盖 tag 与 update.json，
+# 先跑完的反而可能被后跑完的旧版本号盖住，造成版本回退。串行即可根除。
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +29,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      # gradle/actions 接管 Gradle 依赖缓存与守护进程，比 setup-java 内置的 cache 覆盖更完整。
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       # ubuntu runner 自带 Android SDK，直接用，避免额外的 setup action 失败。
       - name: Use preinstalled Android SDK
@@ -60,15 +69,35 @@ jobs:
           keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
           echo "keystore ok"
 
+      # versionCode 以上一次发布的 update.json 为基准 +1，彻底摆脱 run_number 归零
+      # （删重建 workflow、re-run 同一 run 编号）导致的版本号回退。
+      - name: Resolve versionCode from last release
+        run: |
+          set -euo pipefail
+          BASE=$(( 1000 + ${{ github.run_number }} ))
+          PREV=""
+          URL="https://github.com/478821567/Qingyun/releases/download/ci-latest/update.json"
+          if curl -fsSL --retry 3 --retry-delay 2 --max-time 30 "$URL" -o /tmp/prev-update.json; then
+            PREV=$(python3 -c "import json;print(json.load(open('/tmp/prev-update.json')).get('versionCode') or '')" 2>/dev/null || true)
+          fi
+          if printf '%s' "$PREV" | grep -Eq '^[0-9]+$'; then
+            VC=$(( PREV + 1 ))
+            if [ "$VC" -lt "$BASE" ]; then VC="$BASE"; fi
+            echo "上次发布 versionCode=$PREV -> 本次 $VC"
+          else
+            VC="$BASE"
+            echo "::warning::未读到 ci-latest/update.json 的 versionCode，本次回退到 run_number 口径：$VC"
+          fi
+          echo "APP_VC=$VC" >> "$GITHUB_ENV"
+
       - name: Build release APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -e
           chmod +x gradlew
-          # 构建号从 build 01 起算（本仓库首次运行即 01），versionCode 独立起步 1001 保证每次递增。
           BN=$(printf '%02d' "$BUILD_NUMBER")
-          VC=$(( 1000 + BUILD_NUMBER ))
+          VC="${APP_VC:?versionCode 未解析，拒绝以空值构建}"
           VN=$(TZ=Asia/Shanghai date +%Y.%m.%d)
           echo "build=$BN versionCode=$VC versionName=$VN"
           echo "APP_BN=$BN" >> "$GITHUB_ENV"

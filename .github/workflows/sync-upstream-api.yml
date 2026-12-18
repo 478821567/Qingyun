@@ -33,12 +33,19 @@ jobs:
           git remote add upstream https://github.com/OOIUa/hongguo-android.git 2>/dev/null \
             || git remote set-url upstream https://github.com/OOIUa/hongguo-android.git
           git fetch --depth=1 upstream main
+          OOIUA_SHA="$(git rev-parse upstream/main)"
+          echo "OOIUA 上游 commit: ${OOIUA_SHA}"
+          echo "sha=${OOIUA_SHA}" >> "$GITHUB_OUTPUT"
           # 目录不存在时只告警跳过，不把工作流跑成红灯（结构变化需要人工介入，但不是同步失败）。
           if ! git cat-file -e "upstream/main:${UPSTREAM_PATH}" 2>/dev/null; then
             echo "::warning::OOIUA 上游仓库里找不到 ${UPSTREAM_PATH}，目录结构可能已变化，本次跳过。"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # 先清空本地目录再检出：git checkout <rev> -- <path> 不删上游已删掉的文件，
+          # 残留旧类会变成仍在编译的“幽灵类”。
+          rm -rf "$UPSTREAM_PATH"
+          mkdir -p "$UPSTREAM_PATH"
           git checkout "upstream/main" -- "$UPSTREAM_PATH"
           grep -rl 'com\.hongguo\.android' "$UPSTREAM_PATH" 2>/dev/null \
             | xargs -r sed -i 's/com\.hongguo\.android/com.myhongguo.android/g' || true
@@ -123,7 +130,12 @@ jobs:
               echo "compiled_changed=false" >> "$GITHUB_OUTPUT"
               ;;
           esac
-          git commit -m "chore: 同步上游双线路源"
+          OOIUA_SHA="${{ steps.ooiua.outputs.sha }}"
+          if [ -n "$OOIUA_SHA" ]; then
+            git commit -m "chore: 同步上游双线路源（OOIUA ${OOIUA_SHA:0:12}）"
+          else
+            git commit -m "chore: 同步上游双线路源"
+          fi
           git pull --rebase origin main
           git push origin HEAD:main
 

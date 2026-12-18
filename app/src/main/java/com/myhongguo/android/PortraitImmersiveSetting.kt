@@ -20,13 +20,23 @@ internal object PortraitImmersiveRules {
     /** 自定义加减的步进（秒）。 */
     const val STEP_SECONDS = 5
 
-    /** 弹层里的固定档位（不含「不开启」与「自定义」）。 */
-    val PRESET_SECONDS = listOf(5, 10, 30, 60)
+    /** 最小可用档位。历史上存在过的 5 秒档已下线，低于它的非零值统一上抬到这里。 */
+    const val MIN_SECONDS = 10
+
+    /** 弹层里的固定档位（不含「不开启」与「自定义」）。最短 10 秒。 */
+    val PRESET_SECONDS = listOf(10, 30, 60)
 
     /** 自定义输入页的快捷档位。 */
     val QUICK_SECONDS = listOf(90, 120, 180, 300)
 
     fun clamp(seconds: Int): Int = seconds.coerceIn(0, MAX_SECONDS)
+
+    /** 老配置兼容：把已下线的 5 秒这类低位值上抬到 [MIN_SECONDS]，
+     *  避免弹层里出现没有任何档位选中、却显示成「自定义 5 秒」的状态。 */
+    fun normalize(seconds: Int): Int {
+        val value = clamp(seconds)
+        return if (value in 1 until MIN_SECONDS) MIN_SECONDS else value
+    }
 
     fun isEnabled(seconds: Int): Boolean = clamp(seconds) > 0
 
