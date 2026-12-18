@@ -1,0 +1,183 @@
+name: Sync dual upstream video sources
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  # 空映射写法：允许手动触发，否则 GitHub 会认为这个 workflow 不可手动运行。
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-upstream-api
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 线路一：OOIUA/hongguo-android。
+      # 参与编译：拉下来的 api 目录就地覆盖 app/src/main/java/com/hongguo/api，包名归一化后进入构建。
+      - name: Sync line 1 - OOIUA (compiled api)
+        id: ooiua
+        run: |
+          set -euo pipefail
+          UPSTREAM_PATH="app/src/main/java/com/hongguo/api"
+          git remote add upstream https://github.com/OOIUa/hongguo-android.git 2>/dev/null \
+            || git remote set-url upstream https://github.com/OOIUa/hongguo-android.git
+          git fetch --depth=1 upstream main
+          # 目录不存在时只告警跳过，不把工作流跑成红灯（结构变化需要人工介入，但不是同步失败）。
+          if ! git cat-file -e "upstream/main:${UPSTREAM_PATH}" 2>/dev/null; then
+            echo "::warning::OOIUA 上游仓库里找不到 ${UPSTREAM_PATH}，目录结构可能已变化，本次跳过。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git checkout "upstream/main" -- "$UPSTREAM_PATH"
+          grep -rl 'com\.hongguo\.android' "$UPSTREAM_PATH" 2>/dev/null \
+            | xargs -r sed -i 's/com\.hongguo\.android/com.myhongguo.android/g' || true
+          git add -A "$UPSTREAM_PATH"
+          # 必须用 add 之后的暂存区来判断：之前用 git status 判断，
+          # 结果状态有变化但归一化后无实际差异，走到 commit 就报 nothing to commit 失败。
+          if git diff --cached --quiet -- "$UPSTREAM_PATH"; then
+            echo "OOIUA 线路代码无变化"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          git diff --cached --stat -- "$UPSTREAM_PATH"
+
+      # 线路二：N3urda/hongguoTV。
+      # 只做源码镜像存档，落到 upstream/hongguoTV/core/，不在任何 Gradle source set 内，
+      # 因此不参与编译、也不改包名，方便直接与上游 diff。
+      - name: Sync line 2 - N3urda (source mirror)
+        id: n3urda
+        run: |
+          set -euo pipefail
+          TV_REPO="https://github.com/N3urda/hongguoTV.git"
+          TV_PATH="kotlin-tv/core/src/main/kotlin/com/hongguotv/core"
+          DEST="upstream/hongguoTV/core"
+          git remote add tv "$TV_REPO" 2>/dev/null \
+            || git remote set-url tv "$TV_REPO"
+          git fetch --depth=1 tv main
+          TV_SHA=$(git rev-parse FETCH_HEAD)
+          echo "N3urda 上游 commit: ${TV_SHA}"
+          if ! git cat-file -e "FETCH_HEAD:${TV_PATH}" 2>/dev/null; then
+            echo "::warning::N3urda 上游仓库里找不到 ${TV_PATH}，目录结构可能已变化，本次跳过。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TMP="$(mktemp -d)"
+          # 用 archive 提取，避免 git checkout --path 把无关目录写进暂存区。
+          git archive FETCH_HEAD "$TV_PATH" | tar -x -C "$TMP"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          cp -R "$TMP/$TV_PATH/." "$DEST/"
+          rm -rf "$TMP"
+          TV_STATUS="$(git status --porcelain -- "$DEST")"
+          if [ -n "$TV_STATUS" ]; then
+            {
+              echo "repo: N3urda/hongguoTV"
+              echo "branch: main"
+              echo "commit: ${TV_SHA}"
+              echo "path: ${TV_PATH}"
+              echo "synced_at: $(TZ=Asia/Shanghai date +%Y-%m-%dT%H:%M:%S)"
+            } > upstream/hongguoTV/REVISION.txt
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "N3urda 线路源码有变化："
+            printf '%s\n' "$TV_STATUS" | head -50
+          else
+            echo "N3urda 线路源码无变化"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 两条线路统一在一次提交里落库，避免各拉各推导致的 rebase 冲突。
+      - name: Commit and push
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "api-sync-bot"
+          git config user.email "api-sync-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "两条线路均无变化，不提交。"
+            echo "compiled_changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED_FILES="$(git diff --cached --name-only)"
+          echo "本次变更文件："
+          printf '%s\n' "$CHANGED_FILES"
+          # 只有参与编译的 api 目录变化才值得重新构建 APK；
+          # 线路二只是源码镜像，不参与编译，变化时只提交不构建。
+          case "$CHANGED_FILES" in
+            *"app/src/main/java/com/hongguo/api/"*)
+              echo "compiled_changed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "compiled_changed=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+          git commit -m "chore: 同步上游双线路源"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      # 参与编译的线路确有变化才构建；镜像线路变化或无变化时直接跳过。
+      - name: Trigger APK build
+        if: steps.commit.outputs.compiled_changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build-apk.yml --ref main -R 478821567/Qingyun
+          echo "已触发 Build APK（参与编译的线路有变化）"
+
+  # 仓库保活：公开仓库连续 60 天无活动会被 GitHub 自动停用 schedule。
+  # 每月 1 号、15 号（北京时间）只改 my.txt 末尾时间戳并提交到 main。
+  # build-apk.yml 已配置 paths-ignore: my.txt，因此这次提交不会触发 APK 构建。
+  keepalive:
+    needs: sync
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Touch my.txt
+        run: |
+          set -e
+          DAY=$(TZ=Asia/Shanghai date +%d)
+          if [ "$DAY" != "01" ] && [ "$DAY" != "15" ]; then
+            echo "今天是 ${DAY} 号，不是保活日（每月 01 / 15 号），跳过。"
+            exit 0
+          fi
+          if [ ! -f my.txt ]; then
+            echo "my.txt 不存在，跳过保活。"
+            exit 0
+          fi
+          git config user.name "keepalive-bot"
+          git config user.email "keepalive-bot@users.noreply.github.com"
+          git pull --rebase origin main
+          if grep -q "^// last-keepalive:" my.txt; then
+            sed -i '/^\/\/ last-keepalive:/d' my.txt
+          fi
+          if [ -n "$(tail -c 1 my.txt)" ]; then
+            echo "" >> my.txt
+          fi
+          TIME=$(TZ=Asia/Shanghai date +%Y-%m-%dT%H:%M:%S)
+          echo "// last-keepalive: ${TIME}" >> my.txt
+          git add my.txt
+          if git diff --cached --quiet; then
+            echo "my.txt 无变化，跳过提交。"
+            exit 0
+          fi
+          git commit -m "chore: keepalive ${TIME}"
+          git push origin HEAD:main
+          echo "保活提交完成：${TIME}"
