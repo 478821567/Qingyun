@@ -837,7 +837,6 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
     }
 }
 
-@Composable
 /** 播放线路右侧展示值：自动命中时显示「自动 · OOIUA」，让用户知道自动落在了哪条线路。 */
 private fun playbackSourceValue(sourceId: String): String {
     val label = PlaybackProviders.optionLabel(sourceId)
@@ -859,6 +858,7 @@ private fun updateSourceValue(source: UpdateSource, active: UpdateSource?): Stri
     return "${source.label} · ${active.label}"
 }
 
+@Composable
 internal fun PlaybackSourceCard(
     state: HongguoUiState,
     model: HongguoViewModel,
