@@ -1,4 +1,4 @@
-name: Build APK
+name: 构建 APK
 
 on:
   # 暂停自动构建：此前为 main 分支有任何改动即触发，现改为仅手动触发。

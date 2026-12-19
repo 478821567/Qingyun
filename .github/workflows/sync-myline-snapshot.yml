@@ -1,4 +1,4 @@
-name: Sync MYLINE snapshot
+name: 同步 MYLINE 快照
 
 # 手动触发的 MYLINE 快照同步工作流。
 #

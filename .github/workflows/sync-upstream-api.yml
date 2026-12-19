@@ -1,4 +1,4 @@
-name: Pull upstream source and build APK
+name: 更新源码并构建 APK
 
 # 一键拉源更新：把线路 1（OOIUA）的上游 api 目录拉到本仓库、提交并触发 APK 构建。
 #
