@@ -46,20 +46,18 @@ internal object UpstreamWatch {
     /** 一条线路可以按顺序尝试多个公开接口，取到第一个非空标记为止。 */
     private class Target(val id: String, val label: String, val sources: List<Pair<String, String>>)
 
+    /**
+     * 只跟踪线路 1 的上游仓库。
+     *
+     * 线路 2（MYLINE）是本仓库内冻结的自维护快照，不随任何外部仓库变动；
+     * 线路 3（OFFICIAL）直连官网，也不存在「上游仓库发布」这回事。
+     * 因此这里不再登记其它同源仓库，避免用与播放无关的更新提示干扰判断。
+     */
     private val targets = listOf(
         Target(
             "ooiua", "OOIUA",
             listOf(
                 "https://api.github.com/repos/OOIUA/hongguo-android/releases/latest" to "tag_name",
-            ),
-        ),
-        Target(
-            "hongguotv", "N3urda",
-            listOf(
-                // 优先用发布版本号，和上面那条线路保持同样的展示；发布页取不到再看 tag，最后退回提交号。
-                "https://api.github.com/repos/N3urda/hongguoTV/releases/latest" to "tag_name",
-                "https://api.github.com/repos/N3urda/hongguoTV/tags?per_page=1" to "name",
-                "https://api.github.com/repos/N3urda/hongguoTV/commits?per_page=1" to "sha",
             ),
         ),
     )
@@ -71,7 +69,7 @@ internal object UpstreamWatch {
             .build()
     }
 
-    /** 读取两条上游的最新标记，并与本 APK 构建时的快照比对；网络失败的行返回空标记。 */
+    /** 读取线路 1 上游的最新标记，并与本 APK 构建时的快照比对；网络失败的行返回空标记。 */
     suspend fun refresh(context: Context): List<Line> = withContext(Dispatchers.IO) {
         val snapshot = snapshot(context)
         targets.map { target ->

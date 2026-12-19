@@ -1,10 +1,26 @@
-name: Sync dual upstream video sources
+name: Pull upstream source and build APK
+
+# 一键拉源更新：把线路 1（OOIUA）的上游 api 目录拉到本仓库、提交并触发 APK 构建。
+#
+# 三条线路的分工决定了本工作流只处理一条上游：
+#   线路 1 OOIUA   —— 跟随 OOIUa/hongguo-android，本工作流每天/手动拉一次。
+#   线路 2 MYLINE  —— 仓库内冻结的自维护快照（com.myhongguo.android.source.myline），
+#                     不跟随任何外部仓库；只有上游出现协议级改动时才人工打补丁。
+#                     本工作流只做「上游文件结构与快照是否对得上」的提示，不改动快照。
+#   线路 3 OFFICIAL —— 直连官网游客链路，无外部仓库可拉。
+#
+# 因此这里不再拉取任何第三方同源仓库（原 N3urda 镜像与其告警已移除）。
 
 on:
   schedule:
     - cron: "0 18 * * *"
   # 空映射写法：允许手动触发，否则 GitHub 会认为这个 workflow 不可手动运行。
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: "无代码变化时也构建一次 APK"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -17,19 +33,21 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    env:
+      # 参与编译的目录：上游 api 源码，拉下来就地覆盖。
+      UPSTREAM_PATH: app/src/main/java/com/hongguo/api
+      # 自维护快照目录：只用于一致性提示，绝不被本工作流覆盖。
+      MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
     steps:
-      - name: Checkout fork
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # 线路一：OOIUA/hongguo-android。
-      # 参与编译：拉下来的 api 目录就地覆盖 app/src/main/java/com/hongguo/api，包名归一化后进入构建。
-      - name: Sync line 1 - OOIUA (compiled api)
+      - name: Fetch upstream OOIUA
         id: ooiua
         run: |
           set -euo pipefail
-          UPSTREAM_PATH="app/src/main/java/com/hongguo/api"
           git remote add upstream https://github.com/OOIUa/hongguo-android.git 2>/dev/null \
             || git remote set-url upstream https://github.com/OOIUa/hongguo-android.git
           git fetch --depth=1 upstream main
@@ -43,7 +61,7 @@ jobs:
             exit 0
           fi
           # 先清空本地目录再检出：git checkout <rev> -- <path> 不删上游已删掉的文件，
-          # 残留旧类会变成仍在编译的“幽灵类”。
+          # 残留旧类会变成仍在编译的「幽灵类」。
           rm -rf "$UPSTREAM_PATH"
           mkdir -p "$UPSTREAM_PATH"
           git checkout "upstream/main" -- "$UPSTREAM_PATH"
@@ -53,58 +71,30 @@ jobs:
           # 必须用 add 之后的暂存区来判断：之前用 git status 判断，
           # 结果状态有变化但归一化后无实际差异，走到 commit 就报 nothing to commit 失败。
           if git diff --cached --quiet -- "$UPSTREAM_PATH"; then
-            echo "OOIUA 线路代码无变化"
+            echo "线路 1（OOIUA）代码无变化"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
           git diff --cached --stat -- "$UPSTREAM_PATH"
 
-      # 线路二：N3urda/hongguoTV。
-      # 只做源码镜像存档，落到 upstream/hongguoTV/core/，不在任何 Gradle source set 内，
-      # 因此不参与编译、也不改包名，方便直接与上游 diff。
-      - name: Sync line 2 - N3urda (source mirror)
-        id: n3urda
+      # 只提示、不改动：确认上游文件集合与 MYLINE 快照是否还对得上。
+      # 数量不等通常意味着上游新增/删除了文件，属于需要人工判断是否升级快照的信号；
+      # 数量相等但播放仍失败时，才是签名/设备字段这类小补丁（直接改 myline 内对应文件）。
+      - name: Check MYLINE snapshot drift
+        if: steps.ooiua.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          TV_REPO="https://github.com/N3urda/hongguoTV.git"
-          TV_PATH="kotlin-tv/core/src/main/kotlin/com/hongguotv/core"
-          DEST="upstream/hongguoTV/core"
-          git remote add tv "$TV_REPO" 2>/dev/null \
-            || git remote set-url tv "$TV_REPO"
-          git fetch --depth=1 tv main
-          TV_SHA=$(git rev-parse FETCH_HEAD)
-          echo "N3urda 上游 commit: ${TV_SHA}"
-          if ! git cat-file -e "FETCH_HEAD:${TV_PATH}" 2>/dev/null; then
-            echo "::warning::N3urda 上游仓库里找不到 ${TV_PATH}，目录结构可能已变化，本次跳过。"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          TMP="$(mktemp -d)"
-          # 用 archive 提取，避免 git checkout --path 把无关目录写进暂存区。
-          git archive FETCH_HEAD "$TV_PATH" | tar -x -C "$TMP"
-          rm -rf "$DEST"
-          mkdir -p "$DEST"
-          cp -R "$TMP/$TV_PATH/." "$DEST/"
-          rm -rf "$TMP"
-          TV_STATUS="$(git status --porcelain -- "$DEST")"
-          if [ -n "$TV_STATUS" ]; then
-            {
-              echo "repo: N3urda/hongguoTV"
-              echo "branch: main"
-              echo "commit: ${TV_SHA}"
-              echo "path: ${TV_PATH}"
-              echo "synced_at: $(TZ=Asia/Shanghai date +%Y-%m-%dT%H:%M:%S)"
-            } > upstream/hongguoTV/REVISION.txt
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "N3urda 线路源码有变化："
-            printf '%s\n' "$TV_STATUS" | head -50
+          UP_COUNT=$(find "$UPSTREAM_PATH" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l)
+          MY_COUNT=$(find "$MYLINE_PATH" -type f \( -name '*.java' -o -name '*.kt' \) \
+            ! -name 'MylineSource.kt' ! -name 'MylineBridge.java' | wc -l)
+          echo "上游 api 文件数：${UP_COUNT}，MYLINE 快照文件数：${MY_COUNT}"
+          if [ "$UP_COUNT" != "$MY_COUNT" ]; then
+            echo "::warning::MYLINE 快照与上游文件数不一致，上游可能新增或删除了类，请评估是否需要同步快照。"
           else
-            echo "N3urda 线路源码无变化"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "MYLINE 快照文件集合与上游一致，无需调整。"
           fi
 
-      # 两条线路统一在一次提交里落库，避免各拉各推导致的 rebase 冲突。
       - name: Commit and push
         id: commit
         run: |
@@ -113,44 +103,34 @@ jobs:
           git config user.email "api-sync-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "两条线路均无变化，不提交。"
-            echo "compiled_changed=false" >> "$GITHUB_OUTPUT"
+            echo "上游无变化，不提交。"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          CHANGED_FILES="$(git diff --cached --name-only)"
           echo "本次变更文件："
-          printf '%s\n' "$CHANGED_FILES"
-          # 只有参与编译的 api 目录变化才值得重新构建 APK；
-          # 线路二只是源码镜像，不参与编译，变化时只提交不构建。
-          case "$CHANGED_FILES" in
-            *"app/src/main/java/com/hongguo/api/"*)
-              echo "compiled_changed=true" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "compiled_changed=false" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
+          git diff --cached --name-only
           OOIUA_SHA="${{ steps.ooiua.outputs.sha }}"
           if [ -n "$OOIUA_SHA" ]; then
-            git commit -m "chore: 同步上游双线路源（OOIUA ${OOIUA_SHA:0:12}）"
+            git commit -m "chore: 同步上游源（OOIUA ${OOIUA_SHA:0:12}）"
           else
-            git commit -m "chore: 同步上游双线路源"
+            git commit -m "chore: 同步上游源"
           fi
           git pull --rebase origin main
           git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
 
-      # 参与编译的线路确有变化才构建；镜像线路变化或无变化时直接跳过。
+      # GITHUB_TOKEN 推送不会触发其它 workflow，必须显式触发一次构建。
       - name: Trigger APK build
-        if: steps.commit.outputs.compiled_changed == 'true'
+        if: steps.commit.outputs.pushed == 'true' || inputs.force_build
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh workflow run build-apk.yml --ref main -R 478821567/Qingyun
-          echo "已触发 Build APK（参与编译的线路有变化）"
+          echo "已触发 Build APK"
 
   # 仓库保活：公开仓库连续 60 天无活动会被 GitHub 自动停用 schedule。
   # 每月 1 号、15 号（北京时间）只改 my.txt 末尾时间戳并提交到 main。
-  # build-apk.yml 已配置 paths-ignore: my.txt，因此这次提交不会触发 APK 构建。
+  # build-apk.yml 只能被 workflow_dispatch 触发，因此这次提交不会额外产生构建。
   keepalive:
     needs: sync
     if: always()

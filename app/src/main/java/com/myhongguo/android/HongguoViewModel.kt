@@ -182,7 +182,7 @@ data class HongguoUiState(
     /** 长按手势锁定的倍速，仅在本次播放会话内有效，不随 [playbackSpeed] 持久化。 */
     val sessionPlaybackSpeed: Float? = null,
     val playbackQuality: String = "",
-    /** 取源线路：auto / ooiua / hongguotv，见 [com.myhongguo.android.source.PlaybackProviders]。 */
+    /** 取源线路：auto / ooiua / myline / official，见 [com.myhongguo.android.source.PlaybackProviders]。 */
     val playbackSource: String = com.myhongguo.android.source.PlaybackProviders.AUTO,
     val playerAspectMode: PlayerAspectMode = PlayerAspectMode.FIT,
     val resumePlayWhenReady: Boolean = true,

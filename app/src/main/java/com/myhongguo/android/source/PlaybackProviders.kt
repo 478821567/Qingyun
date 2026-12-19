@@ -2,6 +2,7 @@ package com.myhongguo.android.source
 
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.Stream
+import com.myhongguo.android.source.myline.MylineSource
 
 /**
  * 取源线路抽象：把「如何拿到某一集的播放轨道」与播放壳解耦。
@@ -14,7 +15,7 @@ import com.hongguo.api.service.Stream
  * encrypt / definition / size / publicDurationSeconds。
  */
 interface PlaybackProvider {
-    /** 持久化与设置页使用的稳定标识，例如 ooiua / hongguotv。 */
+    /** 持久化与设置页使用的稳定标识，例如 ooiua / myline / official。 */
     val id: String
 
     /** 设置页展示名。 */
@@ -28,13 +29,63 @@ interface PlaybackProvider {
     fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack
 }
 
-/** 原 OOIUA 线路：就是改造前壳层直接调用的 AppSource，行为完全等价。 */
+/** 线路 1 OOIUA：每天跟随上游 OOIUa/hongguo-android 更新的主线路。 */
 object OoiuaProvider : PlaybackProvider {
     override val id = "ooiua"
     override val label = "OOIUA"
 
     override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
         AppSource.fetch(vid, quality, seriesId)
+}
+
+/**
+ * 线路 2 MYLINE：自维护 API 快照（方案 B）。
+ *
+ * 冻结在 `com.myhongguo.android.source.myline` 下的一份独立协议实现，与线路 1 不共享
+ * 任何代码、配置和匿名设备身份。上游停更或改坏时线路 1 失效，本线路仍可独立取源，
+ * 通常只需在上游出现签名/设备字段变更时人工打一次小补丁。
+ */
+object MylineProvider : PlaybackProvider {
+    override val id = "myline"
+    override val label = "MYLINE"
+
+    override val available: Boolean get() = MylineSource.available
+
+    override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
+        bridge(MylineSource.apiFetch(vid, quality, seriesId))
+}
+
+/**
+ * 线路 3 OFFICIAL：官网游客链路。
+ *
+ * 直接走 hongguoduanju.com 的匿名访客播放页，只对官网开放的剧集有效，
+ * 且必须知道剧集编号；超出官网开放范围时抛异常，由调度层回落其它线路。
+ */
+object OfficialProvider : PlaybackProvider {
+    override val id = "official"
+    override val label = "OFFICIAL"
+
+    override val available: Boolean get() = MylineSource.available
+
+    override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
+        bridge(MylineSource.officialFetch(vid, quality, seriesId))
+}
+
+/**
+ * 线路 2、3 走的是独立副本，返回的是副本包里的 `Stream.VideoTrack`；壳层与播放器只知道
+ * `com.hongguo.api.service.Stream.VideoTrack`。两者字段完全对应，这里逐字段搬运，
+ * 使副本对壳层完全透明。字段增删时只需改这一处。
+ */
+private fun bridge(
+    track: com.myhongguo.android.source.myline.service.Stream.VideoTrack,
+): Stream.VideoTrack = Stream.VideoTrack().also { out ->
+    out.url = track.url
+    out.backupUrls.addAll(track.backupUrls)
+    out.spadeA = track.spadeA
+    out.encrypt = track.encrypt
+    out.definition = track.definition
+    out.size = track.size
+    out.publicDurationSeconds = track.publicDurationSeconds
 }
 
 /**
@@ -46,8 +97,14 @@ object OoiuaProvider : PlaybackProvider {
 object PlaybackProviders {
     const val AUTO = "auto"
 
-    /** 已登记线路；接入新上游时在此追加，顺序即「自动」模式的优先顺序。 */
-    private val registry: List<PlaybackProvider> = listOf(OoiuaProvider, TvProvider)
+    /**
+     * 已登记线路；接入新上游时在此追加，顺序即「自动」模式的优先顺序。
+     *
+     * 顺序含义：主线路上游最新 → 自维护快照最稳定 → 官网游客链路覆盖最窄。
+     * 前一条失败才顺延下一条，因此「自动」模式下任何一条可用都能出片。
+     */
+    private val registry: List<PlaybackProvider> =
+        listOf(OoiuaProvider, MylineProvider, OfficialProvider)
 
     @Volatile
     private var selected: String = AUTO

@@ -1,5 +1,0 @@
-repo: N3urda/hongguoTV
-branch: main
-commit: 2ee83941702e2c5cf072199bbdb7ba158b991d58
-path: kotlin-tv/core/src/main/kotlin/com/hongguotv/core
-synced_at: 2026-12-17T19:52:14
