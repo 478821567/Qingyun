@@ -791,6 +791,14 @@ internal class DanmakuView(
             }
         }
 
+        // 绘制降采样要跟着实测帧间隔走，不能只信 relayout 时读到的刷新率：起播后系统可能按内容
+        // 帧率把面板从 120Hz 切到 60Hz（也可能被系统自动切），而 relayout 不会因此重跑。若仍用
+        // 旧的 skip=2，60Hz 下就变成每两帧画一次，弹幕掉到 30fps 绘制，看着一顿一顿。
+        // 每帧按 frameDtAvgMs 反推出“约 60fps 绘制”的 skip，刷新率怎么变都不会掉帧感。
+        if (playing && frameDtAvgMs > 0.0) {
+            paintFrameSkip = round(16.6667 / frameDtAvgMs).toInt().coerceAtLeast(1)
+        }
+
         // 弹幕在飞就置脏；真正画不画由下面的 VSync 帧数降采样决定。
         if (playing && active.isNotEmpty()) dirty = true
 
