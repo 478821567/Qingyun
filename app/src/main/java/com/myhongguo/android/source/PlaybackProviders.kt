@@ -3,6 +3,7 @@ package com.myhongguo.android.source
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.Stream
 import com.myhongguo.android.source.myline.MylineSource
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 取源线路抽象：把「如何拿到某一集的播放轨道」与播放壳解耦。
@@ -109,6 +110,19 @@ object PlaybackProviders {
     @Volatile
     private var selected: String = AUTO
 
+    /**
+     * 自动模式的健康度记录：线路 id → 最近一次成功取源的时间戳。
+     *
+     * 取源成功立即刷新时间戳，失败则删除该条记录。效果是：成功过的线路优先复用，
+     * 刚失败过的线路退回登记顺序后排，下一次请求不会在坏线路上白等一轮超时。
+     * 只存在内存里，进程重启后回到登记顺序，避免一次偶发失败被长期固化。
+     */
+    private val lastSuccessAt = ConcurrentHashMap<String, Long>()
+
+    /** 进程内最近一次成功取源命中的线路，用于设置页提示「自动」实际落在哪条线路上。 */
+    @Volatile
+    private var lastHitId: String? = null
+
     fun all(): List<PlaybackProvider> = registry
 
     /** 设置页可选的全部取值，auto 在最前。 */
@@ -125,35 +139,85 @@ object PlaybackProviders {
 
     /** 应用持久化设置；非法值一律回落到 auto。 */
     fun applySelected(id: String?) {
-        selected = if (id != null && id in optionIds() && isAvailable(id)) id else AUTO
+        val next = if (id != null && id in optionIds() && isAvailable(id)) id else AUTO
+        if (next == selected) return
+        selected = next
+        // 线路设置一变，上一轮的成功/失败记录就不再代表用户当前的取源意图。
+        resetHealth()
     }
 
     fun current(): String = selected
 
     /** 取源入口：按设置组装候选顺序，逐条尝试，全部失败才抛出最后一次异常。 */
     @Throws(Exception::class)
-    fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack {
+    fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
+        fetchRouted(vid, quality, seriesId).track
+
+    /**
+     * 同 [fetch]，额外返回本次实际命中的线路。
+     *
+     * 壳层需要「自动到底走了哪条线路」时用这个入口，避免为了拿命中线路而在外部
+     * 复刻一遍候选顺序。命中结果同时刷新健康度记录。
+     */
+    @Throws(Exception::class)
+    fun fetchRouted(vid: String, quality: String, seriesId: String?): RoutedTrack {
         val order = candidates()
         var last: Exception? = null
         for (provider in order) {
             try {
-                return provider.fetch(vid, quality, seriesId)
+                val track = provider.fetch(vid, quality, seriesId)
+                markSucceeded(provider.id)
+                return RoutedTrack(track, provider.id, provider.label)
             } catch (cancelled: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw cancelled
             } catch (failure: Exception) {
+                markFailed(provider.id)
                 last = failure
             }
         }
         throw last ?: IllegalStateException("没有可用的取源线路")
     }
 
+    private fun markSucceeded(id: String) {
+        lastSuccessAt[id] = System.currentTimeMillis()
+        lastHitId = id
+    }
+
+    private fun markFailed(id: String) {
+        lastSuccessAt.remove(id)
+    }
+
+    /** 进程内最近一次成功命中的线路 id；本次进程还没有成功取源过时为 null。 */
+    fun recentHitId(): String? = lastHitId
+
+    /** 最近一次成功命中的线路展示名，例如 OOIUA；用于设置页「自动」的实际命中提示。 */
+    fun recentHitLabel(): String? =
+        lastHitId?.let { id -> registry.firstOrNull { it.id == id }?.label }
+
+    /** 清空健康度与命中记录，测试和用户手动重置时使用。 */
+    fun resetHealth() {
+        lastSuccessAt.clear()
+        lastHitId = null
+    }
+
     private fun candidates(): List<PlaybackProvider> {
         val usable = registry.filter { it.available }
         if (usable.isEmpty()) throw IllegalStateException("没有可用的取源线路")
         val current = selected
-        if (current == AUTO) return usable
-        val fixed = usable.firstOrNull { it.id == current } ?: return usable
-        return listOf(fixed) + usable.filter { it.id != current }
+        if (current != AUTO) {
+            val fixed = usable.firstOrNull { it.id == current } ?: return usable
+            return listOf(fixed) + usable.filter { it.id != current }
+        }
+        // 自动：最近成功过的线路优先；从未成功或刚刚失败过的保持登记顺序排在后面。
+        // sortedByDescending 是稳定排序，未命中过的线路因此仍按 OOIUA → MYLINE → OFFICIAL 排列。
+        return usable.sortedByDescending { lastSuccessAt[it.id] ?: Long.MIN_VALUE }
     }
 }
+
+/** 一次取源的结果：播放轨道与本次实际命中的线路。 */
+data class RoutedTrack(
+    val track: Stream.VideoTrack,
+    val providerId: String,
+    val providerLabel: String,
+)

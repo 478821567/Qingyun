@@ -65,11 +65,21 @@ private val MoreSheetBorder = Color.White.copy(alpha = 0.08f)
 private val MoreSheetTrackBg = Color.Black.copy(alpha = 0.34f)
 private val MoreQualityOrder = listOf("", "1080p", "720p", "480p")
 
-private fun moreQualityHint(quality: String): String = when (quality.lowercase(Locale.ROOT)) {
-    "1080p" -> "超清画质 · 细节更锐利"
-    "720p" -> "高清均衡 · 兼顾流量"
-    "480p" -> "标清省流 · 弱网更稳"
-    else -> "智能匹配当前网络"
+/** 本集实际命中的取源线路；离线或缓存路径没有线路信息时保持原样。 */
+private fun moreSourceHint(providerLabel: String): String =
+    if (providerLabel.isBlank()) "" else " · 线路 $providerLabel"
+
+private fun moreQualityHint(quality: String, actualDefinition: String = ""): String {
+    val base = when (quality.lowercase(Locale.ROOT)) {
+        "1080p" -> "超清画质 · 细节更锐利"
+        "720p" -> "高清均衡 · 兼顾流量"
+        "480p" -> "标清省流 · 弱网更稳"
+        else -> "智能匹配当前网络"
+    }
+    if (quality.isNotEmpty()) return base
+    // 自动档补上本集实际拿到的档位，否则用户看到「自动」也不知道当前画质。
+    val actual = actualDefinition.trim()
+    return if (actual.isEmpty() || actual == "?") base else "$base · 本集 $actual"
 }
 
 private fun moreQualityShortLabel(quality: String): String =
@@ -333,7 +343,7 @@ private fun MoreMainView(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("清晰度", color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(moreQualityHint(state.playbackQuality), color = Color.White.copy(alpha = 0.50f), fontSize = 11.sp)
+            Text(moreQualityHint(state.playbackQuality, state.video?.qualityLabel.orEmpty()) + moreSourceHint(state.video?.providerLabel.orEmpty()), color = Color.White.copy(alpha = 0.50f), fontSize = 11.sp)
         }
         Row(Modifier.fillMaxWidth().moreSegmentTrack(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             MoreQualityOrder.forEach { quality ->

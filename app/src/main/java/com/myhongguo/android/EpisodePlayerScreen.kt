@@ -772,7 +772,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         }
     }
     val qualityButton: @Composable () -> Unit = {
-        val currentQuality = playbackQualityLabel(state.playbackQuality)
+        val currentQuality = playbackQualityDisplay(state.playbackQuality, activeVideo?.qualityLabel.orEmpty())
         TextButton(
             onClick = { showQuality = !showQuality; if (showQuality) showSpeed = false },
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),

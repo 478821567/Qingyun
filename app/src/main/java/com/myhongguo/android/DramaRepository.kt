@@ -104,6 +104,8 @@ data class PreparedVideo(
     val requestId: Long = 0,
     val session: ProgressiveMedia.Session? = null,
     val qualityLabel: String = "",
+    /** 本次实际命中的取源线路展示名，例如 OOIUA；来自线路缓存或历史路径时为空。 */
+    val providerLabel: String = "",
 )
 
 /** UI uses the on-device Java core directly; no localhost service is involved. */
@@ -309,8 +311,8 @@ class DramaRepository {
                         }
                     }
                 }
-                val track = try {
-                    withSourceRetry { PlaybackProviders.fetch(episode.id, quality, seriesId) }
+                val routed = try {
+                    withSourceRetry { PlaybackProviders.fetchRouted(episode.id, quality, seriesId) }
                 } catch (failure: Exception) {
                     context.ensureActive()
                     if (quality.isEmpty() && failure !is CancellationException && !listener.isCancelled()) {
@@ -319,14 +321,18 @@ class DramaRepository {
                     throw failure
                 }
                 context.ensureActive()
+                val track = routed.track
+                val providerLabel = routed.providerLabel
                 val qualityLabel = track.definition.orEmpty().takeUnless { it == "?" }.orEmpty()
                 track.publicDurationSeconds?.let { duration ->
-                    Stream.cachedPath(episode.id, quality, duration)?.let { return@runInterruptible PreparedVideo(episode.id, it, qualityLabel = qualityLabel) }
+                    Stream.cachedPath(episode.id, quality, duration)?.let {
+                        return@runInterruptible PreparedVideo(episode.id, it, qualityLabel = qualityLabel, providerLabel = providerLabel)
+                    }
                 }
                 try {
                     allocated = ProgressiveMedia.open(track, listener)
                     opening = false
-                    PreparedVideo(episode.id, "", session = allocated, qualityLabel = qualityLabel)
+                    PreparedVideo(episode.id, "", session = allocated, qualityLabel = qualityLabel, providerLabel = providerLabel)
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (unsupported: ProgressiveMedia.UnsupportedException) {
                     if (!allowFallback) throw unsupported
@@ -335,7 +341,7 @@ class DramaRepository {
                         override fun update(stage: String, done: Long, total: Long) { if (context.isActive) progress(stage, done, total) }
                         override fun isCancelled(): Boolean = !context.isActive || Thread.currentThread().isInterrupted
                     })
-                    PreparedVideo(episode.id, path, qualityLabel = qualityLabel)
+                    PreparedVideo(episode.id, path, qualityLabel = qualityLabel, providerLabel = providerLabel)
                 }
             }
             handedOff = true

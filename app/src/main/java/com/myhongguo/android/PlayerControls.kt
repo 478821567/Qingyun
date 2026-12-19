@@ -34,6 +34,20 @@ internal val PlaybackQualities = listOf("", "480p", "720p", "1080p")
 
 internal fun playbackQualityLabel(quality: String): String = quality.ifEmpty { "自动" }
 
+/**
+ * 控制条与设置页上的清晰度展示文案。
+ *
+ * 自动档只写「自动」，用户看不出本集实际拿到的画质，这里把播放轨道的实际档位一并带上，
+ * 例如「自动·1080P」。档位逐集可能变化，因此必须每次从当前播放轨道读取，不能缓存。
+ */
+internal fun playbackQualityDisplay(quality: String, actualDefinition: String): String {
+    if (quality.isNotEmpty()) return quality
+    val actual = actualDefinition.trim()
+    if (actual.isEmpty() || actual == "?") return "自动"
+    // 上游可能给 1080p / 1080P / 4K 等不同写法，统一成全大写，纯数字则补 P。
+    return "自动·" + if (actual.all { it.isDigit() }) "${actual}P" else actual.uppercase()
+}
+
 enum class PlayerAspectMode(val key: String, val label: String) {
     FIT("fit", "原始比例"),
     ZOOM("zoom", "等比铺满");

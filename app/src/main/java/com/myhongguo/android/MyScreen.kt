@@ -838,6 +838,27 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
 }
 
 @Composable
+/** 播放线路右侧展示值：自动命中时显示「自动 · OOIUA」，让用户知道自动落在了哪条线路。 */
+private fun playbackSourceValue(sourceId: String): String {
+    val label = PlaybackProviders.optionLabel(sourceId)
+    if (sourceId != PlaybackProviders.AUTO) return label
+    val hit = PlaybackProviders.recentHitLabel() ?: return label
+    return "$label · $hit"
+}
+
+/** 播放线路副标题：自动模式说明排序依据，并带上本次进程最近一次命中的线路。 */
+private fun playbackSourceSubtitle(sourceId: String): String {
+    if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，失败时依次回退其余线路"
+    val hit = PlaybackProviders.recentHitLabel()
+    return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度依次尝试，最近命中 $hit"
+}
+
+/** 更新线路右侧展示值：自动命中时显示「自动 · 加速线路 1」，否则照常显示所选线路。 */
+private fun updateSourceValue(source: UpdateSource, active: UpdateSource?): String {
+    if (source != UpdateSource.AUTO || active == null || active == UpdateSource.AUTO) return source.label
+    return "${source.label} · ${active.label}"
+}
+
 internal fun PlaybackSourceCard(
     state: HongguoUiState,
     model: HongguoViewModel,
@@ -868,14 +889,14 @@ internal fun PlaybackSourceCard(
                 ) {
                     Text("播放线路", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "自动 :  自动切换可用线路",
+                        text = playbackSourceSubtitle(state.playbackSource),
                         color = Muted,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                     )
                 }
                 Text(
-                    text = PlaybackProviders.optionLabel(state.playbackSource),
+                    text = playbackSourceValue(state.playbackSource),
                     color = AccentInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -1847,7 +1868,7 @@ internal fun AboutSoftwareScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(updateState.source.label, color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(updateSourceValue(updateState.source, updateState.activeSource), color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Icon(AppIcons.ChevronRight, null, Modifier.size(16.dp), tint = Muted)
                     }
                 }
