@@ -849,7 +849,7 @@ private fun playbackSourceValue(sourceId: String): String {
 private fun playbackSourceSubtitle(sourceId: String): String {
     if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，失败时依次回退其余线路"
     val hit = PlaybackProviders.recentHitLabel()
-    return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度依次尝试，最近命中 $hit"
+    return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度已命中 · $hit"
 }
 
 /** 更新线路右侧展示值：自动命中时显示「自动 · 加速线路 1」，否则照常显示所选线路。 */
