@@ -1,0 +1,277 @@
+name: Sync MYLINE snapshot
+
+# 手动触发的 MYLINE 快照同步工作流。
+#
+# 为什么单独做一个：
+#   sync-upstream-api.yml 只负责拉线路 1（OOIUA），对 MYLINE 只打 warning、绝不改快照。
+#   当出现 "MYLINE 快照与上游文件数不一致" 的 warning，或者线路 2 播放失败需要补协议时，
+#   由人在本工作流手动点一次，把上游最新 api 快照整体同步进 MYLINE。
+#
+# 边界（重要）：
+#   1. 本工作流只改代码并提交，不触发 Build APK。构建仍由人工手动跑 build-apk.yml。
+#   2. MYLINE 自维护的 MylineSource.kt / service/MylineBridge.java 在任何模式下都不会被删除或覆写。
+#   3. 包名改写：com.hongguo.api -> com.myhongguo.android.source.myline。
+#   4. 如果只是上游文件数没变、但播放失败要打签名字段小补丁，不要跑本工作流（apply-full 会覆盖本地补丁），
+#      直接手工改 MYLINE 里对应文件即可。
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "apply-full=全量对齐上游(新增/删除/覆写) | apply-additive=只补上游新增文件 | report=只出对比报告不提交"
+        type: choice
+        options:
+          - apply-full
+          - apply-additive
+          - report
+        default: apply-full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-myline-snapshot
+  cancel-in-progress: false
+
+jobs:
+  sync-myline:
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM_PATH: app/src/main/java/com/hongguo/api
+      MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
+      # MYLINE 独有的自维护文件（相对 MYLINE_PATH），永远不参与删除与覆写
+      KEEP_FILES: MylineSource.kt service/MylineBridge.java
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream OOIUA
+        id: up
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/OOIUa/hongguo-android.git 2>/dev/null \
+            || git remote set-url upstream https://github.com/OOIUa/hongguo-android.git
+          git fetch --depth=1 upstream main
+          SHA="$(git rev-parse upstream/main)"
+          echo "上游 commit: ${SHA}"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          if ! git cat-file -e "upstream/main:${UPSTREAM_PATH}" 2>/dev/null; then
+            echo "::error::上游仓库中不存在 ${UPSTREAM_PATH}，目录结构可能已变更，请人工确认后再同步。"
+            exit 1
+          fi
+
+      - name: Stage upstream snapshot with package rewrite
+        run: |
+          set -euo pipefail
+          NEW="$RUNNER_TEMP/myline-new"
+          STAGE="$RUNNER_TEMP/myline-stage"
+          rm -rf "$NEW" "$STAGE"
+          mkdir -p "$NEW" "$STAGE"
+          # 抽到隔离临时目录，避免后续平铺时误删上游真实存在的同名子目录
+          git archive "upstream/main" "$UPSTREAM_PATH" | tar -x -C "$STAGE"
+          SRC="$STAGE/$UPSTREAM_PATH"
+          if [ ! -d "$SRC" ]; then
+            echo "::error::暂存目录中找不到 ${UPSTREAM_PATH}，同步中止。"
+            exit 1
+          fi
+          # 包名改写：整套 MYLINE 命名空间替换上游 api 命名空间
+          find "$SRC" -type f \( -name '*.java' -o -name '*.kt' \) -print0 \
+            | xargs -0 -r sed -i 's/com\.hongguo\.api\b/com.myhongguo.android.source.myline/g'
+          # 平铺到 NEW 根，使相对路径与 MYLINE_PATH 一一对应
+          cp -a "$SRC/." "$NEW/"
+          rm -rf "$STAGE"
+          COUNT=$(find "$NEW" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l | tr -d ' ')
+          echo "上游快照文件数：${COUNT}"
+
+      - name: Diff MYLINE against upstream snapshot
+        id: diff
+        run: |
+          set -euo pipefail
+          NEW="$RUNNER_TEMP/myline-new"
+          CUR="$GITHUB_WORKSPACE/$MYLINE_PATH"
+          T="$RUNNER_TEMP"
+
+          keep_hit() {
+            local rel="$1" k
+            for k in $KEEP_FILES; do
+              if [ "$rel" = "$k" ]; then return 0; fi
+            done
+            return 1
+          }
+
+          ( cd "$NEW" && find . -type f \( -name '*.java' -o -name '*.kt' \) | sed 's|^\./||' | sort ) > "$T/new.list"
+          ( cd "$CUR" && find . -type f \( -name '*.java' -o -name '*.kt' \) | sed 's|^\./||' | sort ) > "$T/cur.list"
+
+          : > "$T/added.list"
+          : > "$T/removed.list"
+          : > "$T/changed.list"
+
+          while IFS= read -r rel; do
+            if [ -z "$rel" ]; then continue; fi
+            if keep_hit "$rel"; then continue; fi
+            if [ ! -f "$CUR/$rel" ]; then
+              echo "$rel" >> "$T/added.list"
+            elif ! cmp -s "$NEW/$rel" "$CUR/$rel"; then
+              echo "$rel" >> "$T/changed.list"
+            fi
+          done < "$T/new.list"
+
+          while IFS= read -r rel; do
+            if [ -z "$rel" ]; then continue; fi
+            if keep_hit "$rel"; then continue; fi
+            if [ ! -f "$NEW/$rel" ]; then echo "$rel" >> "$T/removed.list"; fi
+          done < "$T/cur.list"
+
+          A=$(wc -l < "$T/added.list" | tr -d ' ')
+          R=$(wc -l < "$T/removed.list" | tr -d ' ')
+          C=$(wc -l < "$T/changed.list" | tr -d ' ')
+          N=$(wc -l < "$T/new.list" | tr -d ' ')
+          echo "上游新增=${A} 上游已删=${R} 内容不同=${C} 上游文件总数=${N}"
+
+          : > "$T/diff.patch"
+          while IFS= read -r rel; do
+            if [ -z "$rel" ]; then continue; fi
+            diff -u --label "myline/$rel" --label "upstream/$rel" "$CUR/$rel" "$NEW/$rel" >> "$T/diff.patch" || true
+          done < "$T/changed.list"
+
+          SHA="${{ steps.up.outputs.sha }}"
+          SHORT=$(echo "$SHA" | cut -c1-12)
+          {
+            echo "## MYLINE 快照对比（上游 \`${SHORT}\`）"
+            echo ""
+            echo "| 类别 | 数量 |"
+            echo "| --- | --- |"
+            echo "| 上游新增，MYLINE 缺失 | ${A} |"
+            echo "| 上游已删，MYLINE 残留 | ${R} |"
+            echo "| 同名但内容不同 | ${C} |"
+            echo ""
+            if [ "$A" -gt 0 ]; then
+              echo "### 缺失文件（同步后补入）"
+              echo '```'
+              cat "$T/added.list"
+              echo '```'
+              echo ""
+            fi
+            if [ "$R" -gt 0 ]; then
+              echo "### 残留文件（apply-full 会删除）"
+              echo '```'
+              cat "$T/removed.list"
+              echo '```'
+              echo ""
+            fi
+            if [ "$C" -gt 0 ]; then
+              echo "### 内容不同的文件（apply-full 会用上游覆盖）"
+              echo '```'
+              cat "$T/changed.list"
+              echo '```'
+              echo ""
+            fi
+            if [ "$A" -eq 0 ] && [ "$R" -eq 0 ] && [ "$C" -eq 0 ]; then
+              echo "MYLINE 与上游快照完全一致，无需同步。若仍报 warning，说明问题不在文件结构，而是协议字段，需要人工打补丁。"
+            fi
+            echo ""
+            echo "完整 diff 见本次运行 artifact：\`myline-backup-and-diff\` 中的 \`diff.patch\`。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Backup current MYLINE
+        if: inputs.mode != 'report'
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.up.outputs.sha }}"
+          SHORT=$(echo "$SHA" | cut -c1-12)
+          tar czf "$RUNNER_TEMP/myline-before-${SHORT}.tar.gz" -C "$GITHUB_WORKSPACE" "$MYLINE_PATH"
+          echo "已备份当前 MYLINE 到 myline-before-${SHORT}.tar.gz"
+
+      - name: Upload backup and diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: myline-backup-and-diff
+          path: |
+            ${{ runner.temp }}/myline-before-*.tar.gz
+            ${{ runner.temp }}/diff.patch
+          if-no-files-found: ignore
+
+      - name: Apply snapshot
+        if: inputs.mode != 'report'
+        run: |
+          set -euo pipefail
+          NEW="$RUNNER_TEMP/myline-new"
+          CUR="$GITHUB_WORKSPACE/$MYLINE_PATH"
+          T="$RUNNER_TEMP"
+          MODE="${{ inputs.mode }}"
+
+          keep_hit() {
+            local rel="$1" k
+            for k in $KEEP_FILES; do
+              if [ "$rel" = "$k" ]; then return 0; fi
+            done
+            return 1
+          }
+
+          if [ "$MODE" = "apply-full" ]; then
+            # 先清掉上游已不存在的文件，避免残留旧类继续被编译成幽灵类
+            while IFS= read -r rel; do
+              if [ -z "$rel" ]; then continue; fi
+              if keep_hit "$rel"; then continue; fi
+              if [ ! -f "$NEW/$rel" ]; then
+                echo "删除残留：$rel"
+                rm -f "$CUR/$rel"
+              fi
+            done < "$T/cur.list"
+            COPY_LIST="$T/new.list"
+          else
+            COPY_LIST="$T/added.list"
+          fi
+
+          while IFS= read -r rel; do
+            if [ -z "$rel" ]; then continue; fi
+            if keep_hit "$rel"; then
+              echo "保留自维护文件：${rel}"
+              continue
+            fi
+            mkdir -p "$CUR/$(dirname "$rel")"
+            cp "$NEW/$rel" "$CUR/$rel"
+          done < "$COPY_LIST"
+
+          TOTAL=$(find "$CUR" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l | tr -d ' ')
+          echo "同步完成，当前 MYLINE 文件数：${TOTAL}"
+
+      - name: Commit and push
+        id: commit
+        if: inputs.mode != 'report'
+        run: |
+          set -euo pipefail
+          git config user.name "myline-sync-bot"
+          git config user.email "myline-sync-bot@users.noreply.github.com"
+          git add -A "$MYLINE_PATH"
+          if git diff --cached --quiet -- "$MYLINE_PATH"; then
+            echo "MYLINE 与上游快照已一致，无需提交。"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "本次变更文件："
+          git diff --cached --name-status -- "$MYLINE_PATH"
+          SHA="${{ steps.up.outputs.sha }}"
+          SHORT=$(echo "$SHA" | cut -c1-12)
+          git commit -m "chore: 同步 MYLINE 快照（OOIUA ${SHORT}）"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Next step
+        if: always()
+        run: |
+          {
+            echo ""
+            echo "### 下一步"
+            if [ "${{ inputs.mode }}" = "report" ]; then
+              echo "本次只生成对比报告，代码未改动。确认 diff 无误后，用 \`mode=apply-full\` 再运行一次即可真正同步。"
+            else
+              echo "本工作流只同步代码，**不会**触发构建。"
+              echo "请手动运行 **Build APK** 工作流，验证编译以及线路 2 是否恢复。"
+              echo "如需回滚：下载本次 artifact \`myline-backup-and-diff\` 里的 tar.gz 解压覆盖，或对本次 commit 执行 \`git revert\`。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
