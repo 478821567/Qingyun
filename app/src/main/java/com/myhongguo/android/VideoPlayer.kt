@@ -1633,11 +1633,16 @@ private fun applyVideoFrameRateHint(container: PlayerView, player: Player?) {
     val surfaceView = container.videoSurfaceView as? android.view.SurfaceView ?: return
     val rawRate = (player as? ExoPlayer)?.videoFormat?.frameRate ?: 0f
     val contentRate = if (rawRate.isFinite() && rawRate >= 5f && rawRate <= 240f) rawRate else 0f
-    // 只对真正的高帧内容（≥48fps）建议切换刷新率；剧集常见的 24/25/30fps 一律保持 UI 刷新率。
-    // 一旦把显示压到 24/30Hz，叠在视频层上的弹幕就只剩 24/30 次/秒的位移机会，看起来就是一格
-    // 一格地跳——手机屏幕小、位移像素少不容易发现，TV/车机上同一个位移被放大很多倍，抖得很明显。
+    // 高帧内容（≥48fps）直接跟随内容帧率；30fps 内容退到 60Hz——60 是 30 的整数倍，每帧复制
+    // 一次，节奏均匀，弹幕仍有 60 次/秒的位移机会，看着和原来一样顺，屏幕却能少刷一半。
+    // 24/25fps 保持 UI 刷新率：它们不是 60 的整数关系，压到 60Hz 会引入不均匀的复制节奏，
+    // 叠在视频层上的弹幕就变成一格一格地跳（TV/车机上更明显），不值当。
     // displayRate = 0f 表示清除提示，也就是不改刷新率。
-    val displayRate = if (contentRate >= 48f) contentRate else 0f
+    val displayRate = when {
+        contentRate >= 48f -> contentRate
+        contentRate >= 29.5f && contentRate <= 30.5f -> 60f
+        else -> 0f
+    }
     if (videoFrameRateHints[surfaceView] == displayRate) return
     val surface = surfaceView.holder.surface ?: return
     if (!surface.isValid) return

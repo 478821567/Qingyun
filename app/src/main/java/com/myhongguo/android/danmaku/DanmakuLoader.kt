@@ -27,6 +27,8 @@ internal class DanmakuLoader(
     private var exhausted = false
     private var failures = 0
     private var retryAfter = 0L
+    /** [between] 的扫描游标：第一个尚未交付的弹幕下标；只在列表被重排时才需要归零。 */
+    private var cursor = 0
 
     /** Fetch windows until buffered past [positionMs] + lead. No-op while another load runs. */
     fun loadUpTo(positionMs: Long) {
@@ -70,6 +72,8 @@ internal class DanmakuLoader(
                     // Windows normally arrive in order; a forward seek can interleave offsets.
                     if (comments.size > 1 && comments[comments.size - 2].offsetMs > comments[comments.size - 1].offsetMs) {
                         comments.sortBy { it.offsetMs }
+                        // 重排后旧游标指向的元素已经变了，下一次 between 从表头重新定位。
+                        cursor = 0
                     }
                     frontier = if (window.nextStartMs > start) window.nextStartMs else start + DanmakuRepository.WINDOW_MS
                     if (frontier >= durationMs) exhausted = true
@@ -80,10 +84,41 @@ internal class DanmakuLoader(
         }
     }
 
-    /** Comments anchored in [fromMs, [toMs]); the list is sorted by offset. UI-thread safe. */
+    /**
+     * Comments anchored in [fromMs, [toMs]); the list is sorted by offset. UI-thread safe.
+     *
+     * 每帧都会被调用一次。正常播放时 [fromMs] 单调递增，所以用一个单调游标代替整表过滤：
+     * 每帧只扫过本帧真正新进的那几行，开销与已缓冲的弹幕总量无关（一集动辄上千条，
+     * 原来的写法每帧都要把整张表过一遍并新建一个 List）。seek 会让区间回退，此时游标
+     * 失效，改用二分把起点找回来。返回内容与原实现完全一致。
+     */
     fun between(fromMs: Long, toMs: Long): List<Danmaku> = synchronized(this) {
         if (fromMs >= toMs || comments.isEmpty()) return@synchronized emptyList()
-        comments.filter { it.offsetMs >= fromMs && it.offsetMs < toMs }
+        var start = cursor
+        if (start > comments.size) start = 0
+        // 游标之前的元素本该全部早于 fromMs；一旦不成立说明区间回退了（seek），二分重定位。
+        if (start > 0 && comments[start - 1].offsetMs >= fromMs) start = lowerBound(fromMs)
+        while (start < comments.size && comments[start].offsetMs < fromMs) start++
+        if (start >= comments.size) {
+            cursor = comments.size
+            return@synchronized emptyList()
+        }
+        var end = start
+        while (end < comments.size && comments[end].offsetMs < toMs) end++
+        cursor = end
+        if (end == start) return@synchronized emptyList()
+        ArrayList(comments.subList(start, end))
+    }
+
+    /** [comments] 始终按 offset 升序：第一个 offset 不小于 [fromMs] 的下标。 */
+    private fun lowerBound(fromMs: Long): Int {
+        var low = 0
+        var high = comments.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (comments[mid].offsetMs < fromMs) low = mid + 1 else high = mid
+        }
+        return low
     }
 
     /** Total distinct comments buffered so far; mainly for diagnostics and tests. */

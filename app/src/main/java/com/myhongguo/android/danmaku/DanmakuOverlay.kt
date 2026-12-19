@@ -83,6 +83,9 @@ internal fun DanmakuOverlay(
         },
         update = { view ->
             view.setBandHeight(bandHeightPx)
+            // 每次重组都可能对应暂停/播放、进出全屏这类操作：顺手唤醒慢速 tick 的帧循环，
+            // 免得点了播放还要等最多一秒弹幕才重新动起来。
+            view.kick()
             if (boundPrefs[0] != renderPrefs) {
                 boundPrefs[0] = renderPrefs
                 view.applyPrefs(renderPrefs.opacity, renderPrefs.font, renderPrefs.speed,

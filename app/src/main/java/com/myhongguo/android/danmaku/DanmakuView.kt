@@ -561,6 +561,21 @@ internal class DanmakuView(
         choreographer.postFrameCallback(frame)
     }
 
+    /**
+     * 立即唤醒帧循环，取消当前挂起的慢速 tick。慢速 tick 最长 1 秒才跑一次，播放状态或可见性
+     * 一旦变化（点播放、切回前台、息屏亮屏），必须马上回到全速，否则弹幕会晚一秒才动起来。
+     */
+    fun kick() {
+        if (!running) return
+        choreographer.removeFrameCallback(frame)
+        choreographer.postFrameCallback(frame)
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == View.VISIBLE) kick()
+    }
+
     fun setBlockedFilter(filter: (String) -> Boolean) {
         blocked = filter
         var removed = false
@@ -995,7 +1010,12 @@ internal class DanmakuView(
         /** 单帧横移上限（占弹幕层宽度的比例）：30fps 以上摸不到，只在掉帧/低刷新率时兜底。 */
         private const val MAX_STEP_RATIO = 0.0045f
         private const val PAUSE_SYNC_THRESHOLD_MS = 60.0
-        private const val IDLE_TICK_MS = 250L
+        /**
+         * 暂停/缓冲/不可见时只做位置同步的慢速 tick。这些状态下没有任何画面上要动的弹幕，
+         * tick 只是用来发现“该恢复了”，1 秒足够，比原来 4Hz 少唤醒主线程 3 次/秒。
+         * 恢复播放/重新可见时不会傻等这一拍：[kick] 会立刻把循环拉回全速。
+         */
+        private const val IDLE_TICK_MS = 1_000L
         private const val MAX_CACHED_BITMAPS = 48
         private const val MAX_BITMAPS_PER_FRAME = 2
         private const val MAX_BITMAP_WIDTH = 2048
