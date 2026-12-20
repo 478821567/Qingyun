@@ -1,11 +1,8 @@
 name: 构建 APK
 
 on:
-  # 暂停自动构建：此前为 main 分支有任何改动即触发，现改为仅手动触发。
-  # push:
-  #   branches: [main]
-  #   paths-ignore:
-  #     - 'my.txt'
+  # 仅手动触发。曾经是 push 到 main 即构建，现已停用；
+  # 因此 my.txt 的保活提交不会再触发构建，无需 paths-ignore 排除。
   workflow_dispatch:
 
 permissions:

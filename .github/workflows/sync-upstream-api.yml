@@ -1,20 +1,12 @@
 name: 更新源码
 
-# 一键拉源更新：把线路 1（OOIUA）的上游 api 目录拉到本仓库、提交并触发 APK 构建。
-#
-# 三条线路的分工决定了本工作流只处理一条上游：
-#   线路 1 OOIUA   —— 跟随 OOIUa/hongguo-android，本工作流每天/手动拉一次。
-#   线路 2 MYLINE  —— 仓库内冻结的自维护快照（com.myhongguo.android.source.myline），
-#                     不跟随任何外部仓库；只有上游出现协议级改动时才人工打补丁。
-#                     本工作流只做「上游文件结构与快照是否对得上」的提示，不改动快照。
-#   线路 3 OFFICIAL —— 直连官网游客链路，无外部仓库可拉。
-#
-# 因此这里不再拉取任何第三方同源仓库（原 N3urda 镜像与其告警已移除）。
+# 拉线路 1（OOIUA）的上游 api 目录覆盖本仓库对应目录并提交，提交后触发一次 APK 构建。
+# 线路 2（MYLINE）是仓库内自维护快照，只做文件数一致性提示，不会被覆盖；
+# 线路 3（OFFICIAL）直连官网，无外部仓库可拉。
 
 on:
   schedule:
     - cron: "0 18 * * *"
-  # 空映射写法：允许手动触发，否则 GitHub 会认为这个 workflow 不可手动运行。
   workflow_dispatch:
     inputs:
       force_build:
@@ -142,12 +134,12 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Touch my.txt
+      - name: 刷新 my.txt 保活时间戳
         run: |
           set -e
           DAY=$(TZ=Asia/Shanghai date +%d)
           if [ "$DAY" != "01" ] && [ "$DAY" != "15" ]; then
-            echo "今天是 ${DAY} 号，不是保活日（每月 01 / 15 号），跳过。"
+            echo "今天 ${DAY} 号，非保活日（每月 01 / 15 号），跳过。"
             exit 0
           fi
           if [ ! -f my.txt ]; then
@@ -157,9 +149,8 @@ jobs:
           git config user.name "keepalive-bot"
           git config user.email "keepalive-bot@users.noreply.github.com"
           git pull --rebase origin main
-          if grep -q "^// last-keepalive:" my.txt; then
-            sed -i '/^\/\/ last-keepalive:/d' my.txt
-          fi
+          # 旧的保活行一律删掉（没有也返回 0），再追加一行新的，避免行数累积。
+          sed -i '/^\/\/ last-keepalive:/d' my.txt
           if [ -n "$(tail -c 1 my.txt)" ]; then
             echo "" >> my.txt
           fi
