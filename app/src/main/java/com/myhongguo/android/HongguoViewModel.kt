@@ -219,6 +219,12 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal val immersivePlayback = ImmersivePlaybackHandoff()
     internal val recentFeedPreviews = RecentFeedPreviews()
     private var immersivePlaybackCardId: String? = null
+    // 「播放退出回首页」只认历史相关入口：我的-继续观看、历史频道、我的-观看历史。
+    private var playbackFromWatchHistoryEntry = false
+
+    /** 历史相关入口：我的-继续观看、历史频道、我的-观看历史。收藏、概览、追剧不算。 */
+    private fun isHistoryPlaybackTab(tab: AppTab) =
+        tab == AppTab.MINE || tab == AppTab.HISTORY || tab == AppTab.PLAY_HISTORY
     internal val downloadManager by lazy { OfflineDownloadManager.get(application) }
     private val library = LibraryStore(application, loadImmediately = false)
     private val accounts = (application as HongguoApplication).accountRepository
@@ -1000,7 +1006,9 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val view = state.value
         if (view.historyOwnerId != accounts.state.value.profile?.id) return
         val resume = view.libraryResumeFor(entry.card.id)
-        openDramaInternal(entry.card, resume, returnsToDetail = resume == null)
+        // 历史相关入口才置标记：我的-继续观看、历史频道、我的-观看历史；收藏/概览/云端库不算。
+        openDramaInternal(entry.card, resume, returnsToDetail = resume == null,
+            fromWatchHistoryEntry = isHistoryPlaybackTab(view.tab))
     }
 
     fun toggleFollowing(detail: DramaDetail) = follows.toggle(detail)
@@ -1013,7 +1021,9 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (view.historyOwnerId != accounts.state.value.profile?.id) return
         // The follow button promises episode 1 after history is cleared. Ignore stale favorite checkpoints.
         val resume = view.history.firstOrNull { it.card.id == card.id } ?: LibraryEntry(card, episodeIndex = 1)
-        openDramaInternal(card, resume, autoPlay = true, returnsToDetail = false)
+        // 首页历史频道的卡片走这里；概览「在追」与追剧列表复用同一方法，但不算历史入口。
+        openDramaInternal(card, resume, autoPlay = true, returnsToDetail = false,
+            fromWatchHistoryEntry = view.tab == AppTab.HISTORY)
     }
 
     internal suspend fun libraryEpisodes(card: DramaCard): DramaDetail {
@@ -1668,7 +1678,9 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         returnsToDetail: Boolean = true,
         fromImmersiveFeed: Boolean = false,
         immersiveMedia: ImmersivePlaybackMedia? = null,
+        fromWatchHistoryEntry: Boolean = false,
     ) {
+        playbackFromWatchHistoryEntry = fromWatchHistoryEntry
         val historyOwner = accounts.state.value.profile?.id
         detailHistoryOwner = historyOwner
         pendingLibrary = resume
@@ -1734,7 +1746,9 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val current = state.value
         current.selectedCard?.let { card ->
             openDramaInternal(card, pendingLibrary, pendingAutoPlay, current.playerReturnsToDetail,
-                fromImmersiveFeed = immersivePlaybackCardId == card.id)
+                fromImmersiveFeed = immersivePlaybackCardId == card.id,
+                // 重试算同一次开播：历史入口进来后失败重试，退出时照样回首页。
+                fromWatchHistoryEntry = playbackFromWatchHistoryEntry)
         }
     }
 
@@ -1961,10 +1975,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (!current.playerOpen) return
         val previous = current.video
         val exitToOrigin = !current.playerReturnsToDetail
-        // 播放退出回首页：只作用于「从首页以外的入口直接开播」的场景（历史/收藏/点赞/预约/榜单/日历/搜索/下载）。
-        // 首页自己的试播与自动连播接档仍回原频道，免得打断刷剧；离线播放继续跟随下载页。
+        // 播放退出回首页：只作用于历史相关入口（继续观看、历史频道、观看历史）。
+        // 首页试播与自动连播接档仍回原频道；收藏/追剧/榜单/搜索/下载等入口保持原行为。
+        // 历史入口开播时都不带下载记录，离线播放不会与标记同时成立，这里不再重复判断。
         val fallBackToHomeFeed = fallBackToHome && exitToOrigin && current.exitPlaybackToHome &&
-            !current.offlinePlayback && current.tab != AppTab.HOME
+            playbackFromWatchHistoryEntry
         val cardId = current.detail?.id ?: current.selectedCard?.id
         val owner = accounts.state.value.profile?.id
         val returningToFeed = exitToOrigin && !current.offlinePlayback && cardId != null &&
@@ -2015,6 +2030,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
         releaseVideo(previous)
         releaseDownload()
+        playbackFromWatchHistoryEntry = false
         if (fallBackToHomeFeed && (current.homeFeed != HomeFeed.GUESS || current.home.items.isEmpty())) {
             // 首页只存一份数据：原来停在真人剧/漫剧时那份列表不能当推荐用，必须按推荐频道重拉；
             // 已经是推荐频道且有内容就保持原样，退出瞬间不闪白屏，也不重置试播位。

@@ -982,7 +982,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
                 SettingSwitch(
                     title = "播放退出回首页",
-                    subtitle = "播放中退出默认回退到首页",
+                    subtitle = "回看历史播放时退出,回退到首页推荐",
                     checked = state.exitPlaybackToHome,
                     tag = "settings_exit_to_home",
                     onChange = model::setExitPlaybackToHome,
