@@ -69,7 +69,7 @@ internal fun RankEntryButton(model: HongguoViewModel, tag: String) {
 @Composable
 internal fun RankScreen(state: HongguoUiState, model: HongguoViewModel) {
     BackHandler(enabled = LocalPageActive.current, onBack = model::closeRank)
-    val listState = key(state.actorRankSelected, state.rankBoard, state.actorRankBoard) { rememberLazyListState() }
+    val listState = key(state.rank.actorRankSelected, state.rank.rankBoard, state.rank.actorRankBoard) { rememberLazyListState() }
     Column(Modifier.fillMaxSize().background(Canvas).testTag("rank_screen")) {
         RankHeroHeader(state, model)
         Box(
@@ -111,13 +111,13 @@ private fun RankHeroHeader(state: HongguoUiState, model: HongguoViewModel) {
                 boards.forEach { board ->
                     RankBoardPill(
                         label = board.label,
-                        selected = !state.actorRankSelected && state.rankBoard == board,
+                        selected = !state.rank.actorRankSelected && state.rank.rankBoard == board,
                         tag = "rank_board_${board.route}",
                     ) { model.selectRankBoard(board) }
                 }
                 RankBoardPill(
                     label = "演员榜",
-                    selected = state.actorRankSelected,
+                    selected = state.rank.actorRankSelected,
                     tag = "rank_board_actors",
                     onClick = model::selectActorRank,
                 )
@@ -161,7 +161,7 @@ private fun RankList(state: HongguoUiState, model: HongguoViewModel, listState: 
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp).plusNavClearance(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (state.actorRankSelected) {
+        if (state.rank.actorRankSelected) {
             item(key = "actor_sub_boards") {
                 Row(
                     modifier = Modifier
@@ -174,13 +174,13 @@ private fun RankList(state: HongguoUiState, model: HongguoViewModel, listState: 
                     ActorRankBoard.entries.forEach { board ->
                         EditorialTagChip(
                             label = board.label,
-                            selected = state.actorRankBoard == board,
+                            selected = state.rank.actorRankBoard == board,
                             tag = "rank_actor_board_${board.name.lowercase(Locale.ROOT)}",
                         ) { model.selectActorRankBoard(board) }
                     }
                 }
             }
-            val actors = state.actorRankEntries
+            val actors = state.rank.actorRankEntries
             if (actors.size >= 3) {
                 item(key = "actor_podium") {
                     ActorTopThreePodium(actors.take(3)) { model.searchRankActor(it.name) }
@@ -194,7 +194,7 @@ private fun RankList(state: HongguoUiState, model: HongguoViewModel, listState: 
                 }
             }
         } else {
-            val entries = state.rankEntries
+            val entries = state.rank.rankEntries
             if (entries.size >= 3) {
                 item(key = "drama_podium") {
                     DramaTopThreePodium(entries.take(3)) { model.openDrama(it.toCard()) }
@@ -209,18 +209,18 @@ private fun RankList(state: HongguoUiState, model: HongguoViewModel, listState: 
             }
         }
         when {
-            state.rankError != null -> item { FailurePanel(state.rankError, model::retryRank) }
-            state.rankLoading -> item {
+            state.rank.rankError != null -> item { FailurePanel(state.rank.rankError, model::retryRank) }
+            state.rank.rankLoading -> item {
                 Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Orange)
                 }
             }
-            state.hasMoreRanks -> item {
-                LaunchedEffect(state.actorRankSelected, state.rankBoard, state.actorRankBoard, state.rankPage) {
+            state.rank.hasMoreRanks -> item {
+                LaunchedEffect(state.rank.actorRankSelected, state.rank.rankBoard, state.rank.actorRankBoard, state.rank.rankPage) {
                     model.loadMoreRank()
                 }
             }
-            state.actorRankSelected && state.actorRankEntries.isEmpty() -> item {
+            state.rank.actorRankSelected && state.rank.actorRankEntries.isEmpty() -> item {
                 EmptyPrompt("暂无演员榜数据", "请稍后再来看看。")
             }
         }

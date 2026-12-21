@@ -101,6 +101,23 @@ data class FeedState(
     val loaded: Boolean = false,
 )
 
+/** Rank / actor-rank browsing state. Kept in its own object so a rank refresh never touches page-wide fields. */
+internal data class RankUiState(
+    val rankBoard: RankBoard = RankBoard.ALL,
+    val rankEntries: List<RankEntry> = emptyList(),
+    val actorRankSelected: Boolean = false,
+    val actorRankBoard: ActorRankBoard = ActorRankBoard.DRAMA_STARS,
+    val actorRankEntries: List<ActorRankEntry> = emptyList(),
+    val actorRankCursor: ActorRankCursor? = null,
+    val rankPage: Int = 0,
+    val rankTotalPages: Int = 0,
+    val rankLoading: Boolean = false,
+    val rankError: String? = null,
+) {
+    val hasMoreRanks: Boolean
+        get() = if (actorRankSelected) actorRankCursor != null else rankPage < rankTotalPages
+}
+
 data class HongguoUiState(
     val tab: AppTab = AppTab.HOME,
     val accountPageVisit: Long = 0,
@@ -144,16 +161,6 @@ data class HongguoUiState(
     val related: List<RelatedWork> = emptyList(),
     val suggestions: List<String> = emptyList(),
     val searchHistory: List<String> = emptyList(),
-    val rankBoard: RankBoard = RankBoard.ALL,
-    val rankEntries: List<RankEntry> = emptyList(),
-    val actorRankSelected: Boolean = false,
-    val actorRankBoard: ActorRankBoard = ActorRankBoard.DRAMA_STARS,
-    val actorRankEntries: List<ActorRankEntry> = emptyList(),
-    val actorRankCursor: ActorRankCursor? = null,
-    val rankPage: Int = 0,
-    val rankTotalPages: Int = 0,
-    val rankLoading: Boolean = false,
-    val rankError: String? = null,
     val episodePosition: Int = -1,
     val preparing: Boolean = false,
     val preparationStage: String = "",
@@ -201,9 +208,9 @@ data class HongguoUiState(
     val themeMode: ThemeMode? = null,
     val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
     val libraryTabOrder: LibraryTabOrder = LibraryTabOrder.DEFAULT,
+    /** 榜单与演员榜共用一次加载状态，独立成一个域避免污染 91 字段的整页状态。 */
+    val rank: RankUiState = RankUiState(),
 ) {
-    val hasMoreRanks: Boolean
-        get() = if (actorRankSelected) actorRankCursor != null else rankPage < rankTotalPages
     val reviewCount: Int? get() = reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
     val effectivePlaybackSpeed: Float get() = sessionPlaybackSpeed ?: playbackSpeed
@@ -377,32 +384,33 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     fun openRank() {
         selectTab(AppTab.RANK)
-        if (state.value.rankPage == 0 && !state.value.rankLoading) loadRank()
+        if (state.value.rank.rankPage == 0 && !state.value.rank.rankLoading) loadRank()
     }
 
     fun selectRankBoard(board: RankBoard) = changeRankBoard(board, actors = false)
 
-    fun selectActorRank() = selectActorRankBoard(state.value.actorRankBoard)
+    fun selectActorRank() = selectActorRankBoard(state.value.rank.actorRankBoard)
 
-    fun selectActorRankBoard(board: ActorRankBoard) = changeRankBoard(state.value.rankBoard, actors = true, actorBoard = board)
+    fun selectActorRankBoard(board: ActorRankBoard) = changeRankBoard(state.value.rank.rankBoard, actors = true, actorBoard = board)
 
-    private fun changeRankBoard(board: RankBoard, actors: Boolean, actorBoard: ActorRankBoard = state.value.actorRankBoard) {
+    private fun changeRankBoard(board: RankBoard, actors: Boolean, actorBoard: ActorRankBoard = state.value.rank.actorRankBoard) {
         val current = state.value
-        if (board == current.rankBoard && actors == current.actorRankSelected && actorBoard == current.actorRankBoard) return
+        if (board == current.rank.rankBoard && actors == current.rank.actorRankSelected && actorBoard == current.rank.actorRankBoard) return
         mutableState.update {
-            it.copy(rankBoard = board, actorRankSelected = actors, actorRankBoard = actorBoard, rankEntries = emptyList(), actorRankEntries = emptyList(),
-                actorRankCursor = null, rankPage = 0, rankTotalPages = 0, rankLoading = true, rankError = null)
+            it.copy(
+                rank = RankUiState(rankBoard = board, actorRankSelected = actors, actorRankBoard = actorBoard, rankLoading = true),
+            )
         }
         loadRank()
     }
 
     fun loadMoreRank() {
         val current = state.value
-        if (!current.rankLoading && current.rankError == null && current.hasMoreRanks) loadRank()
+        if (!current.rank.rankLoading && current.rank.rankError == null && current.rank.hasMoreRanks) loadRank()
     }
 
     fun retryRank() {
-        if (!state.value.rankLoading) loadRank()
+        if (!state.value.rank.rankLoading) loadRank()
     }
 
     fun searchRankActor(name: String) {
@@ -414,29 +422,41 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val current = state.value
         rankJob?.cancel()
         val version = ++rankVersion
-        mutableState.update { it.copy(rankLoading = true, rankError = null) }
+        mutableState.update { it.copy(rank = it.rank.copy(rankLoading = true, rankError = null)) }
         rankJob = viewModelScope.launch {
             try {
-                if (current.actorRankSelected) {
-                    val result = repository.actorRank(current.actorRankBoard, current.actorRankCursor)
+                if (current.rank.actorRankSelected) {
+                    val result = repository.actorRank(current.rank.actorRankBoard, current.rank.actorRankCursor)
                     if (version != rankVersion) return@launch
-                    val entries = (current.actorRankEntries + result.entries).distinctBy(ActorRankEntry::id)
+                    val entries = (current.rank.actorRankEntries + result.entries).distinctBy(ActorRankEntry::id)
                     mutableState.update {
-                        it.copy(rankLoading = false, rankPage = current.rankPage + 1, actorRankEntries = entries,
-                            actorRankCursor = result.next.takeIf { entries.size > current.actorRankEntries.size })
+                        it.copy(
+                            rank = it.rank.copy(
+                                rankLoading = false,
+                                rankPage = current.rank.rankPage + 1,
+                                actorRankEntries = entries,
+                                actorRankCursor = result.next.takeIf { entries.size > current.rank.actorRankEntries.size },
+                            ),
+                        )
                     }
                 } else {
-                    val result = repository.rank(current.rankBoard, current.rankPage + 1)
+                    val result = repository.rank(current.rank.rankBoard, current.rank.rankPage + 1)
                     if (version != rankVersion) return@launch
                     mutableState.update {
-                        it.copy(rankLoading = false, rankPage = result.page, rankTotalPages = result.totalPages,
-                            rankEntries = (it.rankEntries + result.entries).distinctBy { row -> row.series.id })
+                        it.copy(
+                            rank = it.rank.copy(
+                                rankLoading = false,
+                                rankPage = result.page,
+                                rankTotalPages = result.totalPages,
+                                rankEntries = (it.rank.rankEntries + result.entries).distinctBy { row -> row.series.id },
+                            ),
+                        )
                     }
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (version == rankVersion) mutableState.update { it.copy(rankLoading = false, rankError = readableFailure(error, "加载榜单")) }
+                if (version == rankVersion) mutableState.update { it.copy(rank = it.rank.copy(rankLoading = false, rankError = readableFailure(error, "加载榜单"))) }
             }
         }
     }

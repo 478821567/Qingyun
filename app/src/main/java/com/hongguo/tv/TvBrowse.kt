@@ -125,16 +125,16 @@ private fun Ranking(state: HongguoUiState, model: HongguoViewModel, entry: Focus
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             RankBoard.entries.forEach { board ->
-                val selected = board == state.rankBoard
+                val selected = board == state.rank.rankBoard
                 TvButton(board.label, { model.selectRankBoard(board) },
                     if (selected) Modifier.focusRequester(entry) else Modifier, selected = selected)
             }
         }
-        key(state.rankBoard) {
-            val cards = remember(state.rankEntries) { state.rankEntries.map { it.toCard() } }
-            val ranks = remember(state.rankEntries) { state.rankEntries.associate { it.series.id to it.rank } }
-            CatalogGrid(cards, model::openDrama, state.rankLoading, state.rankError, model::retryRank,
-                state.rankPage < state.rankTotalPages, model::loadMoreRank, "暂无榜单内容", ranks)
+        key(state.rank.rankBoard) {
+            val cards = remember(state.rank.rankEntries) { state.rank.rankEntries.map { it.toCard() } }
+            val ranks = remember(state.rank.rankEntries) { state.rank.rankEntries.associate { it.series.id to it.rank } }
+            CatalogGrid(cards, model::openDrama, state.rank.rankLoading, state.rank.rankError, model::retryRank,
+                state.rank.rankPage < state.rank.rankTotalPages, model::loadMoreRank, "暂无榜单内容", ranks)
         }
     }
 }
