@@ -283,10 +283,9 @@ internal class PlayerBrightnessController(
             val raw = runCatching {
                 Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
             }.getOrDefault(128)
+            // 直接引用公开的系统整型资源，避免 getIdentifier 的资源反射（不利于构建期校验与裁剪）。
             val maxSetting = runCatching {
-                val res = Resources.getSystem()
-                val id = res.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
-                if (id != 0) res.getInteger(id) else 0
+                Resources.getSystem().getInteger(android.R.integer.config_screenBrightnessSettingMaximum)
             }.getOrDefault(0)
             normalizeSystemBrightness(raw, maxSetting)
         }

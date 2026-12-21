@@ -201,6 +201,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
      * AudioTrack 被重建（声道/采样率切换、音频轨临时禁用）时播放器会把音量打回满值，
      * 通电瞬态就直接顶出去。这里重新压住，并重走一遍静音 + 短淡入。
      */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onAudioInputFormatChanged(
         eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
         format: androidx.media3.common.Format,
@@ -1144,6 +1145,7 @@ internal fun rememberVideoPlayback(
                         if (duration > 0) slots.currentDurationMs = duration
                         updateSnapshot(active)
                         when (playbackState) {
+                            Player.STATE_IDLE -> Unit
                             Player.STATE_BUFFERING -> {
                                 armStallWatchdog(active)
                                 model.onPlaybackStatus(slot.video.episodeId, slot.video.requestId, "正在缓冲")

@@ -110,6 +110,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchNotificationPermissionRequest() {
+        // POST_NOTIFICATIONS 是 API 33 才有的运行时权限；低版本没有该权限可申请。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         notificationRationaleVisible = false
         NotificationPermission.markAsked(this)
         runCatching { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }

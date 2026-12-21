@@ -69,8 +69,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -311,7 +312,11 @@ internal fun DownloadEpisodePicker(
             }
 
             // Episode grid
-            val maxGridHeight = (LocalConfiguration.current.screenHeightDp * 0.38f).dp.coerceIn(180.dp, 320.dp)
+            // 用真实窗口容器高度而不是 Configuration.screenHeightDp：分屏/折叠屏与实际显示区域一致。
+            val containerHeight = with(LocalDensity.current) {
+                LocalWindowInfo.current.containerSize.height.toDp()
+            }
+            val maxGridHeight = (containerHeight * 0.38f).coerceIn(180.dp, 320.dp)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(5),
                 modifier = Modifier.fillMaxWidth().heightIn(max = maxGridHeight),

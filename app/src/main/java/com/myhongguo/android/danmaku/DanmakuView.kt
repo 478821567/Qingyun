@@ -2,6 +2,7 @@
 // Ported from hongguoTV (HGPlayer) app/src/main/kotlin/com/hongguotv/nativeapp/DanmakuView.kt.
 package com.myhongguo.android.danmaku
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -25,6 +26,7 @@ import kotlin.math.round
  * playback speed and softly locks onto ExoPlayer's position, eliminating AudioTrack polling
  * jitter and skipped frames on 60/90/120Hz displays.
  */
+@SuppressLint("ViewConstructor")
 internal class DanmakuView(
     context: Context,
     textSizeSp: Float = 18f,

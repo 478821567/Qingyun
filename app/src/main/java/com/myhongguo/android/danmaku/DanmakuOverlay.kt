@@ -35,9 +35,9 @@ internal fun DanmakuOverlay(
     durationMs: Long,
     player: ExoPlayer?,
     settings: DanmakuSettings,
+    modifier: Modifier = Modifier,
     /** 用户设定的弹幕带高度（px）；视图本身会多留半行高度用于越界绘制。 */
     bandHeightPx: Float = 0f,
-    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val loader = remember(seriesId, episodeId) {

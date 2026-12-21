@@ -364,7 +364,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     var gestureHud by remember { mutableStateOf<Pair<LandscapeGestureKind, Float>?>(null) }
     var renderedGestureHud by remember { mutableStateOf<Pair<LandscapeGestureKind, Float>?>(null) }
     var verticalGestureActive by remember { mutableStateOf(false) }
-    var verticalGestureStart by remember { mutableStateOf(0f) }
+    var verticalGestureStart by remember { mutableFloatStateOf(0f) }
     var gestureHudToken by remember { mutableIntStateOf(0) }
     if (gestureHud != null) renderedGestureHud = gestureHud
 
