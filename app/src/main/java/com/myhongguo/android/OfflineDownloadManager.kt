@@ -151,6 +151,8 @@ internal class OfflineDownloadManager internal constructor(
 
     suspend fun enqueue(detail: DramaDetail, episodes: List<Episode>, quality: String = settings.value.defaultQuality): Int =
         withContext(stateDispatcher) {
+            // 下载进度与完成提示都走通知，第一次真正入队时再按需申请通知权限。
+            if (episodes.isNotEmpty()) NotificationPermission.request()
             ready.join()
             checkWritableIndex()
             val target = settings.value

@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -21,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -40,6 +42,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.EnterExitState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -80,18 +83,37 @@ private val GlassRailMargin = 8.dp
 
 class MainActivity : ComponentActivity() {
     private val pendingOpenDownloads = mutableStateOf(false)
+    private var notificationRationaleVisible by mutableStateOf(false)
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationRationaleVisible = false
+            if (!granted) {
+                Toast.makeText(
+                    this,
+                    "未开启通知：后台播放照常可用，只是锁屏与通知栏播控不会显示",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
 
     /**
-     * Download progress/completion and update prompts are delivered through notifications; on Android 13+
-     * they are silently dropped without the runtime grant. Ask once, and never nag again after a refusal.
+     * 通知权限按需请求：只在真正需要通知的入口（开启后台播放、首次离线下载）触发，
+     * 冷启动不再打断用户。请求前先在 App 内说明收益，用户拒绝过就不再反复打扰。
      */
-    private fun ensureNotificationPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) return
+    private fun onNotificationPermissionRequested() {
+        if (!NotificationPermission.isSupported()) return
+        if (NotificationPermission.isGranted(this)) return
+        val asked = NotificationPermission.hasAsked(this)
+        val canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        if (asked && !canAskAgain) return
+        notificationRationaleVisible = true
+    }
+
+    private fun launchNotificationPermissionRequest() {
+        notificationRationaleVisible = false
+        NotificationPermission.markAsked(this)
         runCatching { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            .onFailure { Toast.makeText(this, "系统当前不允许申请通知权限", Toast.LENGTH_SHORT).show() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -110,9 +132,6 @@ class MainActivity : ComponentActivity() {
             pendingOpenDownloads.value = true
         }
         applyThemeWindow(storedThemePalette())
-        if (savedInstanceState == null) {
-            window.decorView.post { ensureNotificationPermission() }
-        }
         setContent {
             val model: HongguoViewModel = viewModel()
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
@@ -195,6 +214,18 @@ class MainActivity : ComponentActivity() {
                 val sharedFeedPicture = feedDark && immersivePlayback.surfacePlayer != null
                 // Keep the underlying navigation tree mounted while the player overlays it, so returning to
                 // Immersive Home resumes smoothly at the exact same card without rebuilding the pager.
+                LaunchedEffect(Unit) {
+                    NotificationPermission.requests.collect { onNotificationPermissionRequested() }
+                }
+                if (notificationRationaleVisible) {
+                    NotificationRationaleDialog(
+                        onConfirm = { launchNotificationPermissionRequest() },
+                        onDismiss = {
+                            notificationRationaleVisible = false
+                            NotificationPermission.markAsked(this@MainActivity)
+                        },
+                    )
+                }
                 ImmersiveVideoHost(immersivePlayback) {
                 Box(Modifier.fillMaxSize()) {
                     val showNav = !sharedPlayerShown && !feedCommentsOpen && !showDetailPage && state.tab !in setOf(
@@ -498,4 +529,21 @@ internal val LocalPageActive = compositionLocalOf { true }
 private class LastDetailState {
     var key: String? = null
     var state: HongguoUiState? = null
+}
+
+/** 系统权限框之前先讲清收益，避免用户在看剧途中被一个没有上下文的弹框打断。 */
+@Composable
+private fun NotificationRationaleDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("开启通知，播控与下载进度更直观") },
+        text = {
+            Text(
+                "后台播放（息屏听剧）不依赖通知权限。开启通知后，锁屏和通知栏才能显示播放控制，" +
+                    "离线下载与版本更新进度也会推送提醒。",
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("去开启") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("暂不") } },
+    )
 }

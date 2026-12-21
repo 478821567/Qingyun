@@ -1115,6 +1115,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setBackgroundPlayback(enabled: Boolean) {
+        // 只有开启时才需要通知（锁屏/通知栏播控），在这里按需请求，冷启动不再弹系统框。
+        if (enabled) NotificationPermission.request()
         val closesAutoPictureInPicture = enabled && state.value.autoPictureInPicture
         preferences.edit {
             putBoolean("background_playback", enabled)

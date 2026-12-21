@@ -994,7 +994,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 SettingSwitch(
                     title = "后台播放（息屏听剧）",
                     subtitle = if (state.backgroundPlayback) "切出应用或锁屏时继续播放音频；与「返回桌面自动画中画」互斥，已自动关闭后者"
-                    else "切出应用或锁屏时继续播放音频，并显示锁屏与通知栏播控；与「返回桌面自动画中画」互斥",
+                    else "切出应用或锁屏时继续播放音频；开启通知权限后锁屏与通知栏才显示播控；与「返回桌面自动画中画」互斥",
                     checked = state.backgroundPlayback,
                     tag = "settings_background_playback",
                     onChange = model::setBackgroundPlayback,
