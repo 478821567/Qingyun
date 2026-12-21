@@ -64,9 +64,6 @@ public final class Json {
     }
 
     private static final class Parser {
-        /** 允许的最大嵌套层级；正常接口返回远小于该值。 */
-        private static final int MAX_DEPTH = 64;
-
         private final String s;
         private int pos;
 
@@ -83,23 +80,12 @@ public final class Json {
         }
 
         Object parseValue() {
-            return parseValue(0);
-        }
-
-        /**
-         * @param depth 当前嵌套层级。上游返回异常（被劫持、截断后拼接、错误页 HTML 伪装）时可能出现
-         *              极深的对象/数组嵌套，递归会直接 StackOverflowError；而 StackOverflowError 是 Error，
-         *              调用方的 catch (Exception) 接不住，进程会被直接杀掉。这里主动限制层级，
-         *              超限抛 JsonException，让失败落回正常的异常处理链路。
-         */
-        Object parseValue(int depth) {
-            if (depth > MAX_DEPTH) throw new JsonException("JSON 嵌套层级超过上限 " + MAX_DEPTH);
             skipWs();
             if (eof()) throw new JsonException("JSON 意外结束");
             char c = s.charAt(pos);
             switch (c) {
-                case '{': return parseObj(depth + 1);
-                case '[': return parseArr(depth + 1);
+                case '{': return parseObj();
+                case '[': return parseArr();
                 case '"': return parseString();
                 case 't':
                     expect("true");
@@ -122,7 +108,7 @@ public final class Json {
             pos += lit.length();
         }
 
-        private Map<String, Object> parseObj(int depth) {
+        private Map<String, Object> parseObj() {
             Map<String, Object> m = new LinkedHashMap<>();
             pos++; // {
             skipWs();
@@ -138,7 +124,7 @@ public final class Json {
                     throw new JsonException("位置 " + pos + " 处期望 ':'");
                 }
                 pos++;
-                m.put(k, parseValue(depth));
+                m.put(k, parseValue());
                 skipWs();
                 if (eof()) throw new JsonException("对象未闭合");
                 char c = s.charAt(pos);
@@ -148,13 +134,13 @@ public final class Json {
             }
         }
 
-        private List<Object> parseArr(int depth) {
+        private List<Object> parseArr() {
             List<Object> list = new ArrayList<>();
             pos++; // [
             skipWs();
             if (!eof() && s.charAt(pos) == ']') { pos++; return list; }
             for (;;) {
-                list.add(parseValue(depth));
+                list.add(parseValue());
                 skipWs();
                 if (eof()) throw new JsonException("数组未闭合");
                 char c = s.charAt(pos);

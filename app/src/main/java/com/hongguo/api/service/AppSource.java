@@ -1473,7 +1473,7 @@ public final class AppSource {
         if (item == null || item.isEmpty()) return null;
         Map<String, Object> meta = child(item, "video_meta");
         String codec = Json.optStr(item.get("codec_type"),
-                Json.optStr(meta.get("codec_type"), "")).toLowerCase(java.util.Locale.ROOT);
+                Json.optStr(meta.get("codec_type"), "")).toLowerCase();
         int rank = rank(codec);
         String quality = firstNonEmpty(
                 Json.optStr(item.get("quality_desc"), ""),
