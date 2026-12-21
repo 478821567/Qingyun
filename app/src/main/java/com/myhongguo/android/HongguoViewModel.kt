@@ -215,7 +215,7 @@ internal fun HongguoUiState.libraryResumeFor(cardId: String): LibraryEntry? =
     history.firstOrNull { it.card.id == cardId } ?: favorites.firstOrNull { it.card.id == cardId }
 
 class HongguoViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = DramaRepository()
+    internal val repository = DramaRepository()
     internal val immersivePlayback = ImmersivePlaybackHandoff()
     internal val recentFeedPreviews = RecentFeedPreviews()
     private var immersivePlaybackCardId: String? = null
@@ -230,7 +230,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private val accounts = (application as HongguoApplication).accountRepository
     internal val episodeCommentAccount get() = accounts.state
     internal val episodeCommentOwner get() = accounts.ownerKey
-    private val preferences = application.getSharedPreferences(ThemePreferences.FILE, 0)
+    internal val preferences = application.getSharedPreferences(ThemePreferences.FILE, 0)
     // 旧版本允许「后台播放」与「返回桌面自动画中画」同时开启，两者抢同一路音频与前台服务，
     // 表现为返回桌面后只有后台听剧、不出小窗。启动时归一化一次：保留「后台播放」，关掉后者并写回，
     // 否则老用户升级后即使有了互斥逻辑，持久化里的双开会让它继续复现。
@@ -241,7 +241,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             false
         }
     }
-    private val mutableState = MutableStateFlow(HongguoUiState(
+    internal val mutableState = MutableStateFlow(HongguoUiState(
         query = "",
         searchHistory = loadSearchHistory(preferences),
         autoPlayNext = preferences.getBoolean("auto_play_next", true),
@@ -286,7 +286,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private val follows = FollowingController(viewModelScope, mutableState, FollowingStore(application), repository) {
         accounts.state.value.profile?.id
     }
-    private var searchJob: Job? = null
+    internal var searchJob: Job? = null
     private var detailJob: Job? = null
     private var mediaJob: Job? = null
     private var nextPreload: EpisodePreload? = null
@@ -298,7 +298,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var playerForeground = false
     private var resumePreparationOnForeground = false
     private var bufferReadyForPrefetch = false
-    private var prefetchAttemptedFor = -1L
+    internal var prefetchAttemptedFor = -1L
     private var prefetchRetryFor = -1L
     private var prefetchRetryCount = 0
     private var homeJob: Job? = null
@@ -309,8 +309,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var relatedJob: Job? = null
     private var categoryJob: Job? = null
     private var filtersJob: Job? = null
-    private var pendingLibrary: LibraryEntry? = null
-    private var pendingAutoPlay = false
+    internal var pendingLibrary: LibraryEntry? = null
+    internal var pendingAutoPlay = false
     private var detailHistoryOwner: String? = null
     private data class AccountPlayback(
         val entry: LibraryEntry,
@@ -335,7 +335,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     )
     private var lastLibraryRefreshOwner: String? = null
     private var lastLibraryRefreshAt = 0L
-    @Volatile private var searchVersion = 0
+    @Volatile internal var searchVersion = 0
     @Volatile private var detailVersion = 0
     @Volatile private var mediaVersion = 0
     private var requestCounter = 0L
@@ -349,7 +349,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var librarySourceChosen = false
     private var rankJob: Job? = null
     private var rankVersion = 0L
-    private var suggestionJob: Job? = null
+    internal var suggestionJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var playerNoticeJob: Job? = null
     private var playerCurrentlyPlaying = false
@@ -1042,25 +1042,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val position = checkpoint?.takeIf { it.episodePosition == selected }?.positionMs ?: 0L
         openPreparedDrama(card, detail, selected, resume = resume, positionOverrideMs = position)
     }
-    fun setAutoPlayNext(enabled: Boolean) {
-        preferences.edit().putBoolean("auto_play_next", enabled).apply()
-        mutableState.update { it.copy(autoPlayNext = enabled) }
-        if (!enabled) {
-            val queued = state.value.queuedNextVideo
-            if (queued != null) {
-                mutableState.update { it.copy(queuedNextVideo = null) }
-                releaseVideo(queued)
-            }
-        } else {
-            prefetchAttemptedFor = -1
-            prefetchNext()
-        }
-    }
 
-    fun setExitPlaybackToHome(enabled: Boolean) {
-        preferences.edit().putBoolean("exit_playback_to_home", enabled).apply()
-        mutableState.update { it.copy(exitPlaybackToHome = enabled) }
-    }
 
     internal fun preloadRecommended(card: DramaCard?) {
         val current = state.value
@@ -1138,15 +1120,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** 竖屏沉浸自动进入时长；0 表示不开启。 */
-    fun setPortraitImmersiveIdleSeconds(seconds: Int) {
-        val value = PortraitImmersiveRules.clamp(seconds)
-        preferences.edit { putInt("portrait_immersive_idle_seconds", value) }
-        mutableState.update { it.copy(portraitImmersiveIdleSeconds = value) }
-        showPlayerNotice(
-            if (value == 0) "竖屏沉浸：未开启自动进入"
-            else "竖屏沉浸：${PortraitImmersiveRules.badge(value)}无操作自动进入"
-        )
-    }
 
     fun reportPlayerPlaying(playing: Boolean) {
         playerCurrentlyPlaying = playing
@@ -1285,31 +1258,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         showPlayerNotice(notice)
     }
 
-    fun setNavBarStyle(style: NavBarStyle) {
-        preferences.edit { putString(ThemePreferences.NAV_BAR_STYLE, style.key) }
-        mutableState.update { it.copy(navBarStyle = style) }
-    }
-    fun setLibraryTabOrder(order: LibraryTabOrder) {
-        preferences.edit { putString(ThemePreferences.LIBRARY_TAB_ORDER, order.key) }
-        mutableState.update { it.copy(libraryTabOrder = order, tab = if (it.tab.isLibrary) order.defaultTab else it.tab) }
-    }
-    fun setThemeMode(mode: ThemeMode) {
-        preferences.edit { putString(ThemePreferences.MODE, mode.key) }
-        mutableState.update { it.copy(themeMode = mode) }
-    }
 
-    fun setPlayerAspectMode(mode: PlayerAspectMode) {
-        if (state.value.playerAspectMode == mode) return
-        preferences.edit { putString("player_aspect_mode", mode.key) }
-        mutableState.update { it.copy(playerAspectMode = mode) }
-    }
 
-    fun setPlaybackSpeed(speed: Float) {
-        if (speed !in PlaybackSpeeds) return
-        preferences.edit { putFloat("playback_speed", speed) }
-        // 手动选速会覆盖手势锁定的值。
-        mutableState.update { it.copy(playbackSpeed = speed, sessionPlaybackSpeed = null) }
-    }
 
     /** Keep the lock across episodes, but ignore late callbacks from a previous player. */
     fun togglePlaybackSpeedLock(requestId: Long) {
@@ -1320,190 +1270,24 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Updates the persisted default quality from settings without starting or reopening playback. */
-    fun setDefaultPlaybackQuality(quality: String) {
-        if (quality !in PlaybackQualities || quality == state.value.playbackQuality) return
-        discardPrefetch()
-        clearRecommendationPreloads(includeSelected = true)
-        preferences.edit { putString("playback_quality", quality) }
-        mutableState.update { it.copy(playbackQuality = quality) }
-    }
 
     /** 取源线路切换：只影响后续取源，不打断正在播放的会话。 */
-    fun setPlaybackSource(source: String) {
-        val target = com.myhongguo.android.source.PlaybackProviders
-        if (source !in target.optionIds() || source == state.value.playbackSource) return
-        discardPrefetch()
-        clearRecommendationPreloads(includeSelected = true)
-        preferences.edit { putString("playback_source", source) }
-        target.applySelected(source)
-        mutableState.update { it.copy(playbackSource = source) }
-    }
 
     /** 弹幕开关; the panel's own switch and the player's chip both land here. */
-    fun setDanmakuEnabled(enabled: Boolean) = setDanmaku(state.value.danmaku.copy(enabled = enabled))
 
     /** Stores every danmaku preference at once; values are clamped before they reach disk. */
-    fun setDanmaku(settings: DanmakuSettings) {
-        val next = settings.normalized()
-        preferences.edit {
-            putBoolean("danmaku_enabled", next.enabled)
-            putInt("danmaku_coverage_permille", DanmakuPrefs.coveragePermille(next.coverage))
-            putInt("danmaku_font", next.font)
-            putInt("danmaku_opacity", next.opacity)
-            putInt("danmaku_effect", next.effect)
-            putInt("danmaku_speed", next.speed)
-            putInt("danmaku_density_v2", next.density)
-            putString("danmaku_blocked_words", DanmakuPrefs.encodeBlockedWords(next.blockedWords))
-        }
-        mutableState.update { it.copy(danmaku = next) }
-    }
 
-    private fun loadPlayerGestures(): PlayerGestureSettings {
-        val middle = preferences.getString(PlayerGestureSettings.PREF_MIDDLE_VERTICAL, null)
-        return PlayerGestureSettings.fromStored(
-            left = preferences.getString(PlayerGestureSettings.PREF_LEFT_VERTICAL, null),
-            right = preferences.getString(PlayerGestureSettings.PREF_RIGHT_VERTICAL, null),
-            horizontal = preferences.getString(PlayerGestureSettings.PREF_HORIZONTAL, null),
-            middle = middle,
-        ).also { settings ->
-            if (middle == null && settings.middleVertical == LandscapeVerticalGesture.NONE) {
-                // Retain the migrated setting if the user later changes an outer region.
-                preferences.edit { putString(PlayerGestureSettings.PREF_MIDDLE_VERTICAL, settings.middleVertical.key) }
-            }
-        }
-    }
 
-    fun setLandscapeLeftGesture(gesture: LandscapeVerticalGesture) {
-        preferences.edit { putString(PlayerGestureSettings.PREF_LEFT_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(leftVertical = gesture)) }
-    }
 
-    fun setLandscapeMiddleGesture(gesture: LandscapeVerticalGesture) {
-        preferences.edit { putString(PlayerGestureSettings.PREF_MIDDLE_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(middleVertical = gesture)) }
-    }
 
-    fun setLandscapeRightGesture(gesture: LandscapeVerticalGesture) {
-        preferences.edit { putString(PlayerGestureSettings.PREF_RIGHT_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(rightVertical = gesture)) }
-    }
 
-    fun setLandscapeHorizontalGesture(gesture: LandscapeHorizontalGesture) {
-        preferences.edit { putString(PlayerGestureSettings.PREF_HORIZONTAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(horizontal = gesture)) }
-    }
 
-    fun updateQuery(value: String) {
-        if (value.isEmpty()) {
-            suggestionJob?.cancel()
-            cancelSearch()
-            mutableState.update {
-                it.copy(
-                    query = "",
-                    searchedQuery = "",
-                    results = emptyList(),
-                    suggestions = emptyList(),
-                    searchError = null,
-                    hasMore = false,
-                    nextOffset = 0,
-                )
-            }
-            return
-        }
-        mutableState.update { it.copy(query = value) }
-        suggestionJob?.cancel()
-        val query = value.trim()
-        if (query.isEmpty() || query == state.value.searchedQuery) { mutableState.update { it.copy(suggestions = emptyList()) }; return }
-        suggestionJob = viewModelScope.launch {
-            delay(250)
-            // Optional help while typing: a failure simply shows no suggestions.
-            val rows = try { repository.suggestions(query) }
-                catch (error: CancellationException) { throw error }
-                catch (_: Exception) { emptyList() }
-            if (state.value.query.trim() == query) mutableState.update { it.copy(suggestions = rows) }
-        }
-    }
 
-    fun pickSuggestion(value: String) {
-        suggestionJob?.cancel()
-        mutableState.update { it.copy(query = value, suggestions = emptyList()) }
-        search()
-    }
 
-    fun removeSearchHistory(term: String) {
-        val next = state.value.searchHistory.filterNot { it == term }
-        saveSearchHistory(preferences, next)
-        mutableState.update { it.copy(searchHistory = next) }
-    }
 
-    fun clearSearchHistory() {
-        saveSearchHistory(preferences, emptyList())
-        mutableState.update { it.copy(searchHistory = emptyList()) }
-    }
 
-    fun search() {
-        val query = state.value.query.trim()
-        if (query.isEmpty()) return
-        suggestionJob?.cancel()
-        mutableState.update { it.copy(suggestions = emptyList()) }
-        cancelSearch()
-        cancelDetailAndMedia()
-        val nextHistory = recordSearchHistory(state.value.searchHistory, query)
-        saveSearchHistory(preferences, nextHistory)
-        val version = ++searchVersion
-        mutableState.update { it.copy(tab = AppTab.SEARCH, query = query, searchedQuery = query,
-            searchHistory = nextHistory,
-            results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0,
-            searchError = null, selectedCard = null, detail = null, reviewFirstPage = null, video = null, queuedNextVideo = null,
-            preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false,
-            detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false, sessionPlaybackSpeed = null) }
-        searchJob = viewModelScope.launch {
-            try {
-                val page = repository.search(query, 0)
-                if (version != searchVersion || !currentCoroutineContext().isActive) return@launch
-                mutableState.update {
-                    it.copy(results = page.items.distinctBy(DramaCard::id), searching = false,
-                        hasMore = page.hasMore, nextOffset = page.nextOffset)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (version == searchVersion) mutableState.update {
-                    it.copy(searching = false, searchError = readableFailure(error, "搜索"))
-                }
-            }
-        }
-    }
 
-    fun loadMore() {
-        val current = state.value
-        if (current.searching || current.loadingMore || !current.hasMore || current.selectedCard != null) return
-        val version = ++searchVersion
-        mutableState.update { it.copy(loadingMore = true, searchError = null) }
-        searchJob = viewModelScope.launch {
-            try {
-                val page = repository.search(current.searchedQuery, current.nextOffset)
-                if (version != searchVersion || !currentCoroutineContext().isActive) return@launch
-                mutableState.update {
-                    val merged = (it.results + page.items).distinctBy(DramaCard::id)
-                    it.copy(results = merged, loadingMore = false, nextOffset = page.nextOffset,
-                        hasMore = page.hasMore && page.nextOffset > current.nextOffset && merged.size > it.results.size)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (version == searchVersion) mutableState.update {
-                    it.copy(loadingMore = false, searchError = readableFailure(error, "加载更多"))
-                }
-            }
-        }
-    }
 
-    fun cancelSearch() {
-        ++searchVersion
-        searchJob?.cancel()
-        mutableState.update { it.copy(searching = false, loadingMore = false) }
-    }
 
     private suspend fun preparePreviewSource(episode: Episode, seriesId: String, quality: String): PreparedVideo =
         completedDownload(seriesId, episode.id)?.let { downloadManager.verifiedVideo(it) }
@@ -2085,7 +1869,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         current.playerOpen && !current.offlinePlayback && (playerForeground || current.backgroundPlayback) &&
             current.autoPlayNext && !current.sleepTimer.blocksAutoAdvance && current.playbackError == null
 
-    private fun prefetchNext() {
+    internal fun prefetchNext() {
         val current = state.value
         if (!canPreloadNext(current) || !bufferReadyForPrefetch || !current.firstFrameRendered) return
         val requestId = current.video?.requestId ?: return
@@ -2226,7 +2010,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         releaseVideo(queued)
     }
 
-    private fun discardPrefetch() {
+    internal fun discardPrefetch() {
         nextPreload?.discard()
         nextPreload = null
         val queued = state.value.queuedNextVideo
@@ -2236,7 +2020,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun releaseVideo(video: PreparedVideo?) {
+    internal fun releaseVideo(video: PreparedVideo?) {
         releaseSessionAsync(video?.session)
     }
 
@@ -2401,7 +2185,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         return if (playback != null && playback.hasObservedPosition) playback.lastPositionMs else current.resumePositionMs
     }
 
-    private fun flushPendingPlaybackPosition() {
+    internal fun flushPendingPlaybackPosition() {
         val video = state.value.video ?: return
         val playback = accountPlaybacks[video.requestId] ?: return
         if (!playback.hasPendingPersist) return
@@ -2485,19 +2269,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (isCurrentVideo(episodeId, id)) mutableState.update { it.copy(resumePositionMs = resumePos) }
     }
 
-    fun backToSearch() {
-        flushPendingPlaybackPosition()
-        pendingLibrary = null
-        pendingAutoPlay = false
-        cancelDetailAndMedia()
-        mutableState.update { it.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null,
-            preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1,
-            playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false,
-            detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false,
-            sessionPlaybackSpeed = null) }
-    }
 
-    private fun cancelDetailAndMedia() {
+    internal fun cancelDetailAndMedia() {
         immersivePlaybackCardId = null
         immersivePlayback.clear()
         ++detailVersion
