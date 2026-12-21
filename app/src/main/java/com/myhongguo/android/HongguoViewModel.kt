@@ -241,7 +241,7 @@ data class HongguoUiState(
     val libraryCloud get() = library.libraryCloud
     val immersiveResume get() = library.immersiveResume
     val feedFollowCardId get() = library.feedFollowCardId
-}
+
     val reviewCount: Int? get() = series.reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
     val effectivePlaybackSpeed: Float get() = settings.sessionPlaybackSpeed ?: settings.playbackSpeed
