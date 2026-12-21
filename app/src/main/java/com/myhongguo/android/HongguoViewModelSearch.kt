@@ -45,72 +45,99 @@ internal fun HongguoViewModel.updateQuery(value: String) {
             cancelSearch()
             mutableState.update {
                 it.copy(
-                    query = "",
-                    searchedQuery = "",
-                    results = emptyList(),
-                    suggestions = emptyList(),
-                    searchError = null,
-                    hasMore = false,
-                    nextOffset = 0,
-                )
+                search = it.search.copy(query = "", searchedQuery = "", results = emptyList(), suggestions = emptyList(), searchError = null, hasMore = false, nextOffset = 0),
+            )
             }
             return
         }
-        mutableState.update { it.copy(query = value) }
+        mutableState.update { it.copy(
+                search = it.search.copy(query = value),
+            ) }
         suggestionJob?.cancel()
         val query = value.trim()
-        if (query.isEmpty() || query == state.value.searchedQuery) { mutableState.update { it.copy(suggestions = emptyList()) }; return }
+        if (query.isEmpty() || query == state.value.search.searchedQuery) { mutableState.update { it.copy(
+                search = it.search.copy(suggestions = emptyList()),
+            ) }; return }
         suggestionJob = viewModelScope.launch {
             delay(250)
             // Optional help while typing: a failure simply shows no suggestions.
             val rows = try { repository.suggestions(query) }
                 catch (error: CancellationException) { throw error }
                 catch (_: Exception) { emptyList() }
-            if (state.value.query.trim() == query) mutableState.update { it.copy(suggestions = rows) }
+            if (state.value.search.query.trim() == query) mutableState.update { it.copy(
+                search = it.search.copy(suggestions = rows),
+            ) }
         }
     }
 
 internal fun HongguoViewModel.pickSuggestion(value: String) {
         suggestionJob?.cancel()
-        mutableState.update { it.copy(query = value, suggestions = emptyList()) }
+        mutableState.update { it.copy(
+                search = it.search.copy(query = value, suggestions = emptyList()),
+            ) }
         search()
     }
 
 internal fun HongguoViewModel.removeSearchHistory(term: String) {
-        val next = state.value.searchHistory.filterNot { it == term }
+        val next = state.value.search.searchHistory.filterNot { it == term }
         saveSearchHistory(preferences, next)
-        mutableState.update { it.copy(searchHistory = next) }
+        mutableState.update { it.copy(
+                search = it.search.copy(searchHistory = next),
+            ) }
     }
 
 internal fun HongguoViewModel.clearSearchHistory() {
         saveSearchHistory(preferences, emptyList())
-        mutableState.update { it.copy(searchHistory = emptyList()) }
+        mutableState.update { it.copy(
+                search = it.search.copy(searchHistory = emptyList()),
+            ) }
     }
 
 internal fun HongguoViewModel.search() {
-        val query = state.value.query.trim()
+        val query = state.value.search.query.trim()
         if (query.isEmpty()) return
         suggestionJob?.cancel()
-        mutableState.update { it.copy(suggestions = emptyList()) }
+        mutableState.update { it.copy(
+                search = it.search.copy(suggestions = emptyList()),
+            ) }
         cancelSearch()
         cancelDetailAndMedia()
-        val nextHistory = recordSearchHistory(state.value.searchHistory, query)
+        val nextHistory = recordSearchHistory(state.value.search.searchHistory, query)
         saveSearchHistory(preferences, nextHistory)
         val version = ++searchVersion
-        mutableState.update { it.copy(tab = AppTab.SEARCH, query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null, selectedCard = null, detail = null, reviewFirstPage = null, video = null, queuedNextVideo = null, preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false, detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false, settings = it.settings.copy(sessionPlaybackSpeed = null)) }
+        mutableState.update { it.copy(
+                tab = AppTab.SEARCH,
+                selectedCard = null,
+                detail = null,
+                reviewFirstPage = null,
+                video = null,
+                queuedNextVideo = null,
+                preparing = false,
+                playbackError = null,
+                firstFrameRendered = false,
+                playerOpen = false,
+                detailReturnsToPlayer = false,
+                lastTransitionAutomatic = false,
+                offlinePlayback = false,
+                settings = it.settings.copy(sessionPlaybackSpeed = null),
+                search = it.search.copy(query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null),
+            ) }
         searchJob = viewModelScope.launch {
             try {
                 val page = repository.search(query, 0)
                 if (version != searchVersion || !currentCoroutineContext().isActive) return@launch
                 mutableState.update {
-                    it.copy(results = page.items.distinctBy(DramaCard::id), searching = false,
-                        hasMore = page.hasMore, nextOffset = page.nextOffset)
+                    it.copy(
+                search = it.search.copy(results = page.items.distinctBy(DramaCard::id), searching = false, hasMore = page.hasMore, nextOffset = page.nextOffset),
+            )
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 if (version == searchVersion) mutableState.update {
-                    it.copy(searching = false, searchError = readableFailure(error, "搜索"))
+                    it.copy(
+                search = it.search.copy(searching = false, searchError = readableFailure(error, "搜索")),
+            )
                 }
             }
         }
@@ -118,23 +145,28 @@ internal fun HongguoViewModel.search() {
 
 internal fun HongguoViewModel.loadMore() {
         val current = state.value
-        if (current.searching || current.loadingMore || !current.hasMore || current.selectedCard != null) return
+        if (current.search.searching || current.search.loadingMore || !current.search.hasMore || current.selectedCard != null) return
         val version = ++searchVersion
-        mutableState.update { it.copy(loadingMore = true, searchError = null) }
+        mutableState.update { it.copy(
+                search = it.search.copy(loadingMore = true, searchError = null),
+            ) }
         searchJob = viewModelScope.launch {
             try {
-                val page = repository.search(current.searchedQuery, current.nextOffset)
+                val page = repository.search(current.search.searchedQuery, current.search.nextOffset)
                 if (version != searchVersion || !currentCoroutineContext().isActive) return@launch
                 mutableState.update {
-                    val merged = (it.results + page.items).distinctBy(DramaCard::id)
-                    it.copy(results = merged, loadingMore = false, nextOffset = page.nextOffset,
-                        hasMore = page.hasMore && page.nextOffset > current.nextOffset && merged.size > it.results.size)
+                    val merged = (it.search.results + page.items).distinctBy(DramaCard::id)
+                    it.copy(
+                search = it.search.copy(results = merged, loadingMore = false, nextOffset = page.nextOffset, hasMore = page.hasMore && page.nextOffset > current.search.nextOffset && merged.size > it.search.results.size),
+            )
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 if (version == searchVersion) mutableState.update {
-                    it.copy(loadingMore = false, searchError = readableFailure(error, "加载更多"))
+                    it.copy(
+                search = it.search.copy(loadingMore = false, searchError = readableFailure(error, "加载更多")),
+            )
                 }
             }
         }
@@ -143,7 +175,9 @@ internal fun HongguoViewModel.loadMore() {
 internal fun HongguoViewModel.cancelSearch() {
         ++searchVersion
         searchJob?.cancel()
-        mutableState.update { it.copy(searching = false, loadingMore = false) }
+        mutableState.update { it.copy(
+                search = it.search.copy(searching = false, loadingMore = false),
+            ) }
     }
 
 internal fun HongguoViewModel.backToSearch() {

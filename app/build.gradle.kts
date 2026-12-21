@@ -57,8 +57,8 @@ android {
     }
     testOptions { unitTests.isReturnDefaultValues = true }
     lint {
-        // 真正的错误要能在本地/CI 一眼看到；历史噪声规则先关掉，避免长期红屏后无人看。
-        abortOnError = false
+        // 错误级 lint 已清零，改为阻断构建，避免再退回历史状态；噪声规则仍按需 disable。
+        abortOnError = true
         warningsAsErrors = false
         disable += setOf(
             "GradleDependency",

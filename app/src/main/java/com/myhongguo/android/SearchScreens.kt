@@ -88,7 +88,7 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
     val pickKeyword: (String) -> Unit = { keyboard?.hide(); focus.clearFocus(); model.pickSuggestion(it) }
     val list = rememberLazyListState()
     val wide = isWideLayout()
-    val showSuggestions = state.suggestions.isNotEmpty() && !state.searching
+    val showSuggestions = state.search.suggestions.isNotEmpty() && !state.search.searching
     // 只有竖屏会把联想词插入结果列表。记住显示状态，避免从详情返回时覆盖已恢复的滚动位置。
     var hadSuggestions by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showSuggestions, wide) {
@@ -98,11 +98,11 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
     }
     LoadAheadEffect(
         FeedState(
-            items = state.results,
-            loading = state.searching,
-            loadingMore = state.loadingMore,
-            hasMore = state.hasMore,
-            error = state.searchError,
+            items = state.search.results,
+            loading = state.search.searching,
+            loadingMore = state.search.loadingMore,
+            hasMore = state.search.hasMore,
+            error = state.search.searchError,
         ),
         { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 },
         { list.layoutInfo.totalItemsCount },
@@ -121,17 +121,17 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (showSuggestions) {
-                            SuggestionRows(state.suggestions, state.query, Modifier.fillMaxWidth(), pickKeyword)
+                            SuggestionRows(state.search.suggestions, state.search.query, Modifier.fillMaxWidth(), pickKeyword)
                         }
-                        if (!state.searching && state.searchedQuery.isBlank() && state.searchHistory.isNotEmpty()) {
+                        if (!state.search.searching && state.search.searchedQuery.isBlank() && state.search.searchHistory.isNotEmpty()) {
                             SearchHistorySection(
-                                history = state.searchHistory,
+                                history = state.search.searchHistory,
                                 onPick = pickKeyword,
                                 onRemove = model::removeSearchHistory,
                                 onClear = model::clearSearchHistory,
                             )
                         }
-                        if (!state.searching && state.searchedQuery.isBlank() && trending.isNotEmpty()) {
+                        if (!state.search.searching && state.search.searchedQuery.isBlank() && trending.isNotEmpty()) {
                             SearchTrendingSection(trending = trending, onOpen = open)
                         }
                     }
@@ -144,7 +144,7 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (state.searching || state.searchedQuery.isNotEmpty()) {
+                        if (state.search.searching || state.search.searchedQuery.isNotEmpty()) {
                             item(key = "search_status") { SearchStatus(state, model) }
                         }
                         searchResultItems(state, model, emptyList(), open, play)
@@ -160,10 +160,10 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
             ) {
                 if (showSuggestions) {
                     item(key = "search_suggestions_block") {
-                        SuggestionRows(state.suggestions, state.query, Modifier.fillMaxWidth(), pickKeyword)
+                        SuggestionRows(state.search.suggestions, state.search.query, Modifier.fillMaxWidth(), pickKeyword)
                     }
                 }
-                if (state.searching || state.searchedQuery.isNotEmpty()) {
+                if (state.search.searching || state.search.searchedQuery.isNotEmpty()) {
                     item(key = "search_status") { SearchStatus(state, model) }
                 }
                 searchResultItems(state, model, trending, open, play, pickKeyword)
@@ -188,7 +188,7 @@ private fun SearchHeroHeader(
         val color = if (focused) palette.accentText.copy(alpha = 0.70f) else palette.ink.copy(alpha = 0.18f)
         Modifier.border(1.dp, color, CircleShape)
     } else Modifier
-    val canSubmit = state.query.isNotBlank()
+    val canSubmit = state.search.query.isNotBlank()
     val submitFill = when {
         !dark -> if (canSubmit) Orange else Orange.copy(alpha = 0.45f)
         canSubmit -> palette.accentText
@@ -230,7 +230,7 @@ private fun SearchHeroHeader(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (state.query.isEmpty()) {
+                    if (state.search.query.isEmpty()) {
                         Text(
                             text = "搜索剧名、演员或关键词",
                             color = if (dark) fieldMuted else fieldMuted.copy(alpha = 0.8f),
@@ -240,7 +240,7 @@ private fun SearchHeroHeader(
                         )
                     }
                     BasicTextField(
-                        value = state.query,
+                        value = state.search.query,
                         onValueChange = model::updateQuery,
                         singleLine = true,
                         textStyle = TextStyle(color = fieldInk, fontSize = 14.sp, lineHeight = 20.sp),
@@ -250,7 +250,7 @@ private fun SearchHeroHeader(
                         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.testTag("search_input"),
                     )
                 }
-                if (state.query.isNotEmpty()) {
+                if (state.search.query.isNotEmpty()) {
                     Box(
                         modifier = Modifier
                             .size(24.dp)
@@ -345,7 +345,7 @@ private fun SuggestionRows(
 /** The searching row and the "……的搜索结果" row, shared by both orientations. */
 @Composable
 private fun SearchStatus(state: HongguoUiState, model: HongguoViewModel, modifier: Modifier = Modifier) {
-    if (state.searching) {
+    if (state.search.searching) {
         Row(
             modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -356,14 +356,14 @@ private fun SearchStatus(state: HongguoUiState, model: HongguoViewModel, modifie
                 Text("取消", fontSize = 13.sp, color = AccentInk)
             }
         }
-    } else if (state.searchedQuery.isNotEmpty()) {
+    } else if (state.search.searchedQuery.isNotEmpty()) {
         Row(
             modifier = modifier.fillMaxWidth().padding(top = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "“${state.searchedQuery}”的搜索结果",
+                text = "“${state.search.searchedQuery}”的搜索结果",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
@@ -378,7 +378,7 @@ private fun SearchStatus(state: HongguoUiState, model: HongguoViewModel, modifie
                     .background(SoftOrange)
                     .padding(horizontal = 9.dp, vertical = 3.dp),
             ) {
-                Text("${state.results.size} 部", color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("${state.search.results.size} 部", color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -392,50 +392,50 @@ private fun LazyListScope.searchResultItems(
     onPlay: (DramaCard) -> Unit,
     onPickHistory: ((String) -> Unit)? = null,
 ) {
-    if (!state.searching && state.searchedQuery.isBlank() && state.searchHistory.isNotEmpty() && onPickHistory != null) {
+    if (!state.search.searching && state.search.searchedQuery.isBlank() && state.search.searchHistory.isNotEmpty() && onPickHistory != null) {
         item(key = "search_history") {
             SearchHistorySection(
-                history = state.searchHistory,
+                history = state.search.searchHistory,
                 onPick = onPickHistory,
                 onRemove = model::removeSearchHistory,
                 onClear = model::clearSearchHistory,
             )
         }
     }
-    if (state.results.isEmpty() && !state.searching && state.searchError == null &&
-        state.searchedQuery.isBlank() && trending.isNotEmpty()
+    if (state.search.results.isEmpty() && !state.search.searching && state.search.searchError == null &&
+        state.search.searchedQuery.isBlank() && trending.isNotEmpty()
     ) {
         item(key = "search_trending_block") {
             SearchTrendingSection(trending = trending, onOpen = onOpen)
         }
-    } else if (state.results.isEmpty() && !state.searching && state.searchError == null &&
-        (state.searchedQuery.isNotBlank() || state.searchHistory.isEmpty())
+    } else if (state.search.results.isEmpty() && !state.search.searching && state.search.searchError == null &&
+        (state.search.searchedQuery.isNotBlank() || state.search.searchHistory.isEmpty())
     ) {
         item(key = "search_empty") {
             EmptyPrompt(
-                if (state.searchedQuery.isBlank()) "搜索你想看的短剧" else "没有找到相关剧集",
-                if (state.searchedQuery.isBlank()) "输入剧名或关键词，查看完整选集。" else "试试缩短关键词，或换个剧名再搜索。",
+                if (state.search.searchedQuery.isBlank()) "搜索你想看的短剧" else "没有找到相关剧集",
+                if (state.search.searchedQuery.isBlank()) "输入剧名或关键词，查看完整选集。" else "试试缩短关键词，或换个剧名再搜索。",
             )
         }
     }
-    itemsIndexed(state.results, key = { _, item -> item.id }) { index, card ->
+    itemsIndexed(state.search.results, key = { _, item -> item.id }) { index, card ->
         DramaResult(
             card = card,
             index = index,
-            highlightQuery = state.searchedQuery,
+            highlightQuery = state.search.searchedQuery,
             onPlay = { onPlay(card) },
             onClick = { onOpen(card) },
         )
     }
-    state.searchError?.let { error ->
+    state.search.searchError?.let { error ->
         item(key = "search_error") {
-            FailurePanel(error, onRetry = if (state.results.isEmpty()) model::search else model::loadMore)
+            FailurePanel(error, onRetry = if (state.search.results.isEmpty()) model::search else model::loadMore)
         }
     }
-    if (state.hasMore && state.searchError == null) {
+    if (state.search.hasMore && state.search.searchError == null) {
         item(key = "search_load_more") { LoadAheadFooter("search_load_more") }
     }
-    if (state.results.isNotEmpty() && !state.hasMore && !state.loadingMore) {
+    if (state.search.results.isNotEmpty() && !state.search.hasMore && !state.search.loadingMore) {
         item(key = "search_end") {
             Text(
                 "已经到底了",

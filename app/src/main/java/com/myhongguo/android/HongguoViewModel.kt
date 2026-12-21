@@ -122,7 +122,22 @@ data class SettingsUiState(
     val libraryTabOrder: LibraryTabOrder = LibraryTabOrder.DEFAULT,
 )
 
+/** 搜索域：关键词、建议词、结果分页与历史记录，和整页其它状态解耦。 */
+data class SearchUiState(
+    val query: String = "",
+    val searchedQuery: String = "",
+    val results: List<DramaCard> = emptyList(),
+    val searching: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val nextOffset: Int = 0,
+    val searchError: String? = null,
+    val suggestions: List<String> = emptyList(),
+    val searchHistory: List<String> = emptyList(),
+)
+
 /** Rank / actor-rank browsing state. Kept in its own object so a rank refresh never touches page-wide fields. */
+
 data class RankUiState(
     val rankBoard: RankBoard = RankBoard.ALL,
     val rankEntries: List<RankEntry> = emptyList(),
@@ -165,14 +180,6 @@ data class HongguoUiState(
     val feedFollowCardId: String? = null,
     val historyError: String? = null,
     val libraryCloud: Boolean = false,
-    val query: String = "",
-    val searchedQuery: String = "",
-    val results: List<DramaCard> = emptyList(),
-    val searching: Boolean = false,
-    val loadingMore: Boolean = false,
-    val hasMore: Boolean = false,
-    val nextOffset: Int = 0,
-    val searchError: String? = null,
     val selectedCard: DramaCard? = null,
     val detail: DramaDetail? = null,
     val loadingDetail: Boolean = false,
@@ -180,8 +187,6 @@ data class HongguoUiState(
     val reviewFirstPage: SeriesReviewPage? = null,
     /** Other seasons and same-IP works of the selected drama; empty when unavailable. */
     val related: List<RelatedWork> = emptyList(),
-    val suggestions: List<String> = emptyList(),
-    val searchHistory: List<String> = emptyList(),
     val episodePosition: Int = -1,
     val preparing: Boolean = false,
     val preparationStage: String = "",
@@ -214,6 +219,7 @@ data class HongguoUiState(
     /** Landscape full-screen swipe gestures (brightness/volume/seek); portrait paging is unaffected. */
     /** 榜单与演员榜共用一次加载状态，独立成一个域避免污染 91 字段的整页状态。 */
     val rank: RankUiState = RankUiState(),
+    val search: SearchUiState = SearchUiState(),
     val settings: SettingsUiState = SettingsUiState(),
 ) {
     val reviewCount: Int? get() = reviewFirstPage?.total
@@ -254,8 +260,10 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
     }
     internal val mutableState = MutableStateFlow(HongguoUiState(
-        query = "",
-        searchHistory = loadSearchHistory(preferences),
+        search = SearchUiState(
+            query = "",
+            searchHistory = loadSearchHistory(preferences),
+        ),
         exitPlaybackToHome = preferences.getBoolean("exit_playback_to_home", false),
         settings = SettingsUiState(
             autoPlayNext = preferences.getBoolean("auto_play_next", true),
@@ -649,13 +657,15 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             if (enteringSearchFresh) {
                 it.copy(
                     tab = tab,
-                    query = "",
-                    searchedQuery = "",
-                    results = emptyList(),
-                    suggestions = emptyList(),
-                    searchError = null,
-                    hasMore = false,
-                    nextOffset = 0,
+                    search = it.search.copy(
+                        query = "",
+                        searchedQuery = "",
+                        results = emptyList(),
+                        suggestions = emptyList(),
+                        searchError = null,
+                        hasMore = false,
+                        nextOffset = 0,
+                    ),
                 )
             } else {
                 it.copy(tab = tab)
@@ -739,7 +749,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val retryEmpty = retry && current.home.items.isEmpty()
         val version = ++homeVersion
         homeJob?.cancel()
-        mutableState.update { it.copy(home = previous.copy(loading = !continuing, loadingMore = continuing, error = null)) }
+        mutableState.update { it.copy(home = previous.copy(
+                loading = !continuing,
+                error = null,
+                loadingMore = continuing,
+            )) }
         homeJob = viewModelScope.launch {
             var owner = ownerAtRequest
             var firstCard = if (keepFirst) previous.items.first() else null
@@ -803,9 +817,13 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 if (guess) merged else merged.copy(items = deferSeen(merged.items, seenBefore))
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
-                previous.copy(items = firstCard?.let { listOf(it) } ?: previous.items,
-                    loading = false, loadingMore = false, loaded = true,
-                    error = readableFailure(error, if (guess) "加载推荐" else "加载首页"))
+                previous.copy(
+                items = firstCard?.let { listOf(it) } ?: previous.items,
+                loading = false,
+                loaded = true,
+                error = readableFailure(error, if (guess) "加载推荐" else "加载首页"),
+                loadingMore = false,
+            )
             }
             if (version != homeVersion || !currentCoroutineContext().isActive) return@launch
             if (guess && owner != accounts.ownerKey) refreshHome()
@@ -935,7 +953,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         categoryJob?.cancel()
         val previous = if (append) current.category else FeedState()
         val selection = current.browseApplied
-        mutableState.update { it.copy(category = previous.copy(loading = !append, loadingMore = append, error = null)) }
+        mutableState.update { it.copy(category = previous.copy(
+                loading = !append,
+                error = null,
+                loadingMore = append,
+            )) }
         categoryJob = viewModelScope.launch {
             try {
                 val page = repository.browse(selection, if (append) previous.nextOffset else 0, previous.items.map { it.id })
@@ -944,7 +966,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) {
                 if (version == categoryVersion) mutableState.update { it.copy(category = previous.copy(
-                    loading = false, loadingMore = false, loaded = true, error = readableFailure(error, "加载分类"))) }
+                loading = false,
+                loaded = true,
+                error = readableFailure(error, "加载分类"),
+                loadingMore = false,
+            )) }
             }
         }
     }

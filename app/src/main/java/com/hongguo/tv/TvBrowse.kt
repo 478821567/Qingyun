@@ -152,36 +152,36 @@ private fun Search(state: HongguoUiState, model: HongguoViewModel, entry: FocusR
     Column(Modifier.fillMaxSize().testTag("tv_search"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Title("搜索")
         TvSearchInput(
-            query = state.query,
+            query = state.search.query,
             onQueryChange = model::updateQuery,
             onSubmit = { moveToResults = true; model.search() },
             entry = entry,
-            searching = state.searching,
+            searching = state.search.searching,
             onCancel = model::cancelSearch,
-            suggestions = state.suggestions,
+            suggestions = state.search.suggestions,
             onSuggestion = ::pickSuggestion,
         )
-        if (state.suggestions.isNotEmpty() && !state.searching) {
+        if (state.search.suggestions.isNotEmpty() && !state.search.searching) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                state.suggestions.forEach { value ->
+                state.search.suggestions.forEach { value ->
                     TvButton(value, { pickSuggestion(value) })
                 }
             }
         }
-        if (state.searchedQuery.isNotBlank() || state.searching || state.searchError != null) {
-            key(state.searchedQuery) {
-                CatalogGrid(state.results, model::openDrama, state.searching || state.loadingMore, state.searchError,
-                    if (state.results.isEmpty()) model::search else model::loadMore,
-                    state.hasMore, model::loadMore, "没有找到相关剧集", firstFocus = resultFocus)
+        if (state.search.searchedQuery.isNotBlank() || state.search.searching || state.search.searchError != null) {
+            key(state.search.searchedQuery) {
+                CatalogGrid(state.search.results, model::openDrama, state.search.searching || state.search.loadingMore, state.search.searchError,
+                    if (state.search.results.isEmpty()) model::search else model::loadMore,
+                    state.search.hasMore, model::loadMore, "没有找到相关剧集", firstFocus = resultFocus)
             }
         } else if (state.home.items.isNotEmpty()) {
             Text("你可能喜欢", color = Color.LightGray, fontSize = 16.sp)
             CatalogGrid(state.home.items.take(10), model::openDrama, false, null, {}, false, {}, "")
         }
     }
-    LaunchedEffect(state.searching, state.results) {
-        if (moveToResults && !state.searching) {
-            if (state.results.isNotEmpty()) resultFocus.requestFocus()
+    LaunchedEffect(state.search.searching, state.search.results) {
+        if (moveToResults && !state.search.searching) {
+            if (state.search.results.isNotEmpty()) resultFocus.requestFocus()
             moveToResults = false
         }
     }
