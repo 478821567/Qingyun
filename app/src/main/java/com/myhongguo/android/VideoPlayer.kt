@@ -85,7 +85,10 @@ import androidx.compose.runtime.setValue
  * 先按到 0 静默 [HOLD_MS]，让链路把开机瞬态吐完，再用 [RAMP_STEPS] 步（每步 [STEP_MS]）滑到满音量。
  * 遮罩只在状态由“无”变“有”时武装一次，普通重缓冲恢复不会再触发，避免声音忽大忽小。
  */
-internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
+internal class AudioStartMask(
+    private val player: ExoPlayer,
+    private val context: Context,
+) : Player.Listener,
     androidx.media3.exoplayer.analytics.AnalyticsListener {
     private val handler = Handler(Looper.getMainLooper())
     private var hold: Runnable? = null
@@ -94,6 +97,12 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     private var closed = false
     /** 本媒体项是否已经通过遮罩成功起播过；已起播后不再遮它。 */
     private var soundedThisItem = false
+    /** 正在做“停播淡出”：这期间任何回调都不许把音量顶回去，否则淡出白做。 */
+    private var fadingOut = false
+    /** 淡出结束后要执行的停止动作（暂停/释放）；淡出期间再来的动作排队，不丢。 */
+    private val pendingStops = ArrayList<() -> Unit>()
+    /** AudioTrack 还没建过：首次起播按冷启动留更长的静音窗口，覆盖蓝牙链路唤醒的瞬态。 */
+    private var coldAudioTrack = true
 
     init {
         // 还没出声就先压住，保证 AudioTrack 头几包数据是静音。
@@ -103,35 +112,39 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (closed) return
+        if (closed || fadingOut) return
         // 换集：立刻压住（旧集尾音不甩出去、新集头几包是静音），真正出声时再走一遍短遮罩。
         soundedThisItem = false
         cancelTasks()
         runCatching { player.volume = 0f }
-        if (player.playbackState == Player.STATE_READY) begin()
+        if (player.playbackState == Player.STATE_READY) begin(cold = coldAudioTrack)
     }
 
     // 只有"本集还没成功起播过"的信号才走短遮罩；已经放出声之后的重缓冲恢复、快播完时的
     // READY 抖动只把音量还原，不再压回 0，否则一集快结尾时会突然没声。
     // 旧写法每个信号都无条件重遮一遍，正是末尾断音的来源。
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (closed || playbackState != Player.STATE_READY) return
-        if (soundedThisItem) ensureAudible() else begin()
+        if (closed || fadingOut || playbackState != Player.STATE_READY) return
+        if (soundedThisItem) ensureAudible() else begin(cold = coldAudioTrack)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (closed || !isPlaying) return
-        if (soundedThisItem) ensureAudible() else begin()
+        if (closed || fadingOut || !isPlaying) return
+        if (soundedThisItem) ensureAudible() else begin(cold = coldAudioTrack)
     }
 
     /** 已经在放音：保证音量没被别处压住，但不重新遮罩。 */
     private fun ensureAudible() {
+        if (fadingOut) return
         if (hold == null && step == null) runCatching { player.volume = 1f }
     }
 
-    private fun begin() {
+    private fun begin(cold: Boolean = false) {
         cancelTasks()
         runCatching { player.volume = 0f }
+        // 冷启动（AudioTrack 刚建、蓝牙链路刚从 idle 唤醒）要多留一截静音，
+        // 否则链路通电瞬态会顶在起播第一帧上，听起来就是那记“啪”。
+        val holdMs = if (cold && isBluetoothOutput()) HOLD_MS_BLUETOOTH else HOLD_MS
         val holder = object : Runnable {
             override fun run() {
                 hold = null
@@ -139,7 +152,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
             }
         }
         hold = holder
-        handler.postDelayed(holder, HOLD_MS)
+        handler.postDelayed(holder, holdMs)
         // 兜底：遮罩只该遮起播那一小段，任何情况下都不允许音量长时间停在 0。
         val safety = object : Runnable {
             override fun run() {
@@ -147,12 +160,13 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
                 if (closed) return
                 if (hold == null && step == null) {
                     soundedThisItem = true
+                    coldAudioTrack = false
                     runCatching { player.volume = 1f }
                 }
             }
         }
         guard = safety
-        handler.postDelayed(safety, HOLD_MS + STEP_MS * RAMP_STEPS + 600L)
+        handler.postDelayed(safety, holdMs + STEP_MS * RAMP_STEPS + 600L)
     }
 
     private fun ramp() {
@@ -167,6 +181,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
                 } else {
                     step = null
                     soundedThisItem = true
+                    coldAudioTrack = false
                     runCatching { player.volume = 1f }
                 }
             }
@@ -184,6 +199,73 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         guard = null
     }
 
+    /**
+     * 停播淡出：把音量在 [FADE_OUT_STEPS]×[FADE_OUT_STEP_MS] 内滑到 0，再执行停止动作。
+     *
+     * 直接 pause/release 会让 AudioTrack 在当前满增益上硬截断（release 还会 flush 掉链路里
+     * 已编码的缓冲），蓝牙耳机端听到的就是一记“啪”。这里先把波形收到静音，
+     * 蓝牙链路再多留 [BLUETOOTH_DRAIN_MS] 让在途的满音量数据播完，然后才停。
+     */
+    fun fadeOutThen(action: () -> Unit) {
+        if (closed) {
+            action()
+            return
+        }
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            // 音量只能在主线程调；跨线程调用保持原有语义，直接执行。
+            action()
+            return
+        }
+        pendingStops.add(action)
+        if (fadingOut) return
+        fadingOut = true
+        soundedThisItem = false
+        // 起播遮罩的 hold/ramp 必须让路，否则中途会把音量顶回满值。
+        cancelTasks()
+        var index = FADE_OUT_STEPS
+        val runner = object : Runnable {
+            override fun run() {
+                if (closed) {
+                    finishStops()
+                    return
+                }
+                index--
+                runCatching { player.volume = (index.toFloat() / FADE_OUT_STEPS).coerceIn(0f, 1f) }
+                if (index > 0) {
+                    handler.postDelayed(this, FADE_OUT_STEP_MS)
+                    return
+                }
+                // 音量已经到 0，但链路里还压着淡出之前的满音量数据：蓝牙要多等一截再停。
+                val finish = Runnable { finishStops() }
+                handler.postDelayed(finish, drainDelayMs())
+            }
+        }
+        handler.postDelayed(runner, FADE_OUT_STEP_MS)
+    }
+
+    private fun drainDelayMs(): Long = if (isBluetoothOutput()) BLUETOOTH_DRAIN_MS else DRAIN_MS
+
+    private fun finishStops() {
+        fadingOut = false
+        if (pendingStops.isEmpty()) return
+        val stops = pendingStops.toList()
+        pendingStops.clear()
+        stops.forEach { runCatching { it() } }
+    }
+
+    /** 是否走蓝牙输出：A2DP/BLE 有自己的编码缓冲与功放上电时序，静音窗口和排空时间都要更长。 */
+    private fun isBluetoothOutput(): Boolean {
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return runCatching {
+            manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty().any { device ->
+                device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        device.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+            }
+        }.getOrDefault(false)
+    }
+
     /** 释放前调用：断开监听并把音量还原，避免释放那一刻还在满音量上硬截断。 */
     fun close() {
         if (closed) return
@@ -192,6 +274,8 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         player.removeListener(this)
         runCatching { player.removeAnalyticsListener(this) }
         runCatching { player.volume = 0f }
+        // 释放动作不能因为遮罩被关掉而丢失。
+        finishStops()
     }
 
     /**
@@ -211,26 +295,50 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         decoderCounters: androidx.media3.exoplayer.DecoderCounters,
     ) {
         if (closed) return
+        // 淡出途中渲染器被关掉（正是 release 前那一刻）：此时绝不能把音量顶回满值。
+        if (fadingOut) return
         // 渲染器被关掉说明这一刻之后本就不出声（暂停、结束、切集重建），
         // 这里还原音量并解除"已起播"标记，等真正再出声时重新走一遍遮罩。
         soundedThisItem = false
+        coldAudioTrack = true
         cancelTasks()
         runCatching { player.volume = 1f }
     }
 
     private fun rearm() {
-        if (closed) return
+        if (closed || fadingOut) return
         // 链路重建后本集要重新起播一次，完整重走一遍遮罩：只压 0 不启动恢复就是死静音。
         soundedThisItem = false
-        begin()
+        coldAudioTrack = true
+        begin(cold = isBluetoothOutput())
     }
 
     private companion object {
         // 静默窗口只留给链路通电瞬态，太长就会被听成"开头没声音"。
         const val HOLD_MS = 80L
+        // 冷启动 + 蓝牙：A2DP 链路从 idle 唤醒要更久，静音窗口短了瞬态就会漏出来。
+        const val HOLD_MS_BLUETOOTH = 220L
         const val STEP_MS = 10L
         const val RAMP_STEPS = 12
+        // 停播淡出：90ms 收到静音，听感上像自然收尾，不会觉得声音被掐断。
+        const val FADE_OUT_STEPS = 9
+        const val FADE_OUT_STEP_MS = 10L
+        // 链路排空：让已经进了编码缓冲的满音量数据播完再停。
+        const val DRAIN_MS = 40L
+        const val BLUETOOTH_DRAIN_MS = 240L
     }
+}
+
+/** 播放器 → 起播遮罩，停播淡出要靠它拿到同一个实例（音量只能由它统一调度）。 */
+private val audioStartMasks = WeakHashMap<ExoPlayer, AudioStartMask>()
+
+/**
+ * 停播前先淡出再执行动作：满音量硬截断（尤其 release 时的 flush）正是蓝牙耳机上那记“啪”。
+ * 拿不到遮罩就保持原样，直接执行。
+ */
+internal fun fadeOutPlayerAudio(player: ExoPlayer?, action: () -> Unit) {
+    val mask = player?.let { audioStartMasks[it] }
+    if (mask == null) action() else mask.fadeOutThen(action)
 }
 
 /**
@@ -271,8 +379,9 @@ internal fun createVideoPlayer(context: Context, loadControl: LoadControl): ExoP
         .setHandleAudioBecomingNoisy(false)
         .build()
     if (loadControl is DynamicLoadControl) playerLoadControls[created] = loadControl
-    // 起播/换集第一次出声前先静音，把蓝牙链路的通电瞬态盖在静音里。
-    AudioStartMask(created)
+    // 起播/换集第一次出声前先静音，把蓝牙链路的通电瞬态盖在静音里；
+    // 同一实例登记下来，停播时由它统一做淡出。
+    audioStartMasks[created] = AudioStartMask(created, app)
     return created
 }
 
@@ -411,12 +520,14 @@ internal class ImmersivePlaybackMedia(
         if (released) return
         released = true
         runCatching { slot.handle.cancelActiveReads() }
-        try {
-            // 释放会立刻停掉 AudioTrack，满音量硬截断在蓝牙上同样是“啪”一声。
-            runCatching { player.volume = 0f }
-            player.release()
-        } finally {
-            releaseMediaSlot(slot)
+        // 释放会立刻停掉 AudioTrack 并 flush 缓冲，只把音量压到 0 仍然是满幅度截断；
+        // 这里交给遮罩做一小段淡出，蓝牙链路再留出排空时间，之后才真正释放。
+        fadeOutPlayerAudio(player) {
+            try {
+                player.release()
+            } finally {
+                releaseMediaSlot(slot)
+            }
         }
     }
 }
@@ -856,7 +967,8 @@ internal fun rememberVideoPlayback(
             slots.boundInBackground = false
             if (active != null && oldCurrent != null) {
                 val playIntent = active.playWhenReady || slots.gestureHold
-                active.pause()
+                // 退播放/切界面的停播点：先淡出再暂停，不然满幅度截断就是蓝牙耳机那声爆音。
+                fadeOutPlayerAudio(active) { runCatching { active.pause() } }
                 updateWantedPlaying.value(playIntent)
                 slots.gestureHold = false
                 val ended = active.playbackState == Player.STATE_ENDED
@@ -890,14 +1002,11 @@ internal fun rememberVideoPlayback(
             // Wake blocked readers before ExoPlayer waits for its playback thread.
             runCatching { oldCurrent?.handle?.cancelActiveReads() }
             runCatching { oldQueued?.handle?.cancelActiveReads() }
-            try {
-                // 同上：销毁前先静音，避免满音量硬截断。
-                active?.let { runCatching { it.volume = 0f } }
-                active?.release()
-            } finally {
-                releaseMediaSlot(oldCurrent)
-                releaseMediaSlot(oldQueued)
-            }
+            // 销毁前先淡出再释放：release 会把还没播完的满幅度数据直接截掉，蓝牙耳机上就是爆音。
+            // 淡出是主线程分步任务，这里不等它（释放本身不依赖返回值），窗口期内音量已收到 0。
+            active?.let { fadeOutPlayerAudio(it) { runCatching { it.release() } } }
+            releaseMediaSlot(oldCurrent)
+            releaseMediaSlot(oldQueued)
             return null
         }
 
