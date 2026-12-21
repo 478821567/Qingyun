@@ -160,9 +160,9 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
         initialPositionMs = state.resumePositionMs,
         initialPlayWhenReady = state.resumePlayWhenReady,
         model = model,
-        playbackSpeed = state.playbackSpeed,
+        playbackSpeed = state.settings.playbackSpeed,
         queuedNextVideo = state.queuedNextVideo,
-        autoPlayNext = state.autoPlayNext,
+        autoPlayNext = state.settings.autoPlayNext,
     )
     val loadingAllowed = rememberEpisodeLoadingAllowed(
         episodeId = episode.id,
@@ -220,9 +220,9 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
         }; true
     }.testTag("tv_player")) {
         VideoSurface(playback, Modifier.fillMaxSize(), keepContentOnReset = true)
-        if (state.danmaku.enabled && state.firstFrameRendered && playback.durationMs > 0 && playback.player != null) {
-            val band = maxHeight * DanmakuPrefs.coverageFraction(state.danmaku.coverage)
-            DanmakuOverlay(detail.id, episode.id, playback.durationMs, playback.player, state.danmaku,
+        if (state.settings.danmaku.enabled && state.firstFrameRendered && playback.durationMs > 0 && playback.player != null) {
+            val band = maxHeight * DanmakuPrefs.coverageFraction(state.settings.danmaku.coverage)
+            DanmakuOverlay(detail.id, episode.id, playback.durationMs, playback.player, state.settings.danmaku,
                 bandHeightPx = with(LocalDensity.current) { band.toPx() }, modifier = Modifier.fillMaxWidth().height(band))
         }
         if (!chrome) Box(Modifier.fillMaxSize().focusRequester(picture).focusable())
@@ -248,8 +248,8 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
                     TvButton("+10 秒", { seek(10000) }, enabled = playback.durationMs > 0)
                     TvButton("下一集", model::nextEpisode, enabled = state.episodePosition < detail.episodes.lastIndex)
                     TvButton("选集", { openPanel("选集") }, focusedAction("选集"))
-                    TvButton(qualityLabel(state.playbackQuality), { openPanel("画质") }, focusedAction("画质"))
-                    TvButton(speedLabel(state.playbackSpeed), { openPanel("倍速") }, focusedAction("倍速"))
+                    TvButton(qualityLabel(state.settings.playbackQuality), { openPanel("画质") }, focusedAction("画质"))
+                    TvButton(speedLabel(state.settings.playbackSpeed), { openPanel("倍速") }, focusedAction("倍速"))
                     val favorited = state.selectedCard?.let { card -> state.chaseFavorites.any { it.entry.card.id == card.id } } == true
                     TvButton(if (favorited) "已收藏" else "收藏", { state.selectedCard?.let(model::toggleFavorite) }, focusedAction("收藏"), selected = favorited)
                     TvButton("弹幕", { openPanel("弹幕") }, focusedAction("弹幕"))
@@ -277,18 +277,18 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
                         }
                         model.setPlaybackQuality(quality, positionMs, playWhenReady)
                         panel = ""
-                    }, if (state.playbackQuality == quality) Modifier.focusRequester(panelFocus) else Modifier,
-                        selected = state.playbackQuality == quality)
+                    }, if (state.settings.playbackQuality == quality) Modifier.focusRequester(panelFocus) else Modifier,
+                        selected = state.settings.playbackQuality == quality)
                 }
             }
             LaunchedEffect(Unit) { panelFocus.requestFocus() }
         }
         "倍速" -> WatchDialog(panel, { panel = "" }) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                tvSpeeds.forEach { speed -> TvButton(speedLabel(speed), { model.setPlaybackSpeed(speed); panel = "" }, if (state.playbackSpeed == speed) Modifier.focusRequester(panelFocus) else Modifier, selected = state.playbackSpeed == speed) }
+                tvSpeeds.forEach { speed -> TvButton(speedLabel(speed), { model.setPlaybackSpeed(speed); panel = "" }, if (state.settings.playbackSpeed == speed) Modifier.focusRequester(panelFocus) else Modifier, selected = state.settings.playbackSpeed == speed) }
             }
             LaunchedEffect(Unit) { panelFocus.requestFocus() }
         }
-        "弹幕" -> WatchDialog("弹幕设置", { panel = "" }) { DanmakuSettingsPanel(state.danmaku, model::setDanmaku) }
+        "弹幕" -> WatchDialog("弹幕设置", { panel = "" }) { DanmakuSettingsPanel(state.settings.danmaku, model::setDanmaku) }
     }
 }

@@ -164,15 +164,15 @@ private fun TvPlaybackSettings(
     val user by account.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(23.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Heading("播放设置")
-        TvButton("自动连播下一集　${if (state.autoPlayNext) "开" else "关"}", { model.setAutoPlayNext(!state.autoPlayNext) })
+        TvButton("自动连播下一集　${if (state.settings.autoPlayNext) "开" else "关"}", { model.setAutoPlayNext(!state.settings.autoPlayNext) })
         TvButton("播放退出回首页　${if (state.exitPlaybackToHome) "开" else "关"}", { model.setExitPlaybackToHome(!state.exitPlaybackToHome) })
         Text("回看历史播放时退出,回退到首页推荐", color = libraryMuted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
-        TvButton("默认清晰度　${qualityLabel(state.playbackQuality)}", {
-            val index = tvQualities.indexOf(state.playbackQuality).coerceAtLeast(0)
+        TvButton("默认清晰度　${qualityLabel(state.settings.playbackQuality)}", {
+            val index = tvQualities.indexOf(state.settings.playbackQuality).coerceAtLeast(0)
             model.setDefaultPlaybackQuality(tvQualities[(index + 1) % tvQualities.size])
         })
-        TvButton("播放倍速　${speedLabel(state.playbackSpeed)}", {
-            val index = tvSpeeds.indexOf(state.playbackSpeed)
+        TvButton("播放倍速　${speedLabel(state.settings.playbackSpeed)}", {
+            val index = tvSpeeds.indexOf(state.settings.playbackSpeed)
             model.setPlaybackSpeed(tvSpeeds[(index + 1) % tvSpeeds.size])
         })
         val signed = user.sessionStatus == AccountSessionStatus.LOGGED_IN

@@ -510,7 +510,7 @@ private fun CinemaDetailContent(
             val downloadDetail = if (detail.cover == coverUrl) detail else detail.copy(cover = coverUrl)
             DownloadEpisodePicker(
                 detail = downloadDetail,
-                quality = state.playbackQuality,
+                quality = state.settings.playbackQuality,
                 manager = model.downloadManager,
                 currentEpisodeIndex = state.episodePosition.coerceAtLeast(0),
                 onOpenManager = {

@@ -146,7 +146,7 @@ internal fun PlayerMoreContent(
                 onDismiss = onDismiss,
             )
             PlayerMoreSubview.TIMER -> MoreTimerView(
-                sleepTimer = state.sleepTimer,
+                sleepTimer = state.settings.sleepTimer,
                 onBack = { onSubviewChange(PlayerMoreSubview.MAIN) },
                 onOff = onSleepTimerOff,
                 onEndOfEpisode = onSleepTimerEndOfEpisode,
@@ -166,7 +166,7 @@ internal fun PlayerMoreContent(
                 },
             )
             PlayerMoreSubview.IMMERSIVE -> MoreImmersiveView(
-                idleSeconds = state.portraitImmersiveIdleSeconds,
+                idleSeconds = state.settings.portraitImmersiveIdleSeconds,
                 portraitImmersive = portraitImmersive,
                 onBack = { onSubviewChange(PlayerMoreSubview.MAIN) },
                 onSelect = onSelectImmersiveIdle,
@@ -174,7 +174,7 @@ internal fun PlayerMoreContent(
                 onExitImmersive = { onDismiss(); onCleanScreen() },
             )
             PlayerMoreSubview.IMMERSIVE_CUSTOM -> MoreImmersiveCustomView(
-                idleSeconds = state.portraitImmersiveIdleSeconds,
+                idleSeconds = state.settings.portraitImmersiveIdleSeconds,
                 onBack = { onSubviewChange(PlayerMoreSubview.IMMERSIVE) },
                 onApply = {
                     onSelectImmersiveIdle(it)
@@ -182,7 +182,7 @@ internal fun PlayerMoreContent(
                 },
             )
             PlayerMoreSubview.DANMAKU -> MoreDanmakuView(
-                settings = state.danmaku,
+                settings = state.settings.danmaku,
                 onBack = { onSubviewChange(PlayerMoreSubview.MAIN) },
                 onChange = onChangeDanmaku,
                 onDismiss = onDismiss,
@@ -213,10 +213,10 @@ private fun MoreMainView(
     onDismiss: () -> Unit,
 ) {
     val summary = buildString {
-        append(if (state.offlinePlayback) "离线播放" else moreQualityShortLabel(state.playbackQuality))
+        append(if (state.offlinePlayback) "离线播放" else moreQualityShortLabel(state.settings.playbackQuality))
         append(" · ")
         append(playbackSpeedLabel(state.effectivePlaybackSpeed))
-        if (state.sleepTimer.isActive) append(" · 定时")
+        if (state.settings.sleepTimer.isActive) append(" · 定时")
     }
     Row(
         Modifier.fillMaxWidth(),
@@ -251,24 +251,24 @@ private fun MoreMainView(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoreActionTile(
                 icon = AppIcons.Bedtime,
-                label = state.sleepTimer.badgeText ?: "定时关闭",
-                active = state.sleepTimer.isActive,
+                label = state.settings.sleepTimer.badgeText ?: "定时关闭",
+                active = state.settings.sleepTimer.isActive,
                 tag = "player_more_sleep_timer",
                 modifier = Modifier.weight(1f),
                 onClick = onOpenTimer,
             )
             MoreActionTile(
                 icon = AppIcons.Headphones,
-                label = if (state.backgroundPlayback) "后台已开" else "后台播放",
-                active = state.backgroundPlayback,
+                label = if (state.settings.backgroundPlayback) "后台已开" else "后台播放",
+                active = state.settings.backgroundPlayback,
                 tag = "player_more_background_playback",
                 modifier = Modifier.weight(1f),
                 onClick = onToggleBackgroundPlayback,
             )
             MoreActionTile(
                 icon = AppIcons.Repeat,
-                label = if (state.autoPlayNext) "自动连播" else "连播已关",
-                active = state.autoPlayNext,
+                label = if (state.settings.autoPlayNext) "自动连播" else "连播已关",
+                active = state.settings.autoPlayNext,
                 tag = "player_more_auto_next",
                 modifier = Modifier.weight(1f),
                 onClick = onToggleAutoPlayNext,
@@ -286,8 +286,8 @@ private fun MoreMainView(
             MoreActionTile(
                 icon = AppIcons.OpenInFull,
                 // 竖屏：按钮显示当前时长设置，点开时长弹层；横屏：仍然是清屏播放。
-                label = if (isPortrait) "竖屏沉浸 ${PortraitImmersiveRules.badge(state.portraitImmersiveIdleSeconds)}" else "清屏播放",
-                active = if (isPortrait) PortraitImmersiveRules.isEnabled(state.portraitImmersiveIdleSeconds) else portraitImmersive,
+                label = if (isPortrait) "竖屏沉浸 ${PortraitImmersiveRules.badge(state.settings.portraitImmersiveIdleSeconds)}" else "清屏播放",
+                active = if (isPortrait) PortraitImmersiveRules.isEnabled(state.settings.portraitImmersiveIdleSeconds) else portraitImmersive,
                 tag = "player_more_clean_screen",
                 modifier = Modifier.weight(1f),
                 onClick = {
@@ -322,7 +322,7 @@ private fun MoreMainView(
             PlayerAspectMode.entries.forEach { mode ->
                 MoreSegmentItem(
                     text = mode.label,
-                    selected = state.playerAspectMode == mode,
+                    selected = state.settings.playerAspectMode == mode,
                     tag = "player_aspect_${mode.key}",
                     modifier = Modifier.weight(1f),
                     onClick = { onSelectAspectMode(mode) },
@@ -343,11 +343,11 @@ private fun MoreMainView(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("清晰度", color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(moreQualityHint(state.playbackQuality, state.video?.qualityLabel.orEmpty()) + moreSourceHint(state.video?.providerLabel.orEmpty()), color = Color.White.copy(alpha = 0.50f), fontSize = 11.sp)
+            Text(moreQualityHint(state.settings.playbackQuality, state.video?.qualityLabel.orEmpty()) + moreSourceHint(state.video?.providerLabel.orEmpty()), color = Color.White.copy(alpha = 0.50f), fontSize = 11.sp)
         }
         Row(Modifier.fillMaxWidth().moreSegmentTrack(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             MoreQualityOrder.forEach { quality ->
-                val selected = state.playbackQuality == quality
+                val selected = state.settings.playbackQuality == quality
                 MoreSegmentItem(
                     text = moreQualityShortLabel(quality),
                     selected = selected,

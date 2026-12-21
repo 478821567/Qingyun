@@ -691,7 +691,7 @@ internal fun rememberVideoPlayback(
     var ui by remember { mutableStateOf(VideoPlaybackUi(positionMs = initialPositionMs.coerceAtLeast(0))) }
     var savedRequestId by remember { mutableStateOf<Long?>(null) }
     var lastPosition by remember { mutableStateOf(initialPositionMs.coerceAtLeast(0)) }
-    var handledSleepPauseToken by remember(model) { mutableIntStateOf(model.state.value.sleepTimerPauseToken) }
+    var handledSleepPauseToken by remember(model) { mutableIntStateOf(model.state.value.settings.sleepTimerPauseToken) }
     var wantedPlaying by rememberSaveable(video?.requestId) { mutableStateOf(initialPlayWhenReady) }
     val latestWantedPlaying = rememberUpdatedState(wantedPlaying)
     val updateWantedPlaying = rememberUpdatedState<(Boolean) -> Unit> { wantedPlaying = it }
@@ -839,7 +839,7 @@ internal fun rememberVideoPlayback(
         releaseMediaSlot(current)
         updateSnapshot(active)
         val state = model.state.value
-        syncQueuedSlot(active, state.queuedNextVideo, state.autoPlayNext && !state.sleepTimer.blocksAutoAdvance)
+        syncQueuedSlot(active, state.queuedNextVideo, state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance)
     }
 
     /** 兜底：该有画面却拿不到视频轨时重建一次媒体源，最多两次，避免死循环重建。 */
@@ -1057,7 +1057,7 @@ internal fun rememberVideoPlayback(
             if (!enabled || player != null) return
             var created: ExoPlayer? = null
             try {
-                val quality = model.state.value.playbackQuality
+                val quality = model.state.value.settings.playbackQuality
                 val transferred = video?.let { model.immersivePlayback.takeForPlayer(it, quality) }
                 // 起播缓冲 350ms 就开画（与线上版本一致，秒开不变）。
                 // 前向缓冲 90s：实测 720P 约 0.11MB/s、单集约 60s（≈7MB），
@@ -1441,7 +1441,7 @@ internal fun rememberVideoPlayback(
                 savedRequestId = video.requestId
                 lastPosition = startPosition
                 slots.current = newSlot
-                slots.currentQuality = model.state.value.playbackQuality
+                slots.currentQuality = model.state.value.settings.playbackQuality
                 slots.queued = null
                 slots.currentDurationMs = 0L
                 slots.gestureHold = false
@@ -1467,7 +1467,7 @@ internal fun rememberVideoPlayback(
             val current = model.state.value
             if (video?.requestId != current.video?.requestId ||
                 queuedNextVideo?.requestId != current.queuedNextVideo?.requestId ||
-                autoPlayNext != (current.autoPlayNext && !current.sleepTimer.blocksAutoAdvance)) return@LaunchedEffect
+                autoPlayNext != (current.settings.autoPlayNext && !current.settings.sleepTimer.blocksAutoAdvance)) return@LaunchedEffect
             slots.boundInBackground = false
         }
         bindMedia(active, video, queuedNextVideo, initialPositionMs, latestWantedPlaying.value, autoPlayNext)
@@ -1475,7 +1475,7 @@ internal fun rememberVideoPlayback(
 
     LaunchedEffect(player, model) {
         val active = player ?: return@LaunchedEffect
-        model.state.map { it.sleepTimerPauseToken }.distinctUntilChanged().collect { token ->
+        model.state.map { it.settings.sleepTimerPauseToken }.distinctUntilChanged().collect { token ->
             if (token != handledSleepPauseToken && isCurrent(active)) {
                 handledSleepPauseToken = token
                 slots.gestureHold = false
@@ -1497,9 +1497,9 @@ internal fun rememberVideoPlayback(
         try {
             // The stopped window no longer collects UI state. Feed the same player directly from the model.
             combine(lifecycle.currentStateFlow, model.state) { lifecycleState, state ->
-                if (lifecycleState == Lifecycle.State.CREATED && state.playerOpen && state.backgroundPlayback) {
+                if (lifecycleState == Lifecycle.State.CREATED && state.playerOpen && state.settings.backgroundPlayback) {
                     BackgroundMediaSelection(state.video, state.queuedNextVideo, state.resumePositionMs,
-                        state.resumePlayWhenReady, state.autoPlayNext && !state.sleepTimer.blocksAutoAdvance,
+                        state.resumePlayWhenReady, state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance,
                         state.preparing, state.effectivePlaybackSpeed)
                 } else null
             }.distinctUntilChanged().collect { selection ->

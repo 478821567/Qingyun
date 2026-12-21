@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
             val state by model.state.collectAsStateWithLifecycle()
             val snackbar = remember { SnackbarHostState() }
             // 外观模式 alone decides light or dark now that 沉浸暗场 is the only layout.
-            val dark = resolveDark(state.themeMode, isSystemInDarkTheme())
+            val dark = resolveDark(state.settings.themeMode, isSystemInDarkTheme())
             val showDetailPage = state.selectedCard != null &&
                 (state.playerReturnsToDetail || state.detailReturnsToPlayer || state.detailError != null)
             // 沉浸暗场's video feed stays dark in every mode, with its status bar and bottom bar.
@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
                         AppTab.DOWNLOADS, AppTab.DOWNLOAD_SETTINGS,
                     )
                     // 液态玻璃: the bar floats as a liquid-glass capsule and the page runs underneath it.
-                    val floatingNav = showNav && state.navBarStyle == NavBarStyle.GLASS
+                    val floatingNav = showNav && state.settings.navBarStyle == NavBarStyle.GLASS
                     val backdrop = rememberGlassBackdrop()
                     val wide = isWideLayout()
                     val glassRail = floatingNav && wide
@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalNavClearance provides navClearance) {
                         // A detail page keeps drawing its last state while it slides out after 返回.
                         val lastDetail = remember { LastDetailState() }
-                        var lastLibraryTab by remember { mutableStateOf(state.libraryTabOrder.defaultTab) }
+                        var lastLibraryTab by remember { mutableStateOf(state.settings.libraryTabOrder.defaultTab) }
                         SideEffect {
                             if (showDetailPage) state.selectedCard?.let { lastDetail.key = "detail_${it.id}"; lastDetail.state = state }
                             if (state.tab.isLibrary) lastLibraryTab = state.tab

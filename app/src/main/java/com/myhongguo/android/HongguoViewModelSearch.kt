@@ -97,12 +97,7 @@ internal fun HongguoViewModel.search() {
         val nextHistory = recordSearchHistory(state.value.searchHistory, query)
         saveSearchHistory(preferences, nextHistory)
         val version = ++searchVersion
-        mutableState.update { it.copy(tab = AppTab.SEARCH, query = query, searchedQuery = query,
-            searchHistory = nextHistory,
-            results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0,
-            searchError = null, selectedCard = null, detail = null, reviewFirstPage = null, video = null, queuedNextVideo = null,
-            preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false,
-            detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false, sessionPlaybackSpeed = null) }
+        mutableState.update { it.copy(tab = AppTab.SEARCH, query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null, selectedCard = null, detail = null, reviewFirstPage = null, video = null, queuedNextVideo = null, preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false, detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false, settings = it.settings.copy(sessionPlaybackSpeed = null)) }
         searchJob = viewModelScope.launch {
             try {
                 val page = repository.search(query, 0)
@@ -156,9 +151,5 @@ internal fun HongguoViewModel.backToSearch() {
         pendingLibrary = null
         pendingAutoPlay = false
         cancelDetailAndMedia()
-        mutableState.update { it.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null,
-            preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1,
-            playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false,
-            detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false,
-            sessionPlaybackSpeed = null) }
+        mutableState.update { it.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null, preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false, settings = it.settings.copy(sessionPlaybackSpeed = null)) }
     }

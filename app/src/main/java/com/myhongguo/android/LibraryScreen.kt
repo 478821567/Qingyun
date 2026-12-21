@@ -73,10 +73,10 @@ internal fun CinemaChaseScreen(
     accountModel: AccountViewModel,
     rootTag: String = "library_screen",
 ) {
-    val activeTab = state.tab.takeIf { it.isLibrary } ?: state.libraryTabOrder.defaultTab
+    val activeTab = state.tab.takeIf { it.isLibrary } ?: state.settings.libraryTabOrder.defaultTab
     val history = activeTab == AppTab.HISTORY
     val kind = if (history) "history" else "favorites"
-    val order = state.libraryTabOrder
+    val order = state.settings.libraryTabOrder
     val canManage = when (activeTab) {
         AppTab.FAVORITES -> state.chaseFavorites.isNotEmpty()
         AppTab.HISTORY -> state.history.isNotEmpty()

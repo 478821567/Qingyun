@@ -41,51 +41,51 @@ import com.myhongguo.android.danmaku.DanmakuSettings
 
 internal fun HongguoViewModel.setNavBarStyle(style: NavBarStyle) {
         preferences.edit { putString(ThemePreferences.NAV_BAR_STYLE, style.key) }
-        mutableState.update { it.copy(navBarStyle = style) }
+        mutableState.update { it.copy(settings = it.settings.copy(navBarStyle = style)) }
     }
 
 internal fun HongguoViewModel.setLibraryTabOrder(order: LibraryTabOrder) {
         preferences.edit { putString(ThemePreferences.LIBRARY_TAB_ORDER, order.key) }
-        mutableState.update { it.copy(libraryTabOrder = order, tab = if (it.tab.isLibrary) order.defaultTab else it.tab) }
+        mutableState.update { it.copy(tab = if (it.tab.isLibrary) order.defaultTab else it.tab, settings = it.settings.copy(libraryTabOrder = order)) }
     }
 
 internal fun HongguoViewModel.setThemeMode(mode: ThemeMode) {
         preferences.edit { putString(ThemePreferences.MODE, mode.key) }
-        mutableState.update { it.copy(themeMode = mode) }
+        mutableState.update { it.copy(settings = it.settings.copy(themeMode = mode)) }
     }
 
 internal fun HongguoViewModel.setPlayerAspectMode(mode: PlayerAspectMode) {
-        if (state.value.playerAspectMode == mode) return
+        if (state.value.settings.playerAspectMode == mode) return
         preferences.edit { putString("player_aspect_mode", mode.key) }
-        mutableState.update { it.copy(playerAspectMode = mode) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerAspectMode = mode)) }
     }
 
 internal fun HongguoViewModel.setPlaybackSpeed(speed: Float) {
         if (speed !in PlaybackSpeeds) return
         preferences.edit { putFloat("playback_speed", speed) }
         // 手动选速会覆盖手势锁定的值。
-        mutableState.update { it.copy(playbackSpeed = speed, sessionPlaybackSpeed = null) }
+        mutableState.update { it.copy(settings = it.settings.copy(playbackSpeed = speed, sessionPlaybackSpeed = null)) }
     }
 
 internal fun HongguoViewModel.setDefaultPlaybackQuality(quality: String) {
-        if (quality !in PlaybackQualities || quality == state.value.playbackQuality) return
+        if (quality !in PlaybackQualities || quality == state.value.settings.playbackQuality) return
         discardPrefetch()
         clearRecommendationPreloads(includeSelected = true)
         preferences.edit { putString("playback_quality", quality) }
-        mutableState.update { it.copy(playbackQuality = quality) }
+        mutableState.update { it.copy(settings = it.settings.copy(playbackQuality = quality)) }
     }
 
 internal fun HongguoViewModel.setPlaybackSource(source: String) {
         val target = com.myhongguo.android.source.PlaybackProviders
-        if (source !in target.optionIds() || source == state.value.playbackSource) return
+        if (source !in target.optionIds() || source == state.value.settings.playbackSource) return
         discardPrefetch()
         clearRecommendationPreloads(includeSelected = true)
         preferences.edit { putString("playback_source", source) }
         target.applySelected(source)
-        mutableState.update { it.copy(playbackSource = source) }
+        mutableState.update { it.copy(settings = it.settings.copy(playbackSource = source)) }
     }
 
-internal fun HongguoViewModel.setDanmakuEnabled(enabled: Boolean) = setDanmaku(state.value.danmaku.copy(enabled = enabled))
+internal fun HongguoViewModel.setDanmakuEnabled(enabled: Boolean) = setDanmaku(state.value.settings.danmaku.copy(enabled = enabled))
 
 internal fun HongguoViewModel.setDanmaku(settings: DanmakuSettings) {
         val next = settings.normalized()
@@ -99,7 +99,7 @@ internal fun HongguoViewModel.setDanmaku(settings: DanmakuSettings) {
             putInt("danmaku_density_v2", next.density)
             putString("danmaku_blocked_words", DanmakuPrefs.encodeBlockedWords(next.blockedWords))
         }
-        mutableState.update { it.copy(danmaku = next) }
+        mutableState.update { it.copy(settings = it.settings.copy(danmaku = next)) }
     }
 
 internal fun HongguoViewModel.loadPlayerGestures(): PlayerGestureSettings {
@@ -119,28 +119,28 @@ internal fun HongguoViewModel.loadPlayerGestures(): PlayerGestureSettings {
 
 internal fun HongguoViewModel.setLandscapeLeftGesture(gesture: LandscapeVerticalGesture) {
         preferences.edit { putString(PlayerGestureSettings.PREF_LEFT_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(leftVertical = gesture)) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(leftVertical = gesture))) }
     }
 
 internal fun HongguoViewModel.setLandscapeMiddleGesture(gesture: LandscapeVerticalGesture) {
         preferences.edit { putString(PlayerGestureSettings.PREF_MIDDLE_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(middleVertical = gesture)) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(middleVertical = gesture))) }
     }
 
 internal fun HongguoViewModel.setLandscapeRightGesture(gesture: LandscapeVerticalGesture) {
         preferences.edit { putString(PlayerGestureSettings.PREF_RIGHT_VERTICAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(rightVertical = gesture)) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(rightVertical = gesture))) }
     }
 
 internal fun HongguoViewModel.setLandscapeHorizontalGesture(gesture: LandscapeHorizontalGesture) {
         preferences.edit { putString(PlayerGestureSettings.PREF_HORIZONTAL, gesture.key) }
-        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(horizontal = gesture)) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(horizontal = gesture))) }
     }
 
 internal fun HongguoViewModel.setPortraitImmersiveIdleSeconds(seconds: Int) {
         val value = PortraitImmersiveRules.clamp(seconds)
         preferences.edit { putInt("portrait_immersive_idle_seconds", value) }
-        mutableState.update { it.copy(portraitImmersiveIdleSeconds = value) }
+        mutableState.update { it.copy(settings = it.settings.copy(portraitImmersiveIdleSeconds = value)) }
         showPlayerNotice(
             if (value == 0) "竖屏沉浸：未开启自动进入"
             else "竖屏沉浸：${PortraitImmersiveRules.badge(value)}无操作自动进入"
@@ -149,7 +149,7 @@ internal fun HongguoViewModel.setPortraitImmersiveIdleSeconds(seconds: Int) {
 
 internal fun HongguoViewModel.setAutoPlayNext(enabled: Boolean) {
         preferences.edit().putBoolean("auto_play_next", enabled).apply()
-        mutableState.update { it.copy(autoPlayNext = enabled) }
+        mutableState.update { it.copy(settings = it.settings.copy(autoPlayNext = enabled)) }
         if (!enabled) {
             val queued = state.value.queuedNextVideo
             if (queued != null) {

@@ -409,7 +409,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     val sheetOpen = playerPanelOpen || levelControl != null
     val holdActive = doubleSpeedHeld && activeVideo != null && !sheetOpen
     // 长按下滑锁定会话倍速，再次下滑解除。
-    val speedLocked = state.sessionPlaybackSpeed != null
+    val speedLocked = state.settings.sessionPlaybackSpeed != null
     val holdSpeed = state.holdPlaybackSpeed
     var lockHint by remember(detail.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(lockHint) {
@@ -426,8 +426,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         enabled = active,
         playbackSpeed = if (holdActive) holdSpeed else state.effectivePlaybackSpeed,
         queuedNextVideo = if (activeVideo != null) state.queuedNextVideo else null,
-        autoPlayNext = state.autoPlayNext && !state.sleepTimer.blocksAutoAdvance,
-        keepAliveInBackground = state.backgroundPlayback,
+        autoPlayNext = state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance,
+        keepAliveInBackground = state.settings.backgroundPlayback,
     )
     val toggleSpeedLock: () -> Boolean = {
         if (active && doubleSpeedHeld && !sheetOpen && activeVideo != null &&
@@ -497,7 +497,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     var lockRequested by rememberSaveable(detail.id, landscape) { mutableStateOf(false) }
     val touchLocked = landscape && lockRequested
     val pip = rememberPlayerPictureInPicture(
-        autoEnterEnabled = state.autoPictureInPicture && !state.backgroundPlayback && active && activeVideo != null && !sheetOpen,
+        autoEnterEnabled = state.settings.autoPictureInPicture && !state.settings.backgroundPlayback && active && activeVideo != null && !sheetOpen,
         playing = playback.isPlaying, videoWidth = playback.videoWidth, videoHeight = playback.videoHeight,
         onTogglePlay = togglePlayback)
     // The small window shows only the picture.
@@ -562,7 +562,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     }
     // Anything the viewer has to act on brings the controls back: an error, a pause they did not ask for, or an
     // ending with nothing playing next. Pinching while already paused stays clean, since this only runs on a change.
-    val endedForGood = playback.ended && !(state.autoPlayNext && selected + 1 < detail.episodes.size)
+    val endedForGood = playback.ended && !(state.settings.autoPlayNext && selected + 1 < detail.episodes.size)
     LaunchedEffect(playback.playWhenReady, endedForGood, state.playbackError) {
         // 竖屏沉浸也需要让位：暂停、出错、播完都要把控制栏还回来，状态和按钮才是一回事。
         if (!landscape && portraitImmersive &&
@@ -579,8 +579,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     // 于是「点空白退出 → 重新计时」天然成立，播放器不在前台时也不会空转。
     LaunchedEffect(landscape, portraitImmersive, cleanScreen, active, sheetOpen, showComments, seeking, touchLocked,
         inPip, verticalGestureActive, pager.isScrollInProgress, playback.isPlaying, endedForGood, state.playbackError,
-        state.portraitImmersiveIdleSeconds) {
-        val idleMillis = state.portraitImmersiveIdleSeconds * 1_000L
+        state.settings.portraitImmersiveIdleSeconds) {
+        val idleMillis = state.settings.portraitImmersiveIdleSeconds * 1_000L
         if (idleMillis <= 0L) return@LaunchedEffect
         if (landscape || portraitImmersive || cleanScreen || !active || sheetOpen || showComments || seeking ||
             touchLocked || inPip || verticalGestureActive || pager.isScrollInProgress || !playback.isPlaying ||
@@ -752,7 +752,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         }
     }
     val applyQualitySelection: (String) -> Unit = { quality ->
-        if (quality != state.playbackQuality) {
+        if (quality != state.settings.playbackQuality) {
             val player = playback.player.takeIf { activeVideo != null }
             val ended = player?.playbackState == Player.STATE_ENDED
             val positionMs = when {
@@ -770,7 +770,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         }
     }
     val qualityButton: @Composable () -> Unit = {
-        val currentQuality = playbackQualityDisplay(state.playbackQuality, activeVideo?.qualityLabel.orEmpty())
+        val currentQuality = playbackQualityDisplay(state.settings.playbackQuality, activeVideo?.qualityLabel.orEmpty())
         TextButton(
             onClick = { showQuality = !showQuality; if (showQuality) showSpeed = false },
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
@@ -812,7 +812,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         },
     ) { resizingForComments ->
         // Keep the whole frame visible in the reduced comment and picture-in-picture windows.
-        val aspectMode = if (inPip || resizingForComments) PlayerAspectMode.FIT else state.playerAspectMode
+        val aspectMode = if (inPip || resizingForComments) PlayerAspectMode.FIT else state.settings.playerAspectMode
         // One persistent surface across the drama; moves with the active page during manual drags and stays
         // completely untouched during automatic sequential连播.
         if (playback.player != null) {
@@ -851,7 +851,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 (if (cleanScreen) "显示控制栏" else "隐藏控制栏") to { cleanScreen = !cleanScreen },
             ),
             onSeekDrag = seekDrag,
-            landscapeGestures = state.playerGestures,
+            landscapeGestures = state.settings.playerGestures,
             onLandscapeVerticalDrag = landscapeVerticalDrag,
             onLandscapeEpisodeDrag = landscapeEpisodeDrag,
         ) {
@@ -865,7 +865,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                     if (isVideoPage && activeVideo != null && playback.player != null) {
                         // 弹幕在画面之上、透明交互层之下：开关和设置都不影响单击、双击与横滑手势。
                         // 位置只跟顶栏和状态栏有关，竖屏从标题下方开始，横屏贴顶部，底部信息区不受影响。
-                        if (!state.offlinePlayback && state.danmaku.enabled && !inPip) {
+                        if (!state.offlinePlayback && state.settings.danmaku.enabled && !inPip) {
                             // 弹幕带按页面高度取占比，从顶栏下方开始铺：竖屏放横向视频时上方是黑边，
                             // 弹幕就落在这块空区里，不会被框进画面里一条窄带；横屏无顶栏，直接贴顶。
                             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -879,17 +879,17 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                                 // 竖屏底部改为红果极简选集条 + 细进度条 + 剧名，留白收紧至 112dp。
                                 val footerPad = if (landscape || showComments) 0.dp else 112.dp
                                 val bandHeight = ((maxHeight - headerPad - footerPad) *
-                                    DanmakuPrefs.coverageFraction(state.danmaku.coverage)).coerceAtLeast(0.dp)
+                                    DanmakuPrefs.coverageFraction(state.settings.danmaku.coverage)).coerceAtLeast(0.dp)
                                 if (bandHeight > 0.dp) {
                                     // 行距固定，最后一行可能多顶出半行，所以视图要比带子再高 0.6 行，
                                     // 否则多出来的那一行会被自身边界裁掉；多出的部分透明、不挡操作。
                                     val density = LocalDensity.current
                                     val bandPx = with(density) { bandHeight.toPx() }
                                     val slackPx = with(density) {
-                                        (18.dp * DanmakuPrefs.fontScale(state.danmaku.font)).toPx() * 0.8f
+                                        (18.dp * DanmakuPrefs.fontScale(state.settings.danmaku.font)).toPx() * 0.8f
                                     }
                                     DanmakuOverlay(seriesId = detail.id, episodeId = detail.episodes[selected].id,
-                                        durationMs = playback.durationMs, player = playback.player, settings = state.danmaku,
+                                        durationMs = playback.durationMs, player = playback.player, settings = state.settings.danmaku,
                                         bandHeightPx = bandPx,
                                         modifier = Modifier.fillMaxWidth()
                                             .height(with(density) { (bandPx + slackPx).toDp() })
@@ -998,7 +998,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 Text(" $label$seekHint", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-        val noticeText = state.playerNotice
+        val noticeText = state.settings.playerNotice
         AnimatedVisibility(
             visible = !holdActive && !inPip && noticeText != null,
             // 跟随加速提示的沉浸态偏移一起下移，避免两条提示在刘海屏上叠在一起。
@@ -1039,8 +1039,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
             } else {
                 PortraitPlayerTopBar(
                     episodeIndex = visibleEpisode.index.takeUnless { switching },
-                    sleepBadge = state.sleepTimer.badgeText,
-                    backgroundPlayback = state.backgroundPlayback,
+                    sleepBadge = state.settings.sleepTimer.badgeText,
+                    backgroundPlayback = state.settings.backgroundPlayback,
                     onBack = onPlayerBack,
                     onSleepBadge = { moreSubview = PlayerMoreSubview.TIMER; showMore = true },
                     onMore = { moreSubview = PlayerMoreSubview.MAIN; showMore = true },
@@ -1207,7 +1207,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                         Text("选集", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                     if (!state.offlinePlayback) {
-                        DanmakuControl(enabled = state.danmaku.enabled, onToggle = { model.setDanmakuEnabled(!state.danmaku.enabled) })
+                        DanmakuControl(enabled = state.settings.danmaku.enabled, onToggle = { model.setDanmakuEnabled(!state.settings.danmaku.enabled) })
                         qualityButton()
                     }
                     TextButton(onClick = { showSpeed = !showSpeed; if (showSpeed) showQuality = false },
@@ -1298,22 +1298,22 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                             // 开启弹幕时不再铺橙色底+橙色描边，只靠「弹」字和图标变色表示状态。
                             .background(Color.White.copy(alpha = 0.10f))
                             .testTag("player_danmaku")
-                            .clickable(onClickLabel = if (state.danmaku.enabled) "关闭弹幕" else "开启弹幕") {
-                                model.setDanmakuEnabled(!state.danmaku.enabled)
+                            .clickable(onClickLabel = if (state.settings.danmaku.enabled) "关闭弹幕" else "开启弹幕") {
+                                model.setDanmakuEnabled(!state.settings.danmaku.enabled)
                             }
-                            .semantics { contentDescription = if (state.danmaku.enabled) "关闭弹幕" else "开启弹幕" }
+                            .semantics { contentDescription = if (state.settings.danmaku.enabled) "关闭弹幕" else "开启弹幕" }
                             .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         DanmakuGlyph(
-                            enabled = state.danmaku.enabled,
-                            tint = if (state.danmaku.enabled) Orange else Color.White.copy(alpha = 0.55f),
+                            enabled = state.settings.danmaku.enabled,
+                            tint = if (state.settings.danmaku.enabled) Orange else Color.White.copy(alpha = 0.55f),
                             modifier = Modifier.size(17.dp),
                         )
                         Text(
                             "弹",
-                            color = if (state.danmaku.enabled) Orange else Color.White.copy(alpha = 0.55f),
+                            color = if (state.settings.danmaku.enabled) Orange else Color.White.copy(alpha = 0.55f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1346,7 +1346,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 itemMinHeight = 40.dp)
         }
         if (showQuality && !chromeHidden) qualityAnchor?.let { anchor ->
-            PlaybackOptionPicker(state.playbackQuality, PlaybackQualities, anchor, playerOrigin,
+            PlaybackOptionPicker(state.settings.playbackQuality, PlaybackQualities, anchor, playerOrigin,
                 tag = "player_quality", optionName = "清晰度", label = ::playbackQualityLabel,
                 onSelect = { quality ->
                     applyQualitySelection(quality)
@@ -1368,7 +1368,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         // 弹幕设置：右侧面板不压暗画面，改参数时还能看清弹幕本身的变化。
         PlayerSidePanel(visible = landscape && showDanmaku, onDismiss = { showDanmaku = false },
             tag = "player_danmaku_side", dim = false) {
-            DanmakuSettingsPanel(state.danmaku, model::setDanmaku)
+            DanmakuSettingsPanel(state.settings.danmaku, model::setDanmaku)
         }
         PlayerSidePanel(visible = landscape && showMore, onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
             tag = "player_more_side") {
@@ -1383,8 +1383,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 onSelectAspectMode = model::setPlayerAspectMode,
                 onSelectQuality = applyQualitySelection,
                 onSelectSpeed = model::setPlaybackSpeed,
-                onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.backgroundPlayback) },
-                onToggleAutoPlayNext = { model.setAutoPlayNext(!state.autoPlayNext) },
+                onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.settings.backgroundPlayback) },
+                onToggleAutoPlayNext = { model.setAutoPlayNext(!state.settings.autoPlayNext) },
                 onEnterPiP = {
                     if (!pip.enter()) Toast.makeText(context, "系统未允许小窗播放，可在系统设置中为本应用开启画中画", Toast.LENGTH_LONG).show()
                 },
@@ -1486,7 +1486,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
             contentColor = Color.White, scrimColor = Color.Transparent,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
-                DanmakuSettingsPanel(state.danmaku, model::setDanmaku)
+                DanmakuSettingsPanel(state.settings.danmaku, model::setDanmaku)
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -1512,8 +1512,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                     onSelectAspectMode = model::setPlayerAspectMode,
                     onSelectQuality = applyQualitySelection,
                     onSelectSpeed = model::setPlaybackSpeed,
-                    onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.backgroundPlayback) },
-                    onToggleAutoPlayNext = { model.setAutoPlayNext(!state.autoPlayNext) },
+                    onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.settings.backgroundPlayback) },
+                    onToggleAutoPlayNext = { model.setAutoPlayNext(!state.settings.autoPlayNext) },
                     onEnterPiP = {
                         if (!pip.enter()) Toast.makeText(context, "系统未允许小窗播放，可在系统设置中为本应用开启画中画", Toast.LENGTH_LONG).show()
                     },
@@ -1544,7 +1544,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     if (showDownloadPicker && active) {
         DownloadEpisodePicker(
             detail = detail,
-            quality = state.playbackQuality,
+            quality = state.settings.playbackQuality,
             manager = model.downloadManager,
             currentEpisodeIndex = selected,
             onOpenManager = {
@@ -1658,7 +1658,7 @@ private fun SyncEpisodeBackgroundPlayback(
                 val player = latestPlayback.player
                 if (player != null) {
                     val background = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                    val audioOnly = background && current.backgroundPlayback
+                    val audioOnly = background && current.settings.backgroundPlayback
                     // 是否只解码音轨完全由当前前后台状态推导，并幂等写回播放器：
                     // 不用协程内局部变量记账，否则界面 / 播放器重建后本地记账归零，
                     // 视频轨会一直停留在禁用状态，切到下一集就是“只有声音没有画面”。
@@ -1687,18 +1687,18 @@ private fun SyncEpisodeBackgroundPlayback(
     LaunchedEffect(active, model, lifecycle, context) {
         if (!active) return@LaunchedEffect
         var notifiedSeriesId: String? = null
-        var sleepTimerPauseToken = model.state.value.sleepTimerPauseToken
+        var sleepTimerPauseToken = model.state.value.settings.sleepTimerPauseToken
         var stoppingForTimer = false
         fun syncPlayback() {
             val current = model.state.value
             val detail = current.detail
             val episode = detail?.episodes?.getOrNull(current.episodePosition)
             val player = latestPlayback.player
-            if (current.sleepTimerPauseToken != sleepTimerPauseToken) {
-                sleepTimerPauseToken = current.sleepTimerPauseToken
+            if (current.settings.sleepTimerPauseToken != sleepTimerPauseToken) {
+                sleepTimerPauseToken = current.settings.sleepTimerPauseToken
                 stoppingForTimer = true
             }
-            if (stoppingForTimer || !current.backgroundPlayback || !current.playerOpen || detail == null ||
+            if (stoppingForTimer || !current.settings.backgroundPlayback || !current.playerOpen || detail == null ||
                 episode == null || current.playbackError != null) {
                 notifiedSeriesId = null
                 BackgroundPlaybackService.stop()
@@ -1717,7 +1717,7 @@ private fun SyncEpisodeBackgroundPlayback(
                 notifiedSeriesId == detail.id && player?.playbackState == Player.STATE_READY
             if (playing || pausedInBackground) {
                 notifiedSeriesId = detail.id
-                val sleepLabel = current.sleepTimer.badgeText?.let { " · 定时 $it" }.orEmpty()
+                val sleepLabel = current.settings.sleepTimer.badgeText?.let { " · 定时 $it" }.orEmpty()
                 BackgroundPlaybackService.sync(
                     context = context,
                     title = detail.title,

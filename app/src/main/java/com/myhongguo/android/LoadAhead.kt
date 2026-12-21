@@ -93,7 +93,7 @@ internal fun RecommendationPreloadEffect(
     }
     val currentTarget by rememberUpdatedState(nextCard)
     // A history sync can change which episode to fetch even when the list stays in exactly the same place.
-    LaunchedEffect(model, state.historyOwnerId, state.history, state.immersiveResume, state.playbackQuality) {
+    LaunchedEffect(model, state.historyOwnerId, state.history, state.immersiveResume, state.settings.playbackQuality) {
         snapshotFlow { currentTarget() }.collect { card -> if (card != null) model.preloadRecommended(card) }
     }
 }

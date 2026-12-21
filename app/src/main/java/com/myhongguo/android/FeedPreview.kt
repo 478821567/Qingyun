@@ -109,8 +109,8 @@ internal fun rememberFeedPreview(
         fun canAdvance(media: ImmersivePlaybackMedia): Boolean {
             val state = model.state.value
             return owner.media === media && rendered && !failed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                state.historyOwnerId == ownerId && state.playbackQuality == quality &&
-                state.autoPlayNext && !state.sleepTimer.blocksAutoAdvance && pageSettled()
+                state.historyOwnerId == ownerId && state.settings.playbackQuality == quality &&
+                state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance && pageSettled()
         }
         fun attach(media: ImmersivePlaybackMedia) {
             val active = media.player

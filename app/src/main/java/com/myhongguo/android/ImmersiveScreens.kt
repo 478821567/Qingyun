@@ -184,7 +184,7 @@ internal fun ImmersiveHome(
                 state.history.firstOrNull()?.let { entry ->
                     OutlinedButton(onClick = {
                         val resume = model.immersiveHistoryFor(entry.card.id) ?: entry
-                        val media = model.immersivePlayback.takeForFeed(entry.card.id, state.historyOwnerId, state.playbackQuality)
+                        val media = model.immersivePlayback.takeForFeed(entry.card.id, state.historyOwnerId, state.settings.playbackQuality)
                         model.playFromPreview(entry.card, resume, media = media)
                     },
                         modifier = Modifier.testTag("immersive_loading_continue")) {
@@ -234,13 +234,13 @@ internal fun ImmersiveHome(
                     settledCard?.id?.let(model::onHomeCardViewed)
                 }
                 val feedKey = items.first().id
-                val preview = rememberFeedPreview(settledCard, previewEnabled, state.historyOwnerId, state.playbackQuality, model,
+                val preview = rememberFeedPreview(settledCard, previewEnabled, state.historyOwnerId, state.settings.playbackQuality, model,
                     feedKey = feedKey) {
                     previewEnabled && commentsCardId == null && !pager.isScrollInProgress &&
                         items.getOrNull(pager.currentPage)?.id == settledCard?.id && model.state.value.homeFeed == state.homeFeed
                 }
                 val app = LocalContext.current.applicationContext
-                val frames = remember(feedKey, state.homeFeed, state.historyOwnerId, state.playbackQuality) {
+                val frames = remember(feedKey, state.homeFeed, state.historyOwnerId, state.settings.playbackQuality) {
                     if (state.homeFeed == HomeFeed.GUESS) RecentFeedFrames(cacheDir = { app.cacheDir }) else null
                 }
                 LifecycleEventEffect(Lifecycle.Event.ON_STOP) { frames?.clear() }

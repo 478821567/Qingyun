@@ -136,7 +136,7 @@ internal fun SystemSettingsScreen(
                 SettingsHubRow(
                     title = "播放设置",
                     subtitle = "连播、画中画、画质、倍速、弹幕与手势",
-                    pill = playbackSpeedLabel(state.playbackSpeed),
+                    pill = playbackSpeedLabel(state.settings.playbackSpeed),
                     icon = AppIcons.PlayCircle,
                     iconBg = StatusBlueSoft,
                     iconTint = StatusBlue,

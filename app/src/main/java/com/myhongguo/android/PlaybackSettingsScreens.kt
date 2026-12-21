@@ -114,7 +114,7 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("外观模式", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                val current = state.themeMode.orDefaultFor()
+                val current = state.settings.themeMode.orDefaultFor()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -160,7 +160,7 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                 .fillMaxWidth()
                 .border(1.dp, Line, cardShape),
         ) {
-            NavBarStyleSetting(state.navBarStyle, model::setNavBarStyle)
+            NavBarStyleSetting(state.settings.navBarStyle, model::setNavBarStyle)
         }
         Surface(
             shape = cardShape,
@@ -225,14 +225,14 @@ internal fun PlaybackSourceCard(
                 ) {
                     Text("播放线路", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = playbackSourceSubtitle(state.playbackSource),
+                        text = playbackSourceSubtitle(state.settings.playbackSource),
                         color = Muted,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                     )
                 }
                 Text(
-                    text = playbackSourceValue(state.playbackSource),
+                    text = playbackSourceValue(state.settings.playbackSource),
                     color = AccentInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -245,7 +245,7 @@ internal fun PlaybackSourceCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PlaybackProviders.optionIds().forEach { sourceId ->
-                    val selected = state.playbackSource == sourceId
+                    val selected = state.settings.playbackSource == sourceId
                     val usable = PlaybackProviders.isAvailable(sourceId)
                     val chipShape = RoundedCornerShape(12.dp)
                     Box(
@@ -309,7 +309,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 SettingSwitch(
                     title = "自动连播下一集",
                     subtitle = "本集结束后自动切集，也可上下滑动切换",
-                    checked = state.autoPlayNext,
+                    checked = state.settings.autoPlayNext,
                     tag = "settings_autoplay",
                     onChange = model::setAutoPlayNext,
                 )
@@ -330,9 +330,9 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
                 SettingSwitch(
                     title = "后台播放（息屏听剧）",
-                    subtitle = if (state.backgroundPlayback) "切出应用或锁屏时继续播放音频；与「返回桌面自动画中画」互斥，已自动关闭后者"
+                    subtitle = if (state.settings.backgroundPlayback) "切出应用或锁屏时继续播放音频；与「返回桌面自动画中画」互斥，已自动关闭后者"
                     else "切出应用或锁屏时继续播放音频；开启通知权限后锁屏与通知栏才显示播控；与「返回桌面自动画中画」互斥",
-                    checked = state.backgroundPlayback,
+                    checked = state.settings.backgroundPlayback,
                     tag = "settings_background_playback",
                     onChange = model::setBackgroundPlayback,
                 )
@@ -342,9 +342,9 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
                 SettingSwitch(
                     title = "返回桌面时自动进入画中画",
-                    subtitle = if (state.autoPictureInPicture) "播放时按主页键或手势返回桌面，可在小窗中继续观看；与「后台播放」互斥，已自动关闭后者"
+                    subtitle = if (state.settings.autoPictureInPicture) "播放时按主页键或手势返回桌面，可在小窗中继续观看；与「后台播放」互斥，已自动关闭后者"
                     else "播放时按主页键或用手势返回桌面，可在小窗中继续观看；与「后台播放」互斥",
-                    checked = state.autoPictureInPicture,
+                    checked = state.settings.autoPictureInPicture,
                     tag = "settings_auto_pip",
                     onChange = model::setAutoPictureInPicture,
                 )
@@ -381,7 +381,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                         )
                     }
                     Text(
-                        text = playbackQualityLabel(state.playbackQuality),
+                        text = playbackQualityLabel(state.settings.playbackQuality),
                         color = AccentInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -394,7 +394,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PlaybackQualities.forEach { quality ->
-                        val selected = state.playbackQuality == quality
+                        val selected = state.settings.playbackQuality == quality
                         val label = playbackQualityLabel(quality)
                         val tagId = quality.ifEmpty { "auto" }
                         val chipShape = RoundedCornerShape(12.dp)
@@ -446,7 +446,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 ) {
                     Text("默认播放倍速", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = playbackSpeedLabel(state.playbackSpeed),
+                        text = playbackSpeedLabel(state.settings.playbackSpeed),
                         color = AccentInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -461,7 +461,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             row.forEach { speed ->
-                                val selected = state.playbackSpeed == speed
+                                val selected = state.settings.playbackSpeed == speed
                                 val label = playbackSpeedLabel(speed)
                                 val chipShape = RoundedCornerShape(12.dp)
                                 Box(
@@ -504,7 +504,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
             SettingSwitch(
                 title = "默认开启官方弹幕",
                 subtitle = "播放页仍可随时微调显示区域、字号与透明度",
-                checked = state.danmaku.enabled,
+                checked = state.settings.danmaku.enabled,
                 tag = "settings_danmaku",
                 onChange = model::setDanmakuEnabled,
             )
@@ -532,12 +532,12 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                         lineHeight = 19.sp,
                     )
                 }
-                LandscapeGestureDiagram(state.playerGestures, Modifier.align(Alignment.CenterHorizontally))
+                LandscapeGestureDiagram(state.settings.playerGestures, Modifier.align(Alignment.CenterHorizontally))
                 PlaybackGestureOptionGroup(
                     title = "左侧上下滑动",
-                    currentLabel = state.playerGestures.leftVertical.label,
+                    currentLabel = state.settings.playerGestures.leftVertical.label,
                     options = LandscapeVerticalGesture.entries,
-                    selected = state.playerGestures.leftVertical,
+                    selected = state.settings.playerGestures.leftVertical,
                     labelOf = { it.label },
                     tagOf = { "settings_gesture_left_${it.key}" },
                     onSelect = model::setLandscapeLeftGesture,
@@ -545,9 +545,9 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 HorizontalDivider(color = Line.copy(alpha = 0.55f))
                 PlaybackGestureOptionGroup(
                     title = "中间上下滑动",
-                    currentLabel = state.playerGestures.middleVertical.label,
+                    currentLabel = state.settings.playerGestures.middleVertical.label,
                     options = LandscapeVerticalGesture.entries,
-                    selected = state.playerGestures.middleVertical,
+                    selected = state.settings.playerGestures.middleVertical,
                     labelOf = { it.label },
                     tagOf = { "settings_gesture_middle_${it.key}" },
                     onSelect = model::setLandscapeMiddleGesture,
@@ -556,9 +556,9 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 HorizontalDivider(color = Line.copy(alpha = 0.55f))
                 PlaybackGestureOptionGroup(
                     title = "右侧上下滑动",
-                    currentLabel = state.playerGestures.rightVertical.label,
+                    currentLabel = state.settings.playerGestures.rightVertical.label,
                     options = LandscapeVerticalGesture.entries,
-                    selected = state.playerGestures.rightVertical,
+                    selected = state.settings.playerGestures.rightVertical,
                     labelOf = { it.label },
                     tagOf = { "settings_gesture_right_${it.key}" },
                     onSelect = model::setLandscapeRightGesture,
@@ -566,9 +566,9 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 HorizontalDivider(color = Line.copy(alpha = 0.55f))
                 PlaybackGestureOptionGroup(
                     title = "横向左右滑动",
-                    currentLabel = state.playerGestures.horizontal.label,
+                    currentLabel = state.settings.playerGestures.horizontal.label,
                     options = LandscapeHorizontalGesture.entries,
-                    selected = state.playerGestures.horizontal,
+                    selected = state.settings.playerGestures.horizontal,
                     labelOf = { it.label },
                     tagOf = { "settings_gesture_horizontal_${it.key}" },
                     onSelect = model::setLandscapeHorizontalGesture,

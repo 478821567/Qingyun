@@ -101,6 +101,27 @@ data class FeedState(
     val loaded: Boolean = false,
 )
 
+/** 播放与外观设置域：仅在用户改设置时变化，与播放进度/榜单等高频状态解耦。 */
+data class SettingsUiState(
+    val autoPlayNext: Boolean = true,
+    val autoPictureInPicture: Boolean = false,
+    val backgroundPlayback: Boolean = false,
+    val portraitImmersiveIdleSeconds: Int = PortraitImmersiveRules.DEFAULT_SECONDS,
+    val sleepTimer: SleepTimerUiState = SleepTimerUiState(),
+    val sleepTimerPauseToken: Int = 0,
+    val playerNotice: String? = null,
+    val playbackSpeed: Float = 1f,
+    val sessionPlaybackSpeed: Float? = null,
+    val playbackQuality: String = "",
+    val playbackSource: String = com.myhongguo.android.source.PlaybackProviders.AUTO,
+    val playerAspectMode: PlayerAspectMode = PlayerAspectMode.FIT,
+    val danmaku: DanmakuSettings = DanmakuSettings(),
+    val playerGestures: PlayerGestureSettings = PlayerGestureSettings(),
+    val themeMode: ThemeMode? = null,
+    val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
+    val libraryTabOrder: LibraryTabOrder = LibraryTabOrder.DEFAULT,
+)
+
 /** Rank / actor-rank browsing state. Kept in its own object so a rank refresh never touches page-wide fields. */
 data class RankUiState(
     val rankBoard: RankBoard = RankBoard.ALL,
@@ -183,33 +204,17 @@ data class HongguoUiState(
     val detailReturnsToPlayer: Boolean = false,
     /** Whether closing the player returns to the detail page (false when launched directly from feed/continue-watching). */
     val playerReturnsToDetail: Boolean = true,
-    val autoPlayNext: Boolean = true,
     /** 播放中退出时回退到首页推荐；只对首页以外入口（历史/收藏/搜索/下载等）直接开播生效，默认关闭。 */
     val exitPlaybackToHome: Boolean = false,
-    val autoPictureInPicture: Boolean = false,
-    val backgroundPlayback: Boolean = false,
     /** 竖屏无操作自动进入沉浸的秒数；0 表示不开启，见 [PortraitImmersiveRules]。 */
-    val portraitImmersiveIdleSeconds: Int = PortraitImmersiveRules.DEFAULT_SECONDS,
-    val sleepTimer: SleepTimerUiState = SleepTimerUiState(),
-    val sleepTimerPauseToken: Int = 0,
-    val playerNotice: String? = null,
-    val playbackSpeed: Float = 1f,
     /** 长按手势锁定的倍速，仅在本次播放会话内有效，不随 [playbackSpeed] 持久化。 */
-    val sessionPlaybackSpeed: Float? = null,
-    val playbackQuality: String = "",
     /** 取源线路：auto / ooiua / myline / official，见 [com.myhongguo.android.source.PlaybackProviders]。 */
-    val playbackSource: String = com.myhongguo.android.source.PlaybackProviders.AUTO,
-    val playerAspectMode: PlayerAspectMode = PlayerAspectMode.FIT,
     val resumePlayWhenReady: Boolean = true,
     /** 弹幕 rendering preferences; the per-episode comments themselves live in the player layer. */
-    val danmaku: DanmakuSettings = DanmakuSettings(),
     /** Landscape full-screen swipe gestures (brightness/volume/seek); portrait paging is unaffected. */
-    val playerGestures: PlayerGestureSettings = PlayerGestureSettings(),
-    val themeMode: ThemeMode? = null,
-    val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
-    val libraryTabOrder: LibraryTabOrder = LibraryTabOrder.DEFAULT,
     /** 榜单与演员榜共用一次加载状态，独立成一个域避免污染 91 字段的整页状态。 */
     val rank: RankUiState = RankUiState(),
+    val settings: SettingsUiState = SettingsUiState(),
 ) {
     val reviewCount: Int? get() = reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
@@ -500,7 +505,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         pruneLegacyResumePrefs()
-        com.myhongguo.android.source.PlaybackProviders.applySelected(state.value.playbackSource)
+        com.myhongguo.android.source.PlaybackProviders.applySelected(state.value.settings.playbackSource)
         viewModelScope.launch(Dispatchers.IO) { library.reload() }
         viewModelScope.launch {
             accounts.state.map { it.profile?.id }.distinctUntilChanged().collectLatest { owner ->
@@ -601,7 +606,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     fun selectTab(tab: AppTab) = navigate(tab, rememberOrigin = true)
 
-    fun openLibraryTab() = selectTab(state.value.libraryTabOrder.defaultTab)
+    fun openLibraryTab() = selectTab(state.value.settings.libraryTabOrder.defaultTab)
 
     private fun navigate(tab: AppTab, rememberOrigin: Boolean) {
         if (tab != AppTab.HOME) {
@@ -1071,8 +1076,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             current.homeFeed != HomeFeed.GUESS || current.selectedCard != null || current.playerOpen ||
             owner != current.historyOwnerId || current.home.items.none { it.id == card.id }) return
         val resume = immersiveHistoryFor(card.id)
-        if (recentFeedPreviews.contains(card, owner, current.playbackQuality, resume)) return
-        recommendationPreloads.request(card, owner, current.playbackQuality, resume)
+        if (recentFeedPreviews.contains(card, owner, current.settings.playbackQuality, resume)) return
+        recommendationPreloads.request(card, owner, current.settings.playbackQuality, resume)
     }
 
     internal fun clearRecommendationPreloads(includeSelected: Boolean = false) {
@@ -1087,7 +1092,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val current = state.value
         if (current.playerOpen ||
             current.historyOwnerId != ownerId || accounts.state.value.profile?.id != ownerId ||
-            current.playbackQuality != quality || current.home.items.firstOrNull()?.id != feedKey ||
+            current.settings.playbackQuality != quality || current.home.items.firstOrNull()?.id != feedKey ||
             current.home.items.none { it.id == card.id }) return
         // The full player owns its own handoff. Only a swipe within recommendations keeps a media source.
         val keepMedia = when {
@@ -1102,16 +1107,13 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     fun setAutoPictureInPicture(enabled: Boolean) {
         // 与「后台播放」互斥：两者同时开着时锁屏后前台服务、通知栏播控和画中画会抢同一路音频，
         // 因此任何一个开启就把另一个关掉；关闭本身不会反向打开另一个。
-        val closesBackgroundPlayback = enabled && state.value.backgroundPlayback
+        val closesBackgroundPlayback = enabled && state.value.settings.backgroundPlayback
         preferences.edit {
             putBoolean("auto_picture_in_picture", enabled)
             if (enabled) putBoolean("background_playback", false)
         }
         mutableState.update {
-            it.copy(
-                autoPictureInPicture = enabled,
-                backgroundPlayback = if (enabled) false else it.backgroundPlayback,
-            )
+            it.copy(settings = it.settings.copy(autoPictureInPicture = enabled, backgroundPlayback = if (enabled) false else it.settings.backgroundPlayback))
         }
         if (closesBackgroundPlayback) showPlayerNotice("已开启返回桌面自动小窗，已同时关闭后台播放")
     }
@@ -1119,16 +1121,13 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     fun setBackgroundPlayback(enabled: Boolean) {
         // 只有开启时才需要通知（锁屏/通知栏播控），在这里按需请求，冷启动不再弹系统框。
         if (enabled) NotificationPermission.request()
-        val closesAutoPictureInPicture = enabled && state.value.autoPictureInPicture
+        val closesAutoPictureInPicture = enabled && state.value.settings.autoPictureInPicture
         preferences.edit {
             putBoolean("background_playback", enabled)
             if (enabled) putBoolean("auto_picture_in_picture", false)
         }
         mutableState.update {
-            it.copy(
-                backgroundPlayback = enabled,
-                autoPictureInPicture = if (enabled) false else it.autoPictureInPicture,
-            )
+            it.copy(settings = it.settings.copy(backgroundPlayback = enabled, autoPictureInPicture = if (enabled) false else it.settings.autoPictureInPicture))
         }
         showPlayerNotice(
             when {
@@ -1147,21 +1146,21 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     fun showPlayerNotice(text: String) {
         playerNoticeJob?.cancel()
-        mutableState.update { it.copy(playerNotice = text) }
+        mutableState.update { it.copy(settings = it.settings.copy(playerNotice = text)) }
         playerNoticeJob = viewModelScope.launch {
             delay(2_600L)
-            mutableState.update { if (it.playerNotice == text) it.copy(playerNotice = null) else it }
+            mutableState.update { if (it.settings.playerNotice == text) it.copy(settings = it.settings.copy(playerNotice = null)) else it }
         }
     }
 
     fun setSleepTimerOff(silent: Boolean = false) {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
-        val wasBlocking = state.value.sleepTimer.blocksAutoAdvance
+        val wasBlocking = state.value.settings.sleepTimer.blocksAutoAdvance
         mutableState.update {
-            it.copy(sleepTimer = it.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0))
+            it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0)))
         }
-        if (wasBlocking && state.value.autoPlayNext) {
+        if (wasBlocking && state.value.settings.autoPlayNext) {
             prefetchAttemptedFor = -1
             prefetchNext()
         }
@@ -1172,7 +1171,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         mutableState.update {
-            it.copy(sleepTimer = it.sleepTimer.copy(mode = SleepTimerMode.EndOfEpisode, waitingForEpisodeEnd = false, remainingSeconds = 0))
+            it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.EndOfEpisode, waitingForEpisodeEnd = false, remainingSeconds = 0)))
         }
         discardPrefetch()
         showPlayerNotice("已设为播完本集后自动暂停")
@@ -1182,7 +1181,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val now = android.os.SystemClock.elapsedRealtime()
         val deadline = now + minutes.coerceAtLeast(1) * 60_000L
         startSleepCountdown(deadline, "${minutes}分钟", minutes, now)
-        val tail = if (state.value.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
+        val tail = if (state.value.settings.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
         showPlayerNotice("已开启：${minutes} 分钟后$tail")
     }
 
@@ -1190,7 +1189,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val now = android.os.SystemClock.elapsedRealtime()
         val spec = SleepTimerRules.durationDeadline(now, hours, minutes)
         startSleepCountdown(spec.deadlineElapsedMs, spec.label, null, now)
-        val tail = if (state.value.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
+        val tail = if (state.value.settings.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
         showPlayerNotice("已设为 ${spec.label}后$tail")
     }
 
@@ -1199,15 +1198,15 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val nowElapsed = android.os.SystemClock.elapsedRealtime()
         val spec = SleepTimerRules.clockDeadline(nowWall, nowElapsed, hour, minute)
         startSleepCountdown(spec.deadlineElapsedMs, spec.label, null, nowElapsed)
-        val tail = if (state.value.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
+        val tail = if (state.value.settings.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
         showPlayerNotice("已设为 ${spec.label} $tail")
     }
 
     fun setSleepTimerFinishCurrentEpisode(enabled: Boolean) {
         preferences.edit { putBoolean("sleep_timer_finish_episode", enabled) }
-        val wasWaiting = state.value.sleepTimer.waitingForEpisodeEnd
+        val wasWaiting = state.value.settings.sleepTimer.waitingForEpisodeEnd
         mutableState.update {
-            it.copy(sleepTimer = it.sleepTimer.copy(finishCurrentEpisodeAfterCountdown = enabled))
+            it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(finishCurrentEpisodeAfterCountdown = enabled)))
         }
         if (!enabled && wasWaiting) {
             triggerSleepTimerPause("定时关闭已生效，已自动暂停")
@@ -1216,32 +1215,30 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     private fun startSleepCountdown(deadlineElapsedMs: Long, label: String, presetMinutes: Int?, nowElapsedMs: Long) {
         sleepTimerJob?.cancel()
-        val wasBlocking = state.value.sleepTimer.blocksAutoAdvance
+        val wasBlocking = state.value.settings.sleepTimer.blocksAutoAdvance
         val initialRemaining = SleepTimerRules.remainingSeconds(deadlineElapsedMs, nowElapsedMs)
         mutableState.update {
-            it.copy(
-                sleepTimer = it.sleepTimer.copy(
+            it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(
                     mode = SleepTimerMode.Countdown(deadlineElapsedMs, label, presetMinutes),
                     waitingForEpisodeEnd = false,
                     remainingSeconds = initialRemaining,
-                )
-            )
+                )))
         }
-        if (wasBlocking && state.value.autoPlayNext) {
+        if (wasBlocking && state.value.settings.autoPlayNext) {
             prefetchAttemptedFor = -1
             prefetchNext()
         }
         sleepTimerJob = viewModelScope.launch {
             while (isActive) {
                 delay(1_000L)
-                val current = state.value.sleepTimer
+                val current = state.value.settings.sleepTimer
                 val countdown = current.mode as? SleepTimerMode.Countdown ?: break
                 if (countdown.deadlineElapsedMs != deadlineElapsedMs || current.waitingForEpisodeEnd) break
                 val left = SleepTimerRules.remainingSeconds(deadlineElapsedMs, android.os.SystemClock.elapsedRealtime())
                 if (left > 0) {
                     mutableState.update { st ->
-                        if ((st.sleepTimer.mode as? SleepTimerMode.Countdown)?.deadlineElapsedMs == deadlineElapsedMs) {
-                            st.copy(sleepTimer = st.sleepTimer.copy(remainingSeconds = left))
+                        if ((st.settings.sleepTimer.mode as? SleepTimerMode.Countdown)?.deadlineElapsedMs == deadlineElapsedMs) {
+                            st.copy(settings = st.settings.copy(sleepTimer = st.settings.sleepTimer.copy(remainingSeconds = left)))
                         } else st
                     }
                 } else {
@@ -1251,7 +1248,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                     )
                     if (action == SleepTimerExpiryAction.WAIT_FOR_EPISODE_END) {
                         mutableState.update { st ->
-                            st.copy(sleepTimer = st.sleepTimer.copy(waitingForEpisodeEnd = true, remainingSeconds = 0))
+                            st.copy(settings = st.settings.copy(sleepTimer = st.settings.sleepTimer.copy(waitingForEpisodeEnd = true, remainingSeconds = 0)))
                         }
                         discardPrefetch()
                         showPlayerNotice("定时已到，将在本集播完后自动暂停")
@@ -1268,12 +1265,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         mutableState.update {
-            it.copy(
-                sleepTimer = it.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0),
-                sleepTimerPauseToken = it.sleepTimerPauseToken + 1,
-                resumePlayWhenReady = false,
-                playbackStatus = notice,
-            )
+            it.copy(resumePlayWhenReady = false, playbackStatus = notice, settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0), sleepTimerPauseToken = it.settings.sleepTimerPauseToken + 1))
         }
         showPlayerNotice(notice)
     }
@@ -1285,7 +1277,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     fun togglePlaybackSpeedLock(requestId: Long) {
         mutableState.update { current ->
             if (!current.playerOpen || current.video?.requestId != requestId) current
-            else current.copy(sessionPlaybackSpeed = if (current.sessionPlaybackSpeed == null) current.holdPlaybackSpeed else null)
+            else current.copy(settings = current.settings.copy(sessionPlaybackSpeed = if (current.settings.sessionPlaybackSpeed == null) current.holdPlaybackSpeed else null))
         }
     }
 
@@ -1325,7 +1317,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal suspend fun preparePreviewEpisode(
         card: DramaCard,
         resume: LibraryEntry?,
-        quality: String = state.value.playbackQuality,
+        quality: String = state.value.settings.playbackQuality,
     ): Pair<DramaDetail, PreparedVideo> {
         val detail = repository.details(card)
         return detail to preparePreviewSource(previewEpisode(detail, resume), detail.id, quality)
@@ -1335,7 +1327,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         preparePreviewEpisode(card, resume = null, quality = "")
 
     /** Fast preview path when the feed card already includes episode 1's vid (skips serial details() RTT). */
-    internal suspend fun prepareFastPreviewEpisode(card: DramaCard, quality: String = state.value.playbackQuality): PreparedVideo? {
+    internal suspend fun prepareFastPreviewEpisode(card: DramaCard, quality: String = state.value.settings.playbackQuality): PreparedVideo? {
         val vid = card.firstEpisodeVid.takeIf { it.isNotBlank() } ?: return null
         return preparePreviewSource(Episode(vid, 1, ""), card.id, quality)
     }
@@ -1422,15 +1414,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val version = ++detailVersion
         val position = positionOverrideMs?.coerceAtLeast(0)
         mutableState.update {
-            it.copy(
-                selectedCard = card, detail = detail, loadingDetail = false, detailError = null,
-                related = emptyList(), reviewFirstPage = null, video = null, queuedNextVideo = null,
-                preparing = false, preparationStage = "", playbackError = null, episodePosition = selected,
-                playbackStatus = "", firstFrameRendered = false, resumePositionMs = position ?: 0,
-                resumePlayWhenReady = true, playerOpen = true, detailReturnsToPlayer = false,
-                playerReturnsToDetail = false, lastTransitionAutomatic = false, offlinePlayback = downloadId != null,
-                sessionPlaybackSpeed = null,
-            )
+            it.copy(selectedCard = card, detail = detail, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, episodePosition = selected, playbackStatus = "", firstFrameRendered = false, resumePositionMs = position ?: 0, resumePlayWhenReady = true, playerOpen = true, detailReturnsToPlayer = false, playerReturnsToDetail = false, lastTransitionAutomatic = false, offlinePlayback = downloadId != null, settings = it.settings.copy(sessionPlaybackSpeed = null))
         }
         if (downloadId == null) {
             follows.updateDetail(detail)
@@ -1499,12 +1483,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
         val version = ++detailVersion
         mutableState.update {
-            it.copy(selectedCard = card, detail = null, loadingDetail = true, detailError = null, related = emptyList(), reviewFirstPage = null,
-                offlinePlayback = false,
-                video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null,
-                episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePositionMs = 0,
-                resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false,
-                playerReturnsToDetail = returnsToDetail, lastTransitionAutomatic = false, sessionPlaybackSpeed = null)
+            it.copy(selectedCard = card, detail = null, loadingDetail = true, detailError = null, related = emptyList(), reviewFirstPage = null, offlinePlayback = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePositionMs = 0, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = returnsToDetail, lastTransitionAutomatic = false, settings = it.settings.copy(sessionPlaybackSpeed = null))
         }
         loadRelatedWorks(card.id, version)
         rememberWatchedDrama(card.id)
@@ -1593,11 +1572,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     fun setPlaybackQuality(quality: String, positionMs: Long, playWhenReady: Boolean) {
         val current = state.value
-        if (current.offlinePlayback || quality !in PlaybackQualities || quality == current.playbackQuality || !current.playerOpen) return
+        if (current.offlinePlayback || quality !in PlaybackQualities || quality == current.settings.playbackQuality || !current.playerOpen) return
         discardPrefetch()
         clearRecommendationPreloads(includeSelected = true)
         preferences.edit { putString("playback_quality", quality) }
-        mutableState.update { it.copy(playbackQuality = quality) }
+        mutableState.update { it.copy(settings = it.settings.copy(playbackQuality = quality)) }
         playEpisode(current.episodePosition, resumeOverrideMs = positionMs.takeIf { it >= 0 } ?: currentResumePositionMs(current),
             playWhenReady = playWhenReady)
     }
@@ -1640,7 +1619,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         nextPreload = null
         if (fromImmersiveFeed && local != null) immersivePlayback.discardOffer()
         val ready = reusedQueued ?: preload?.takeReady()
-            ?: if (fromImmersiveFeed && local == null) immersivePlayback.offeredVideo(episode.id, current.playbackQuality) else null
+            ?: if (fromImmersiveFeed && local == null) immersivePlayback.offeredVideo(episode.id, current.settings.playbackQuality) else null
         ++mediaVersion
         mediaJob?.cancel()
         resumePreparationOnForeground = false
@@ -1674,7 +1653,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (readyVideo != null) return
         CrashLogger.updatePlayback(
             stage = if (current.offlinePlayback) "prepare-offline" else "prepare-online",
-            quality = current.playbackQuality,
+            quality = current.settings.playbackQuality,
             videoId = episode.id,
             seriesId = detail.id,
             extra = "index=" + episode.index,
@@ -1696,8 +1675,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                     } else {
                         if (local != null) releaseDownload()
                         preload?.awaitVideo()
-                            ?: recommendationPreloads.takeEpisode(detail, episode, historyOwner, current.playbackQuality)
-                            ?: repository.prepare(episode, detail.id, quality = current.playbackQuality) { stage, done, total ->
+                            ?: recommendationPreloads.takeEpisode(detail, episode, historyOwner, current.settings.playbackQuality)
+                            ?: repository.prepare(episode, detail.id, quality = current.settings.playbackQuality) { stage, done, total ->
                             if (version == mediaVersion) mutableState.update {
                                 it.copy(preparationStage = stage, preparationDone = done, preparationTotal = total)
                             }
@@ -1819,27 +1798,10 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         resumePreparationOnForeground = false
         mutableState.update {
             if (exitToOrigin) {
-                it.copy(
-                    selectedCard = null, detail = null, loadingDetail = false, detailError = null,
-                    related = emptyList(), reviewFirstPage = null,
-                    playerOpen = false, video = null, queuedNextVideo = null, preparing = false,
-                    preparationStage = "", playbackError = null, playbackStatus = "", episodePosition = -1,
-                    firstFrameRendered = false, resumePlayWhenReady = true,
-                    detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false,
-                    offlinePlayback = false, sessionPlaybackSpeed = null,
-                    tab = if (fallBackToHomeFeed) AppTab.HOME else it.tab,
-                    homeFeed = if (fallBackToHomeFeed) HomeFeed.GUESS else it.homeFeed,
-                    immersiveResume = closing ?: it.immersiveResume,
-                    // 回到首页就跟着当前这部走：不管是沉浸预览进去的，还是接档换过的剧，试播区都要停在同一部上。
-                    feedFollowCardId = if (cardId != null && current.tab == AppTab.HOME) cardId else it.feedFollowCardId,
-                )
+                it.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null, playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", episodePosition = -1, firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false, tab = if (fallBackToHomeFeed) AppTab.HOME else it.tab, homeFeed = if (fallBackToHomeFeed) HomeFeed.GUESS else it.homeFeed, immersiveResume = closing ?: it.immersiveResume, // 回到首页就跟着当前这部走：不管是沉浸预览进去的，还是接档换过的剧，试播区都要停在同一部上。
+                    feedFollowCardId = if (cardId != null && current.tab == AppTab.HOME) cardId else it.feedFollowCardId, settings = it.settings.copy(sessionPlaybackSpeed = null))
             } else {
-                it.copy(
-                    playerOpen = false, video = null, queuedNextVideo = null, preparing = false,
-                    preparationStage = "", playbackError = null, playbackStatus = "", firstFrameRendered = false,
-                    resumePlayWhenReady = true, detailReturnsToPlayer = false, lastTransitionAutomatic = false,
-                    sessionPlaybackSpeed = null,
-                )
+                it.copy(playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, lastTransitionAutomatic = false, settings = it.settings.copy(sessionPlaybackSpeed = null))
             }
         }
         releaseVideo(previous)
@@ -1870,7 +1832,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (!active) {
             flushPendingPlaybackPosition()
             state.value.video?.let { accounts.flushProgress(accountPlaybacks[it.requestId]?.owner) }
-            if (state.value.backgroundPlayback && state.value.playerOpen) {
+            if (state.value.settings.backgroundPlayback && state.value.playerOpen) {
                 return
             }
             discardPrefetch()
@@ -1886,8 +1848,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun canPreloadNext(current: HongguoUiState): Boolean =
-        current.playerOpen && !current.offlinePlayback && (playerForeground || current.backgroundPlayback) &&
-            current.autoPlayNext && !current.sleepTimer.blocksAutoAdvance && current.playbackError == null
+        current.playerOpen && !current.offlinePlayback && (playerForeground || current.settings.backgroundPlayback) &&
+            current.settings.autoPlayNext && !current.settings.sleepTimer.blocksAutoAdvance && current.playbackError == null
 
     internal fun prefetchNext() {
         val current = state.value
@@ -1905,7 +1867,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             prepare = {
                 val local = completedDownload(detail.id, episode.id)
                 local?.let { downloadManager.verifiedVideo(it) }
-                    ?: repository.prepare(episode, detail.id, allowFallback = false, quality = current.playbackQuality) { _, _, _ -> }
+                    ?: repository.prepare(episode, detail.id, allowFallback = false, quality = current.settings.playbackQuality) { _, _, _ -> }
             },
             warm = repository::warmNext,
             onReady = { prepared -> acceptPreloadedNext(requestId, episode.id, preload, prepared) },
@@ -2142,7 +2104,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val current = state.value
         if (!isCurrentVideo(episodeId, requestId) || detailHistoryOwner != accounts.state.value.profile?.id) return
         savePosition(episodeId, durationMs, requestId, durationMs, force = true, completed = true)
-        if (current.sleepTimer.blocksAutoAdvance) {
+        if (current.settings.sleepTimer.blocksAutoAdvance) {
             triggerSleepTimerPause("本集已播完，定时关闭已暂停")
             return
         }
@@ -2151,7 +2113,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             val target = nextDownloadedPosition(detail, current.episodePosition)
             when {
                 target == null -> showPlayerNotice("已播完所有已下载剧集")
-                current.autoPlayNext -> {
+                current.settings.autoPlayNext -> {
                     if (target > current.episodePosition + 1) {
                         showPlayerNotice("已跳过未下载剧集，继续播放第 ${detail.episodes[target].index} 集")
                     }
@@ -2163,7 +2125,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
         val nextEpisode = detail.episodes.getOrNull(current.episodePosition + 1)
         if (nextEpisode != null) {
-            if (current.autoPlayNext) playEpisode(current.episodePosition + 1, automatic = true)
+            if (current.settings.autoPlayNext) playEpisode(current.episodePosition + 1, automatic = true)
             else onPlaybackStatus(episodeId, requestId, "本集已播完，上滑观看下一集")
         } else {
             val next = RelatedWorks.nextSeason(current.related)
@@ -2171,7 +2133,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 detail.serializing == true -> onPlaybackStatus(episodeId, requestId, "已追平，等待更新")
                 next == null -> {
                     // 整部剧播完：接着播首页推荐流里的下一部，让自动连播不断档。
-                    val followed = if (current.autoPlayNext) nextRecommendedDrama(current) else null
+                    val followed = if (current.settings.autoPlayNext) nextRecommendedDrama(current) else null
                     if (followed != null) {
                         showPlayerNotice("已播完本剧，接着播放推荐：${followed.title}")
                         playFollowingDrama(followed)
@@ -2181,7 +2143,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 }
                 next.upcoming -> onPlaybackStatus(episodeId, requestId, "已播完最后一集，${next.season}" +
                     next.releaseText.ifEmpty { "待上线" } + "，可在详情页预约")
-                current.autoPlayNext -> playFollowingDrama(next.toCard())
+                current.settings.autoPlayNext -> playFollowingDrama(next.toCard())
                 else -> onPlaybackStatus(episodeId, requestId, "已播完最后一集，${next.season}可在详情页观看")
             }
         }
