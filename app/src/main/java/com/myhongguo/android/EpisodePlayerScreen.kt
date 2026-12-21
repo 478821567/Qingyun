@@ -161,7 +161,7 @@ import androidx.compose.runtime.setValue
 @Composable
 internal fun EpisodePlayerScreen(state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel? = null,
                                  active: Boolean = true, onCommentsLogin: () -> Unit = {}) {
-    val detail = state.detail ?: return
+    val detail = state.series.detail ?: return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val view = LocalView.current
     val activity = LocalActivity.current
@@ -696,7 +696,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     val anyFavorite = favorite || (cloudState?.let { account ->
         account.sessionStatus == AccountSessionStatus.LOGGED_IN && account.favorites.any { it.card.id == detail.id }
     } == true)
-    val card = state.selectedCard ?: DramaCard(detail.id, detail.title, detail.cover, detail.episodes.size, detail.summary)
+    val card = state.series.selectedCard ?: DramaCard(detail.id, detail.title, detail.cover, detail.episodes.size, detail.summary)
     // Both option lists open directly above the corresponding button.
     var playerOrigin by remember { mutableStateOf(Offset.Zero) }
     var pagerHeightPx by remember { mutableIntStateOf(0) }
@@ -1691,7 +1691,7 @@ private fun SyncEpisodeBackgroundPlayback(
         var stoppingForTimer = false
         fun syncPlayback() {
             val current = model.state.value
-            val detail = current.detail
+            val detail = current.series.detail
             val episode = detail?.episodes?.getOrNull(current.episodePosition)
             val player = latestPlayback.player
             if (current.settings.sleepTimerPauseToken != sleepTimerPauseToken) {

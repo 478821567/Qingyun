@@ -134,7 +134,7 @@ internal fun ImmersiveHome(
     val items = state.home.items
     val wide = isWideLayout()
     val hostedVideo = items.isNotEmpty() && LocalImmersiveSurfaceHosted.current && model.immersivePlayback.surfaceHasFrame
-    val previewEnabled = LocalPageActive.current && state.tab == AppTab.HOME && state.selectedCard == null && !state.playerOpen
+    val previewEnabled = LocalPageActive.current && state.tab == AppTab.HOME && state.series.selectedCard == null && !state.playerOpen
     var commentsCardId by rememberSaveable { mutableStateOf<String?>(null) }
     var commentsRequested by rememberSaveable { mutableStateOf(false) }
     val hasCommentsCard = previewEnabled && commentsCardId != null && items.any { it.id == commentsCardId }
@@ -309,7 +309,7 @@ internal fun ImmersiveHome(
                             frame = frames?.find(card, watched, playingEpisodeId.takeIf { preview.cardId == card.id }),
                             pagerOriginInWindow = pagerOriginInWindow,
                             visible = visible && previewEnabled,
-                            openingPlayer = state.selectedCard?.id == card.id && !state.playerReturnsToDetail,
+                            openingPlayer = state.series.selectedCard?.id == card.id && !state.playerReturnsToDetail,
                             modifier = if (drawerOpen) Modifier.fillMaxWidth().height(previewHeight) else Modifier.fillMaxSize(),
                             onDismissComments = dismissComments,
                             onOpenComments = {

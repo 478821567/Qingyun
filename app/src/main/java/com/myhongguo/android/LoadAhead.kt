@@ -84,7 +84,7 @@ internal fun RecommendationPreloadEffect(
     state: HongguoUiState, model: HongguoViewModel, nextCard: () -> DramaCard?,
 ) {
     if (state.homeFeed != HomeFeed.GUESS || state.tab != AppTab.HOME ||
-        state.selectedCard != null || state.playerOpen || !LocalPageActive.current) return
+        state.series.selectedCard != null || state.playerOpen || !LocalPageActive.current) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     if (!lifecycleState.isAtLeast(Lifecycle.State.STARTED)) return

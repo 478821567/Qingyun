@@ -149,12 +149,12 @@ class MainActivity : ComponentActivity() {
             val snackbar = remember { SnackbarHostState() }
             // 外观模式 alone decides light or dark now that 沉浸暗场 is the only layout.
             val dark = resolveDark(state.settings.themeMode, isSystemInDarkTheme())
-            val showDetailPage = state.selectedCard != null &&
-                (state.playerReturnsToDetail || state.detailReturnsToPlayer || state.detailError != null)
+            val showDetailPage = state.series.selectedCard != null &&
+                (state.playerReturnsToDetail || state.detailReturnsToPlayer || state.series.detailError != null)
             // 沉浸暗场's video feed stays dark in every mode, with its status bar and bottom bar.
             val feedDark = state.tab == AppTab.HOME && !showDetailPage
             // A detail page's blurred header and the account page's cinema hero run behind the transparent status bar.
-            var detailPictureUnderBar by remember(state.selectedCard?.id) { mutableStateOf(true) }
+            var detailPictureUnderBar by remember(state.series.selectedCard?.id) { mutableStateOf(true) }
             var accountHeroUnderBar by remember(state.tab, state.accountPageVisit) { mutableStateOf(true) }
             val statusBarOverPicture = (showDetailPage && detailPictureUnderBar) ||
                 (!showDetailPage && state.tab == AppTab.ACCOUNT && accountHeroUnderBar) ||
@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                     if (signedIn && commentLoginVisible) commentLoginVisible = false
                 }
                 // Surface account favorite/sync feedback on detail, immersive home and local favorites pages where no inline AccountNotice exists.
-                val accountMessageInline = state.selectedCard == null && !state.playerOpen &&
+                val accountMessageInline = state.series.selectedCard == null && !state.playerOpen &&
                     state.tab in setOf(AppTab.ACCOUNT, AppTab.ACCOUNT_SETTINGS, AppTab.FAVORITES)
                 LaunchedEffect(accountState.message, accountMessageInline, state.playerOpen) {
                     val msg = accountState.message ?: return@LaunchedEffect
@@ -188,10 +188,10 @@ class MainActivity : ComponentActivity() {
                         snackbar.showSnackbar(msg, duration = SnackbarDuration.Short)
                     }
                 }
-                BackHandler(enabled = state.playerOpen || state.selectedCard != null || state.tab != AppTab.HOME) {
+                BackHandler(enabled = state.playerOpen || state.series.selectedCard != null || state.tab != AppTab.HOME) {
                     when {
                         state.playerOpen -> model.closePlayer()
-                        state.selectedCard != null -> model.closeDetail()
+                        state.series.selectedCard != null -> model.closeDetail()
                         state.tab == AppTab.SEARCH -> model.closeSearch()
                         state.tab == AppTab.RANK -> model.closeRank()
                         state.tab == AppTab.NEW_DRAMA_CALENDAR -> model.closeNewDramaCalendar()
@@ -209,10 +209,10 @@ class MainActivity : ComponentActivity() {
                         else -> model.selectTab(AppTab.HOME)
                     }
                 }
-                val playerShown = state.playerOpen && state.detail != null
-                val directPlayLoading = state.selectedCard != null && !playerShown && !showDetailPage && state.loadingDetail
+                val playerShown = state.playerOpen && state.series.detail != null
+                val directPlayLoading = state.series.selectedCard != null && !playerShown && !showDetailPage && state.series.loadingDetail
                 val immersivePlayback = model.immersivePlayback
-                val sharedPlayerShown = playerShown && state.detail?.id?.let(immersivePlayback::isSurfaceRoute) == true
+                val sharedPlayerShown = playerShown && state.series.detail?.id?.let(immersivePlayback::isSurfaceRoute) == true
                 val sharedFeedPicture = feedDark && immersivePlayback.surfacePlayer != null
                 // Keep the underlying navigation tree mounted while the player overlays it, so returning to
                 // Immersive Home resumes smoothly at the exact same card without rebuilding the pager.
@@ -290,13 +290,13 @@ class MainActivity : ComponentActivity() {
                         val lastDetail = remember { LastDetailState() }
                         var lastLibraryTab by remember { mutableStateOf(state.settings.libraryTabOrder.defaultTab) }
                         SideEffect {
-                            if (showDetailPage) state.selectedCard?.let { lastDetail.key = "detail_${it.id}"; lastDetail.state = state }
+                            if (showDetailPage) state.series.selectedCard?.let { lastDetail.key = "detail_${it.id}"; lastDetail.state = state }
                             if (state.tab.isLibrary) lastLibraryTab = state.tab
                         }
                         // Keep the four library channels inside the same pager and transition host.
                         val screenKey = when {
                             // 详情页退场时 selectedCard 可能已清空，缺 id 也要给出稳定 key，不能让页面过渡抛空指针。
-                            showDetailPage -> "detail_${state.selectedCard?.id ?: "leaving"}"
+                            showDetailPage -> "detail_${state.series.selectedCard?.id ?: "leaving"}"
                             state.tab.isLibrary -> "tab_${AppTab.FAVORITES.name}"
                             else -> "tab_${state.tab.name}"
                         }
@@ -320,7 +320,7 @@ class MainActivity : ComponentActivity() {
                             // Each page draws its own state: a leaving detail page keeps its drama, never the next one.
                             val detailState = when {
                                 !key.startsWith("detail_") -> null
-                                state.selectedCard?.let { "detail_${it.id}" } == key -> state
+                                state.series.selectedCard?.let { "detail_${it.id}" } == key -> state
                                 lastDetail.key == key -> lastDetail.state
                                 else -> null
                             }

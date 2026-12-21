@@ -159,8 +159,8 @@ private fun CinemaDetailContent(
     wide: Boolean,
     posterWidth: Dp,
 ) {
-    val card = state.selectedCard ?: return
-    val detail = state.detail
+    val card = state.series.selectedCard ?: return
+    val detail = state.series.detail
     val pageActive = LocalPageActive.current
     LaunchedEffect(card.id, detail?.id, pageActive) {
         if (pageActive && detail?.id == card.id) model.preloadReviewSummary(card.id)
@@ -372,7 +372,7 @@ private fun CinemaDetailContent(
                                             text = when {
                                                 detail?.serializing == true -> detail.episodeCountLabel()
                                                 totalEpisodes > 0 -> "全 $totalEpisodes 集"
-                                                state.loadingDetail -> "正在读取剧集"
+                                                state.series.loadingDetail -> "正在读取剧集"
                                                 else -> "短剧详情"
                                             },
                                             color = Muted,
@@ -413,7 +413,7 @@ private fun CinemaDetailContent(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                     ) {
-                        DetailActions(card, detail, favorite, episodeLabel, state.loadingDetail, model, accountModel)
+                        DetailActions(card, detail, favorite, episodeLabel, state.series.loadingDetail, model, accountModel)
                         if (state.followingReady && detail != null && (detail.serializing == true || following != null)) {
                             val status = when (detail.serializing) {
                                 true -> listOf("连载中", detail.updateFrequency).filter { it.isNotBlank() }.joinToString(" · ")
@@ -444,7 +444,7 @@ private fun CinemaDetailContent(
                         }
                     }
 
-                    if (state.related.isNotEmpty()) {
+                    if (state.series.related.isNotEmpty()) {
                         item(key = "related") {
                             RelatedWorksSection(state, model, accountModel, horizontalPadding = 16)
                         }
@@ -503,7 +503,7 @@ private fun CinemaDetailContent(
     if (detail != null && detail.id == card.id) {
         SeriesReviewsOverlay(
             seriesId = detail.id, seriesTitle = title, landscape = wide, visible = reviewsOpen && pageActive,
-            initialPage = state.reviewFirstPage, onDismiss = { reviewsOpen = false },
+            initialPage = state.series.reviewFirstPage, onDismiss = { reviewsOpen = false },
             pageLoader = { offset -> model.loadSeriesReviews(card.id, offset) },
         )
         if (downloadPickerOpen && pageActive && detail.episodes.isNotEmpty()) {
@@ -534,7 +534,7 @@ private fun CinemaDetailContent(
 }
 
 private fun LazyListScope.detailLoadState(state: HongguoUiState, model: HongguoViewModel) {
-    if (state.loadingDetail) {
+    if (state.series.loadingDetail) {
         item(key = "loading") {
             Row(
                 modifier = Modifier
@@ -549,7 +549,7 @@ private fun LazyListScope.detailLoadState(state: HongguoUiState, model: HongguoV
         }
     }
 
-    state.detailError?.let { error ->
+    state.series.detailError?.let { error ->
         item(key = "error") {
             Box(Modifier.padding(horizontal = 16.dp)) { FailurePanel(error, model::retryDetails) }
         }

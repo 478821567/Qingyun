@@ -106,7 +106,7 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
         ),
         { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 },
         { list.layoutInfo.totalItemsCount },
-        state.selectedCard == null,
+        state.series.selectedCard == null,
         model::loadMore,
     )
 

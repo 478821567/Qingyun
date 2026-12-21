@@ -46,7 +46,7 @@ internal fun qualityLabel(value: String) = playbackQualityLabel(value)
 
 @Composable
 internal fun TvWatch(state: HongguoUiState, model: HongguoViewModel, account: AccountViewModel) {
-    val card = state.selectedCard ?: return
+    val card = state.series.selectedCard ?: return
     key(card.id) {
         if (state.playerOpen) WatchPlayer(state, model, account) else WatchDetail(state, model, account)
     }
@@ -54,15 +54,15 @@ internal fun TvWatch(state: HongguoUiState, model: HongguoViewModel, account: Ac
 
 @Composable
 private fun WatchDetail(state: HongguoUiState, model: HongguoViewModel, account: AccountViewModel) {
-    val card = state.selectedCard ?: return
-    val detail = state.detail
+    val card = state.series.selectedCard ?: return
+    val detail = state.series.detail
     val episodes = detail?.episodes.orEmpty()
     val current = episodes.getOrNull(state.episodePosition)
     var chooser by rememberSaveable { mutableStateOf(false) }
     val primary = remember { FocusRequester() }
     val back = remember { FocusRequester() }
-    LaunchedEffect(detail != null, state.detailError) {
-        if (current != null || state.detailError != null) primary.requestFocus() else back.requestFocus()
+    LaunchedEffect(detail != null, state.series.detailError) {
+        if (current != null || state.series.detailError != null) primary.requestFocus() else back.requestFocus()
     }
     Row(Modifier.fillMaxSize().background(Color(0xff171518)).padding(horizontal = 34.dp, vertical = 23.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(Modifier.width(145.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -76,14 +76,14 @@ private fun WatchDetail(state: HongguoUiState, model: HongguoViewModel, account:
             Text("剧集详情", color = secondaryText, fontSize = 15.sp)
             Text(detail?.title ?: card.title, color = Color.White, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
             (detail?.summary ?: card.summary).takeIf { it.isNotBlank() }?.let { Text(it, color = secondaryText, fontSize = 15.sp, lineHeight = 23.sp, maxLines = 5, overflow = TextOverflow.Ellipsis) }
-            if (state.loadingDetail) Text("正在获取剧集…", color = secondaryText)
-            state.detailError?.let { Text(it, color = secondaryText); TvButton("重试", model::retryDetails, Modifier.focusRequester(primary)) }
+            if (state.series.loadingDetail) Text("正在获取剧集…", color = secondaryText)
+            state.series.detailError?.let { Text(it, color = secondaryText); TvButton("重试", model::retryDetails, Modifier.focusRequester(primary)) }
             if (current != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvButton("播放第 ${current.index} 集", { model.playEpisode(state.episodePosition) }, Modifier.focusRequester(primary).testTag("tv_detail_play"), selected = true)
                     TvButton("选集", { chooser = true }, Modifier.testTag("tv_detail_episodes"))
                 }
-            } else if (!state.loadingDetail && state.detailError == null) Text("暂时没有可播放的集数", color = secondaryText)
+            } else if (!state.series.loadingDetail && state.series.detailError == null) Text("暂时没有可播放的集数", color = secondaryText)
             val favorited = state.chaseFavorites.any { it.entry.card.id == card.id }
             TvButton(if (favorited) "已收藏" else "收藏", { model.toggleFavorite(card) }, selected = favorited)
             detail?.cast?.takeIf { it.isNotEmpty() }?.let { cast ->
@@ -143,7 +143,7 @@ private fun EpisodeChooser(detail: DramaDetail, selected: Int, dismiss: () -> Un
 
 @Composable
 private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account: AccountViewModel) {
-    val detail = state.detail ?: return
+    val detail = state.series.detail ?: return
     val episode = detail.episodes.getOrNull(state.episodePosition) ?: return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, model) {
@@ -250,8 +250,8 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
                     TvButton("选集", { openPanel("选集") }, focusedAction("选集"))
                     TvButton(qualityLabel(state.settings.playbackQuality), { openPanel("画质") }, focusedAction("画质"))
                     TvButton(speedLabel(state.settings.playbackSpeed), { openPanel("倍速") }, focusedAction("倍速"))
-                    val favorited = state.selectedCard?.let { card -> state.chaseFavorites.any { it.entry.card.id == card.id } } == true
-                    TvButton(if (favorited) "已收藏" else "收藏", { state.selectedCard?.let(model::toggleFavorite) }, focusedAction("收藏"), selected = favorited)
+                    val favorited = state.series.selectedCard?.let { card -> state.chaseFavorites.any { it.entry.card.id == card.id } } == true
+                    TvButton(if (favorited) "已收藏" else "收藏", { state.series.selectedCard?.let(model::toggleFavorite) }, focusedAction("收藏"), selected = favorited)
                     TvButton("弹幕", { openPanel("弹幕") }, focusedAction("弹幕"))
                 }
             }

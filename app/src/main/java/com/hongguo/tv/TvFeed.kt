@@ -151,7 +151,7 @@ private fun HomeChannel(state: HongguoUiState, model: HongguoViewModel, entryFoc
         ?: index.coerceIn(0, ordered.lastIndex.coerceAtLeast(0))
     val card = ordered.getOrNull(current)
     var retry by remember(card?.id) { mutableIntStateOf(0) }
-    val preview = tvPreview(card.takeIf { state.selectedCard == null && !state.playerOpen }, model, retry)
+    val preview = tvPreview(card.takeIf { state.series.selectedCard == null && !state.playerOpen }, model, retry)
     val railFocused by rememberUpdatedState(LocalRailFocused.current)
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(card != null, windowFocused) {

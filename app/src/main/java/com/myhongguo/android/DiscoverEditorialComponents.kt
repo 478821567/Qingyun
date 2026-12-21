@@ -86,7 +86,7 @@ internal fun DiscoverScreen(state: HongguoUiState, model: HongguoViewModel) {
     }
     Box(
         Modifier.fillMaxSize().channelSwipe(
-            enabled = state.tab == AppTab.CATEGORY && state.selectedCard == null && !showFilters,
+            enabled = state.tab == AppTab.CATEGORY && state.series.selectedCard == null && !showFilters,
             onDrag = { drag = it * direction },
             onSwitch = { dx ->
                 val next = index + if (dx * direction > 0f) 1 else -1

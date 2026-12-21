@@ -106,22 +106,20 @@ internal fun HongguoViewModel.search() {
         saveSearchHistory(preferences, nextHistory)
         val version = ++searchVersion
         mutableState.update { it.copy(
-                tab = AppTab.SEARCH,
-                selectedCard = null,
-                detail = null,
-                reviewFirstPage = null,
-                video = null,
-                queuedNextVideo = null,
-                preparing = false,
-                playbackError = null,
-                firstFrameRendered = false,
-                playerOpen = false,
-                detailReturnsToPlayer = false,
-                lastTransitionAutomatic = false,
-                offlinePlayback = false,
-                settings = it.settings.copy(sessionPlaybackSpeed = null),
-                search = it.search.copy(query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null),
-            ) }
+                                    tab = AppTab.SEARCH,
+                                    video = null,
+                                    queuedNextVideo = null,
+                                    preparing = false,
+                                    playbackError = null,
+                                    firstFrameRendered = false,
+                                    playerOpen = false,
+                                    detailReturnsToPlayer = false,
+                                    lastTransitionAutomatic = false,
+                                    offlinePlayback = false,
+                                    settings = it.settings.copy(sessionPlaybackSpeed = null),
+                                    search = it.search.copy(query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null),
+                                    series = it.series.copy(selectedCard = null, detail = null, reviewFirstPage = null),
+                                ) }
         searchJob = viewModelScope.launch {
             try {
                 val page = repository.search(query, 0)
@@ -145,7 +143,7 @@ internal fun HongguoViewModel.search() {
 
 internal fun HongguoViewModel.loadMore() {
         val current = state.value
-        if (current.search.searching || current.search.loadingMore || !current.search.hasMore || current.selectedCard != null) return
+        if (current.search.searching || current.search.loadingMore || !current.search.hasMore || current.series.selectedCard != null) return
         val version = ++searchVersion
         mutableState.update { it.copy(
                 search = it.search.copy(loadingMore = true, searchError = null),
@@ -185,5 +183,21 @@ internal fun HongguoViewModel.backToSearch() {
         pendingLibrary = null
         pendingAutoPlay = false
         cancelDetailAndMedia()
-        mutableState.update { it.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null, preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false, settings = it.settings.copy(sessionPlaybackSpeed = null)) }
+        mutableState.update { it.copy(
+                                    preparing = false,
+                                    video = null,
+                                    queuedNextVideo = null,
+                                    playbackError = null,
+                                    episodePosition = -1,
+                                    playbackStatus = "",
+                                    firstFrameRendered = false,
+                                    resumePlayWhenReady = true,
+                                    playerOpen = false,
+                                    detailReturnsToPlayer = false,
+                                    playerReturnsToDetail = true,
+                                    lastTransitionAutomatic = false,
+                                    offlinePlayback = false,
+                                    settings = it.settings.copy(sessionPlaybackSpeed = null),
+                                    series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null),
+                                ) }
     }

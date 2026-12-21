@@ -54,11 +54,11 @@ internal fun RelatedWorksSection(
     accountModel: AccountViewModel,
     horizontalPadding: Int = 0,
 ) {
-    if (state.related.isEmpty()) return
+    if (state.series.related.isEmpty()) return
     val account by accountModel.state.collectAsStateWithLifecycle()
     val owner = accountModel.ownerKey
-    var confirmation by remember(state.selectedCard?.id, owner) { mutableStateOf<RelatedWork?>(null) }
-    var cancellation by remember(state.selectedCard?.id, owner) { mutableStateOf<DramaCard?>(null) }
+    var confirmation by remember(state.series.selectedCard?.id, owner) { mutableStateOf<RelatedWork?>(null) }
+    var cancellation by remember(state.series.selectedCard?.id, owner) { mutableStateOf<DramaCard?>(null) }
     val signedIn = account.sessionStatus == AccountSessionStatus.LOGGED_IN
     val posterScrim = remember {
         Brush.verticalGradient(
@@ -81,7 +81,7 @@ internal fun RelatedWorksSection(
             contentPadding = PaddingValues(horizontal = horizontalPadding.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(state.related, key = { it.series.id }) { work ->
+            items(state.series.related, key = { it.series.id }) { work ->
                 val reservedCard = account.reservationCard(work.series.id)
                 val reserved = reservedCard != null
                 val busy = (reservedCard?.id?.removePrefix("reservation:") ?: work.series.id) in account.reservationBusyIds

@@ -86,11 +86,11 @@ private fun TelevisionApp(activity: Activity) {
     val updateState by updateModel.state.collectAsStateWithLifecycle()
     val signedIn = accountState.sessionStatus == AccountSessionStatus.LOGGED_IN
     LaunchedEffect(signedIn) { model.onAccountSession(signedIn) }
-    val watching = state.selectedCard != null || state.playerOpen
+    val watching = state.series.selectedCard != null || state.playerOpen
     BackHandler(enabled = watching || state.tab != AppTab.HOME) {
         when {
             state.playerOpen -> model.closePlayer()
-            state.selectedCard != null -> model.closeDetail()
+            state.series.selectedCard != null -> model.closeDetail()
             else -> when (state.tab) {
                 AppTab.SEARCH -> model.closeSearch()
                 AppTab.RANK -> model.closeRank()

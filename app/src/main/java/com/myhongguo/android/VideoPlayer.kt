@@ -1248,7 +1248,7 @@ internal fun rememberVideoPlayback(
                 active.addListener(events)
                 active.setPlaybackSpeed(latestSpeed.value)
                 player = active
-                val detailId = model.state.value.detail?.id
+                val detailId = model.state.value.series.detail?.id
                 if (surfaceHosted && detailId != null && model.immersivePlayback.isSurfaceRoute(detailId)) {
                     model.immersivePlayback.attachSurface(active, detailId)
                 }
