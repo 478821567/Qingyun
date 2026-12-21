@@ -153,8 +153,10 @@ val stampUpstreamSnapshot = tasks.register<StampUpstreamSnapshotTask>("stampUpst
 }
 
 // release 构建前必须跑通单元测试：CI 只有 assembleRelease 一条命令，把质量门禁挂在它上面。
-tasks.whenTaskAdded {
-    if (name == "assembleRelease") {
+// 用 configureEach 而不是 whenTaskAdded：AGP 可能在脚本求值后才创建 assembleRelease，
+// whenTaskAdded 会漏挂（表现为 CI 日志里根本没有 testReleaseUnitTest 任务）。
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
         dependsOn(tasks.matching { it.name == "testReleaseUnitTest" })
     }
 }
