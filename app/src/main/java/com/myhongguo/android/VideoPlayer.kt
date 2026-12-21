@@ -219,6 +219,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         if (AudioLinkPolicy.needsStartMask(previous, key, reuseRejected)) rearm()
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onAudioDisabled(
         eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
         decoderCounters: androidx.media3.exoplayer.DecoderCounters,
