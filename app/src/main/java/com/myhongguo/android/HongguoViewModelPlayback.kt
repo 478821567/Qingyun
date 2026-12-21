@@ -193,7 +193,7 @@ internal fun HongguoViewModel.retryDetails() {
     }
 }
 
-internal suspend fun preloadReviewSummary(seriesId: String) {
+internal suspend fun HongguoViewModel.preloadReviewSummary(seriesId: String) {
     if (state.value.series.detail?.id != seriesId || state.value.series.reviewFirstPage != null) return
     try {
         loadSeriesReviews(seriesId, 0)
@@ -204,7 +204,7 @@ internal suspend fun preloadReviewSummary(seriesId: String) {
     }
 }
 
-internal suspend fun loadSeriesReviews(seriesId: String, offset: Int): SeriesReviewPage {
+internal suspend fun HongguoViewModel.loadSeriesReviews(seriesId: String, offset: Int): SeriesReviewPage {
     val version = detailVersion
     val current = state.value
     if (offset == 0 && current.series.detail?.id == seriesId) current.series.reviewFirstPage?.let { return it }
@@ -217,11 +217,11 @@ internal suspend fun loadSeriesReviews(seriesId: String, offset: Int): SeriesRev
     return page
 }
 
-internal suspend fun loadEpisodeComments(seriesId: String, episodeId: String, cursor: String? = null,
+internal suspend fun HongguoViewModel.loadEpisodeComments(seriesId: String, episodeId: String, cursor: String? = null,
                                          expectedOwner: String? = episodeCommentOwner): EpisodeCommentPage =
     accounts.loadEpisodeComments(seriesId, episodeId, cursor, expectedOwner)
 
-internal suspend fun sendEpisodeComment(seriesId: String, episodeId: String, text: String,
+internal suspend fun HongguoViewModel.sendEpisodeComment(seriesId: String, episodeId: String, text: String,
                                          expectedOwner: String? = episodeCommentOwner): EpisodeComment? =
     accounts.sendEpisodeComment(seriesId, episodeId, text, expectedOwner)
 

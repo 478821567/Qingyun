@@ -378,7 +378,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var pendingLibrary: LibraryEntry? = null
     internal var pendingAutoPlay = false
     internal var detailHistoryOwner: String? = null
-    private data class AccountPlayback(
+    internal data class AccountPlayback(
         val entry: LibraryEntry,
         val historyOwner: String?,
         val store: LibraryStore,
@@ -402,8 +402,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var lastLibraryRefreshOwner: String? = null
     private var lastLibraryRefreshAt = 0L
     @Volatile internal var searchVersion = 0
-    @Volatile private var detailVersion = 0
-    @Volatile private var mediaVersion = 0
+    @Volatile internal var detailVersion = 0
+    @Volatile internal var mediaVersion = 0
     private var requestCounter = 0L
     internal fun nextRequestId(): Long = ++requestCounter
     private var homeVersion = 0
