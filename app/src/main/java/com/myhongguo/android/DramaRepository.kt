@@ -48,6 +48,9 @@ data class Episode(val id: String, val index: Int, val title: String, val commen
  */
 private val SOURCE_RETRY_DELAYS_MS = longArrayOf(400L, 900L)
 
+/** 漫剧榜单通道不可用后，直接用分类落地页兜底的保持时长。 */
+private const val COMIC_RANK_BACKOFF_MS = 5 * 60 * 1000L
+
 /** Compact count formatter for vertical action rails (e.g. 856, 5.9万, 1.2亿); falls back to [fallback] when unavailable. */
 internal fun formatRailCount(count: Long, fallback: String): String {
     if (count <= 0L) return fallback
@@ -110,6 +113,10 @@ data class PreparedVideo(
 
 /** UI uses the on-device Java core directly; no localhost service is involved. */
 class DramaRepository {
+    /** 漫剧榜单通道最近一次失败的退避截止时间，期间直接走分类落地页兜底。 */
+    @Volatile
+    private var comicRankDownUntil = 0L
+
     suspend fun discover(feed: HomeFeed, offset: Int, seenIds: List<String>): DramaPage =
         runInterruptible(Dispatchers.IO) {
             val start = offset.coerceAtLeast(0)
@@ -129,12 +136,48 @@ class DramaRepository {
                     val page = Client.latestPage("short_play", false, DiscoveryMapper.PAGE_SIZE, start == 0, seen, start)
                     DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, seen)
                 }
-                HomeFeed.COMIC -> {
-                    val page = Client.rankPage("recommend", DiscoveryMapper.PAGE_SIZE, start)
-                    DiscoveryMapper.page(page.items, page.hasMore, page.nextOffset, start, seen)
-                }
+                HomeFeed.COMIC -> comicDiscover(start, seen)
             }
         }
+
+    /**
+     * 漫剧频道数据。
+     *
+     * 榜单接口（bookmall/cell/change）在上游调整参数或节流时会整体报错，而此时
+     * 分类落地页（distribution/category/landpage）仍然可用；为了让漫剧界面不至于
+     * 直接变成「加载首页失败」，榜单失败或返回空时自动切换到漫剧分类落地页，
+     * 并按热度排序保持原来的排位观感。失败后短时间内直接走兜底，避免每次都先
+     * 等一次必败请求。
+     */
+    private fun comicDiscover(start: Int, seen: List<String>): DramaPage {
+        val now = System.currentTimeMillis()
+        if (now < comicRankDownUntil) return comicBrowse(start, seen)
+        val ranked = try {
+            Client.rankPage("recommend", DiscoveryMapper.PAGE_SIZE, start)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // 页面已离开或请求被取消时不兜底，直接把取消语义往上抛。
+            if (Thread.currentThread().isInterrupted) throw error
+            comicRankDownUntil = now + COMIC_RANK_BACKOFF_MS
+            null
+        }
+        if (ranked != null && ranked.items.isNotEmpty()) {
+            return DiscoveryMapper.page(ranked.items, ranked.hasMore, ranked.nextOffset, start, seen)
+        }
+        comicRankDownUntil = now + COMIC_RANK_BACKOFF_MS
+        return comicBrowse(start, seen)
+    }
+
+    private fun comicBrowse(start: Int, seen: List<String>): DramaPage {
+        val page = Client.browsePage(
+            "comic_series",
+            mapOf("sort" to "hot_score", "limit" to DiscoveryMapper.PAGE_SIZE.toString()),
+            seen,
+            start,
+        )
+        return DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, seen)
+    }
 
     suspend fun filters(genre: String): List<FilterGroup> = runInterruptible(Dispatchers.IO) {
         DiscoveryMapper.filterGroups(Client.filters(genre))

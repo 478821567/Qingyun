@@ -982,7 +982,10 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         // 长按期间常驻气泡，锁定切换时短暂提示。
         AnimatedVisibility(
             (doubleSpeedHeld || lockHint != null) && activeVideo != null && !sheetOpen,
-            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp),
+            // 沉浸态（含长按临时加速）会隐藏状态栏，statusBarsPadding() 随之归零，
+            // 提示会贴到屏幕最顶端，被刘海屏居中的摄像头挖孔挡住，所以沉浸态留出固定安全距离。
+            Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                .padding(top = if (chromeHidden) 44.dp else 8.dp),
             enter = fadeIn(tween(180)), exit = fadeOut(tween(180)),
         ) {
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .5f))
@@ -1000,7 +1003,9 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
         val noticeText = state.playerNotice
         AnimatedVisibility(
             visible = !holdActive && !inPip && noticeText != null,
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 54.dp),
+            // 跟随加速提示的沉浸态偏移一起下移，避免两条提示在刘海屏上叠在一起。
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                .padding(top = if (chromeHidden) 84.dp else 54.dp),
             enter = fadeIn(tween(160)),
             exit = fadeOut(tween(180)),
         ) {
