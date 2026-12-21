@@ -1092,6 +1092,13 @@ private class GlassRecordCache {
 
 /** Caches gradient brushes by dimension & theme so scrolling and steady drags allocate zero objects. */
 private class IosGlassBrushCache {
+    /**
+     * 兜底画刷：缓存字段理论上不会为空，但历史详情页已经因为一处 `!!` 直接崩过。
+     * 宁可少一层高光，也不让渲染路径因为一次空值把整个页面带走。
+     */
+    private val emptyBrush: Brush =
+        Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+
     private var rimW = Float.NaN; private var rimH = Float.NaN; private var rimDark = -1
     private var rimBrush: Brush? = null
 
@@ -1124,7 +1131,7 @@ private class IosGlassBrushCache {
                 end = Offset(width * 0.32f, height * 2.1f),
             )
         }
-        return rimBrush!!
+        return rimBrush ?: emptyBrush
     }
 
     fun overVideoFill(height: Float, isDark: Boolean): Brush {
@@ -1146,7 +1153,7 @@ private class IosGlassBrushCache {
                 )
             }
         }
-        return videoBrush!!
+        return videoBrush ?: emptyBrush
     }
 
     fun api31Tint(height: Float, isDark: Boolean): Brush {
@@ -1167,7 +1174,7 @@ private class IosGlassBrushCache {
                 )
             }
         }
-        return api31Brush!!
+        return api31Brush ?: emptyBrush
     }
 
     fun legacyFill(height: Float, isDark: Boolean): Brush {
@@ -1188,7 +1195,7 @@ private class IosGlassBrushCache {
                 )
             }
         }
-        return legacyBrush!!
+        return legacyBrush ?: emptyBrush
     }
 
     fun restingPlatterSheen(height: Float, isDark: Boolean): Brush {
@@ -1202,7 +1209,7 @@ private class IosGlassBrushCache {
                 startY = 0f, endY = height,
             )
         }
-        return platterBrush!!
+        return platterBrush ?: emptyBrush
     }
 
     fun bubbleRim(width: Float, height: Float, isDark: Boolean): Brush {
@@ -1218,7 +1225,7 @@ private class IosGlassBrushCache {
                 end = Offset(width * 0.52f, height * 1.35f),
             )
         }
-        return bubbleRimBrush!!
+        return bubbleRimBrush ?: emptyBrush
     }
 }
 

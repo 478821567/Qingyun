@@ -81,7 +81,7 @@ internal class FollowingStore(private val preferences: SharedPreferences) {
                 put("update_frequency", entry.updateFrequency)
             })
         }
-        preferences.edit().putString(key(owner), rows.toString()).commit()
+        preferences.edit().putString(key(owner), rows.toString()).apply()
     } catch (_: Exception) {
         false
     }

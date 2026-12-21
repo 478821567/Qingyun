@@ -850,7 +850,7 @@ internal class OfflineDownloadManager internal constructor(
             return sharedStorage.publish(
                 record,
                 output,
-                { path -> runBlockingOnState { trackFile(record, path) } },
+                { path -> onStateThread { trackFile(record, path) } },
                 { file, uri -> copyToDocument(file, uri, onCopyProgress) },
             )
         }
@@ -920,8 +920,12 @@ internal class OfflineDownloadManager internal constructor(
         return result
     }
 
-    private fun runBlockingOnState(block: () -> Unit) {
-        kotlinx.coroutines.runBlocking(stateDispatcher) { block() }
+    /**
+     * 从非 suspend 回调进入串行状态线程。[stateDispatcher] 是 limitedParallelism(1)，
+     * 所有任务依旧严格按顺序执行，但不再用 runBlocking 把调用线程（含主线程）阻塞住。
+     */
+    private fun onStateThread(block: () -> Unit) {
+        scope.launch { block() }
     }
 
     private fun trackFile(record: OfflineDownload, path: String) {
@@ -990,7 +994,9 @@ internal class OfflineDownloadManager internal constructor(
                         ?.use { it.moveToFirst() } ?: false
                     if (exists) throw IOException("无法删除文件。")
                 }
-            } catch (_: FileNotFoundException) { }
+            } catch (_: FileNotFoundException) {
+                // 文件已经不在了：删除是幂等操作，这里按成功处理，不再是"吞异常"。
+            }
         } else {
             val file = File(path).canonicalFile
             if (!isOwnedPrivateFile(file)) throw IOException("下载路径无效。")

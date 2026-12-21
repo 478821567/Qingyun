@@ -29,7 +29,9 @@ internal class DanmakuEmojiPackStore(
 ) {
     private val lock = Any()
     private val mapping = HashMap<String, String>()
-    private val bitmapCache = HashMap<String, Bitmap>()
+    /** 表情位图缓存：条数 + 字节数双上限 LRU，避免连续追剧时无界增长。 */
+    private val bitmapCache = LinkedHashMap<String, Bitmap>(64, 0.75f, true)
+    private var bitmapCacheBytes = 0
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
     @Volatile private var loaded = false
@@ -62,6 +64,25 @@ internal class DanmakuEmojiPackStore(
         }
     }
 
+    /** 写入并做 LRU 淘汰；调用方需持有 [lock]。 */
+    private fun putBitmapLocked(name: String, bitmap: Bitmap) {
+        bitmapCache.put(name, bitmap)?.let { bitmapCacheBytes -= it.byteCount }
+        bitmapCacheBytes += bitmap.byteCount
+        val iterator = bitmapCache.entries.iterator()
+        while (iterator.hasNext() &&
+            (bitmapCacheBytes > MAX_BITMAP_CACHE_BYTES || bitmapCache.size > MAX_BITMAP_CACHE_ENTRIES)
+        ) {
+            bitmapCacheBytes -= iterator.next().value.byteCount
+            iterator.remove()
+        }
+        if (bitmapCacheBytes < 0) bitmapCacheBytes = 0
+    }
+
+    /** 清空表情位图缓存；调用方需持有 [lock]。 */
+    private fun clearBitmapCacheLocked() {
+        bitmapCache.clear()
+        bitmapCacheBytes = 0
+    }
     /** Lazily decodes and caches one 64×64 PNG bitmap for an image key returned by [imageName]. */
     fun bitmap(imageName: String): Bitmap? {
         val dir: File
@@ -73,7 +94,7 @@ internal class DanmakuEmojiPackStore(
         if (!file.isFile) return null
         val decoded = runCatching { decodeBitmap(file) }.getOrNull() ?: return null
         synchronized(lock) {
-            if (packDir == dir) bitmapCache[imageName] = decoded
+            if (packDir == dir) putBitmapLocked(imageName, decoded)
         }
         return decoded
     }
@@ -146,7 +167,7 @@ internal class DanmakuEmojiPackStore(
         synchronized(lock) {
             mapping.clear()
             mapping.putAll(index)
-            bitmapCache.clear()
+            clearBitmapCacheLocked()
             packDir = dir
             loaded = true
             loading = false
@@ -161,7 +182,7 @@ internal class DanmakuEmojiPackStore(
     fun invalidate() {
         synchronized(lock) {
             mapping.clear()
-            bitmapCache.clear()
+            clearBitmapCacheLocked()
             packDir = null
             loaded = false
             loading = false
@@ -177,6 +198,8 @@ internal class DanmakuEmojiPackStore(
     }
 
     companion object {
+        const val MAX_BITMAP_CACHE_ENTRIES = 128
+        const val MAX_BITMAP_CACHE_BYTES = 6 * 1024 * 1024
         const val PACK_ID = "emoji_bdao_sdk_20220630"
         const val PACK_URL = "https://p6-webcast.douyinpic.com/obj/webcast/short_video/emoji_bdao_sdk_20220630.zip"
 
