@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.content.res.Resources
 import android.media.AudioManager
 import android.os.BatteryManager
-import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
@@ -284,15 +283,9 @@ internal class PlayerBrightnessController(
             val raw = runCatching {
                 Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
             }.getOrDefault(128)
-            // 用 PowerManager 的公开接口取系统亮度上限，避免 getIdentifier 的资源反射（不利于构建期校验与裁剪）。
-            val maxSetting = runCatching {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-                    pm.maximumScreenBrightnessSetting
-                } else {
-                    MAX_BRIGHTNESS_SETTING_FALLBACK
-                }
-            }.getOrDefault(MAX_BRIGHTNESS_SETTING_FALLBACK)
+            // 系统亮度上限没有稳定的公开读取接口（多数机型 255，个别更高），
+            // 这里用「255 与实际读数的较大者」做归一化分母：既不会出现 0 分母，也不会把高上限机型的亮度截顶。
+            val maxSetting = maxOf(255, raw)
             normalizeSystemBrightness(raw, maxSetting)
         }
         currentLevel = initial
@@ -409,9 +402,6 @@ internal enum class PlayerLevelControl(val label: String, val tag: String) {
     VOLUME("音量", "player_volume"),
 }
 
-
-/** 系统亮度设置上限的兜底值：Android 9 以下没有公开接口，绝大多数机型为 255。 */
-private const val MAX_BRIGHTNESS_SETTING_FALLBACK = 255
 
 private const val LevelButtonHoldExpandDelayMillis = 180L
 private val LevelButtonDragSpanDp = 140.dp
