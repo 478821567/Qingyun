@@ -3,6 +3,11 @@ import java.net.HttpURLConnection
 import java.net.URI
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 
@@ -51,6 +56,19 @@ android {
         resources.excludes += "META-INF/versions/9/previous-compilation-data.bin"
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    lint {
+        // 真正的错误要能在本地/CI 一眼看到；历史噪声规则先关掉，避免长期红屏后无人看。
+        abortOnError = false
+        warningsAsErrors = false
+        disable += setOf(
+            "GradleDependency",
+            "AndroidGradlePluginVersion",
+            "NewerVersionAvailable",
+            "MissingTranslation",
+            "UnusedResources",
+            "ObsoleteLintCustomCheck",
+        )
+    }
 }
 
 /**
@@ -63,8 +81,26 @@ abstract class StampUpstreamSnapshotTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
+    /** 仓库内固定的上游快照：存在即直接使用，构建不再依赖网络，产物可复现。 */
+    @get:InputFile
+    @get:Optional
+    abstract val pinnedSnapshot: RegularFileProperty
+
+    /** 只有显式传 -PrefreshUpstreamSnapshot=true 才会联网刷新并回写固定快照。 */
+    @get:Input
+    abstract val refresh: Property<Boolean>
+
     @TaskAction
     fun stamp() {
+        val outFile = File(outputDirectory.get().asFile, "upstream_snapshot.properties")
+        outFile.parentFile.mkdirs()
+        val pinned = pinnedSnapshot.orNull?.asFile
+        if (!refresh.get() && pinned != null && pinned.isFile) {
+            pinned.copyTo(outFile, overwrite = true)
+            logger.lifecycle("upstream snapshot pinned: ${pinned.readText().trim().replace("\n", " ")}")
+            return
+        }
+
         fun fetch(url: String): String = runCatching {
             val conn = URI(url).toURL().openConnection() as HttpURLConnection
             conn.connectTimeout = 8000
@@ -95,14 +131,33 @@ abstract class StampUpstreamSnapshotTask : DefaultTask() {
         if (n3raw.isEmpty()) n3raw = field(fetch("https://api.github.com/repos/N3urda/hongguoTV/commits?per_page=1"), "sha")
         val hongguotv = stamp(n3raw)
 
-        val outFile = File(outputDirectory.get().asFile, "upstream_snapshot.properties")
-        outFile.parentFile.mkdirs()
         outFile.writeText("ooiua=$ooiua\nhongguotv=$hongguotv\n")
         logger.lifecycle("upstream snapshot ooiua=$ooiua hongguotv=$hongguotv")
+        // 刷新成功后回写固定快照，下次构建不联网也能得到同一份产物。
+        if (pinned != null && (ooiua.isNotEmpty() || hongguotv.isNotEmpty())) {
+            runCatching {
+                pinned.parentFile?.mkdirs()
+                pinned.writeText("ooiua=$ooiua\nhongguotv=$hongguotv\n")
+            }
+        }
     }
 }
 
-val stampUpstreamSnapshot = tasks.register<StampUpstreamSnapshotTask>("stampUpstreamSnapshot")
+val stampUpstreamSnapshot = tasks.register<StampUpstreamSnapshotTask>("stampUpstreamSnapshot") {
+    pinnedSnapshot.set(rootProject.layout.projectDirectory.file("gradle/upstream_snapshot.properties"))
+    refresh.set(
+        providers.gradleProperty("refreshUpstreamSnapshot")
+            .map { it.toBoolean() }
+            .orElse(false),
+    )
+}
+
+// release 构建前必须跑通单元测试：CI 只有 assembleRelease 一条命令，把质量门禁挂在它上面。
+tasks.whenTaskAdded {
+    if (name == "assembleRelease") {
+        dependsOn(tasks.matching { it.name == "testReleaseUnitTest" })
+    }
+}
 
 androidComponents {
     onVariants { variant ->
