@@ -2177,7 +2177,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val entry = playback.entry
         if (id != lastRenderedRequest || !playback.rendered || entry.episodeId != episodeId ||
             playback.historyOwner != accounts.state.value.profile?.id) return
-        if (current.video?.episodeId == episodeId && current.video.requestId != id) return
+        val playing = current.video
+        if (playing != null && playing.episodeId == episodeId && playing.requestId != id) return
         if (durationMs > 0) playback.durationMs = durationMs
         val position = if (completed && playback.durationMs > 0) playback.durationMs else positionMs.coerceAtLeast(0)
         // Pausing or releasing a completed player can report a position a little short of its duration.

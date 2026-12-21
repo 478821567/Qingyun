@@ -641,7 +641,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     // The shared preview may already have painted a frame before we receive the first request.
     val adoptedPicture = remember(detail.id) { sharedSurface && surfaceHandoff.surfaceHasFrame }
     var openingRequestId by remember(detail.id) { mutableStateOf(state.video?.requestId) }
-    if (openingRequestId == null && state.video != null) openingRequestId = state.video.requestId
+    state.video?.let { if (openingRequestId == null) openingRequestId = it.requestId }
     val showingAdoptedPicture = adoptedPicture && openingRequestId == state.video?.requestId
     var previousEpisodeId by remember { mutableStateOf(selectedEpisodeId) }
     val changedEpisode = remember(selectedEpisodeId, state.episodeTransitionToken) { previousEpisodeId != selectedEpisodeId }
@@ -935,7 +935,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                         chromeHidden && !state.preparing && activeVideo != null && playback.player != null && state.playbackError == null -> Unit
                         state.playbackError != null -> Column(Modifier.padding(horizontal = 34.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text(state.playbackError, color = Color.White, fontSize = 14.sp, lineHeight = 23.sp,
+                            Text(state.playbackError.orEmpty(), color = Color.White, fontSize = 14.sp, lineHeight = 23.sp,
                                 modifier = Modifier.testTag("media_status"))
                             if (!touchLocked) Button(onClick = model::retryPlayback, modifier = Modifier.testTag("retry_playback"), shape = RoundedCornerShape(13.dp)) { Text("重新播放") }
                         }
