@@ -246,7 +246,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         tab == AppTab.MINE || tab == AppTab.HISTORY || tab == AppTab.PLAY_HISTORY
     internal val downloadManager by lazy { OfflineDownloadManager.get(application) }
     private val library = LibraryStore(application, loadImmediately = false)
-    private val accounts = (application as HongguoApplication).accountRepository
+    internal val accounts = (application as HongguoApplication).accountRepository
     internal val episodeCommentAccount get() = accounts.state
     internal val episodeCommentOwner get() = accounts.ownerKey
     internal val preferences = application.getSharedPreferences(ThemePreferences.FILE, 0)
@@ -366,69 +366,35 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var homeVersion = 0
     private var categoryVersion = 0
     private var filtersVersion = 0
-    private var searchOrigin = AppTab.HOME
-    private var rankOrigin = AppTab.HOME
-    private var calendarOrigin = AppTab.HOME
-    private var librarySourceChosen = false
+    internal var searchOrigin = AppTab.HOME
+    internal var rankOrigin = AppTab.HOME
+    internal var calendarOrigin = AppTab.HOME
+    internal var librarySourceChosen = false
     internal var rankJob: Job? = null
     internal var rankVersion = 0L
     internal var suggestionJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var playerNoticeJob: Job? = null
     private var playerCurrentlyPlaying = false
-    private var accountOrigin = AppTab.MINE
-    private var libraryOrigin = AppTab.HOME
-    private var myLibraryOrigin = AppTab.MINE
-    private var settingsOrigin = AppTab.MINE
-    private var themeOrigin = AppTab.SETTINGS
-    private var playbackSettingsOrigin = AppTab.SETTINGS
-    private var accountSettingsOrigin = AppTab.SETTINGS
-    private var storageSettingsOrigin = AppTab.SETTINGS
-    private var downloadsOrigin = AppTab.MINE
-    private var downloadSettingsOrigin = AppTab.SETTINGS
-    private var aboutOrigin = AppTab.MINE
-
-    fun closeSearch() = navigate(searchOrigin, rememberOrigin = false)
-    fun closeRank() = navigate(rankOrigin, rememberOrigin = false)
-    fun openNewDramaCalendar() = selectTab(AppTab.NEW_DRAMA_CALENDAR)
-    fun closeNewDramaCalendar() = navigate(calendarOrigin, rememberOrigin = false)
+    internal var accountOrigin = AppTab.MINE
+    internal var libraryOrigin = AppTab.HOME
+    internal var myLibraryOrigin = AppTab.MINE
+    internal var settingsOrigin = AppTab.MINE
+    internal var themeOrigin = AppTab.SETTINGS
+    internal var playbackSettingsOrigin = AppTab.SETTINGS
+    internal var accountSettingsOrigin = AppTab.SETTINGS
+    internal var storageSettingsOrigin = AppTab.SETTINGS
+    internal var downloadsOrigin = AppTab.MINE
+    internal var downloadSettingsOrigin = AppTab.SETTINGS
+    internal var aboutOrigin = AppTab.MINE
 
     internal suspend fun loadCalendarUpcoming(page: Int) = repository.calendarUpcoming(page)
 
     internal suspend fun loadCalendarPage(genre: String, recent14: Boolean, offset: Int, seenIds: List<String>): DramaPage =
         repository.calendarPage(genre, recent14, offset, seenIds)
 
-    fun closeAccount() = navigate(accountOrigin, rememberOrigin = false)
-    fun closeLibrary() = navigate(libraryOrigin, rememberOrigin = false)
-    fun openAccountSection(section: AccountSection) {
-        accounts.selectSection(section)
-        mutableState.update { it.copy(accountPageVisit = it.accountPageVisit + 1) }
-        selectTab(AppTab.ACCOUNT)
-    }
     /** 播放历史 is a page of where it was opened from, so back returns there; it is not the 追剧 tab. */
-    fun openPlayHistory() = selectTab(AppTab.PLAY_HISTORY)
-    fun closeMyLibrary() = navigate(myLibraryOrigin, rememberOrigin = false)
-    fun closeSettings() = navigate(settingsOrigin, rememberOrigin = false)
-    fun closeThemeStyle() = navigate(themeOrigin, rememberOrigin = false)
-    fun closePlaybackSettings() = navigate(playbackSettingsOrigin, rememberOrigin = false)
-    fun closeAccountSettings() = navigate(accountSettingsOrigin, rememberOrigin = false)
-    fun closeStorageSettings() = navigate(storageSettingsOrigin, rememberOrigin = false)
-    fun openDownloadManager() = selectTab(AppTab.DOWNLOADS)
-    fun openDownloadManagerFromNotification() {
-        // 通知栏直达下载管理：退出播放后马上跳下载页，别先绕一次首页推荐。
-        if (state.value.playerOpen) closePlayer(fallBackToHome = false)
-        if (state.value.series.selectedCard != null) closeDetail()
-        selectTab(AppTab.DOWNLOADS)
-    }
-    fun closeDownloadManager() = navigate(downloadsOrigin, rememberOrigin = false)
-    fun openDownloadSettings() = selectTab(AppTab.DOWNLOAD_SETTINGS)
-    fun closeDownloadSettings() = navigate(downloadSettingsOrigin, rememberOrigin = false)
-    fun closeAbout() = navigate(aboutOrigin, rememberOrigin = false)
     /** TV offers separate device and cloud shelves. */
-    fun selectLibrarySource(cloud: Boolean) {
-        librarySourceChosen = true
-        mutableState.update { it.copy(libraryCloud = cloud) }
-    }
 
     /** A signed-in account's records come first, until the user picks a source themself. Signing out resets this. */
     fun onAccountSession(signedIn: Boolean) {
@@ -541,7 +507,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     fun openLibraryTab() = selectTab(state.value.settings.libraryTabOrder.defaultTab)
 
-    private fun navigate(tab: AppTab, rememberOrigin: Boolean) {
+    internal fun navigate(tab: AppTab, rememberOrigin: Boolean) {
         if (tab != AppTab.HOME) {
             // The feed survives tab navigation. Keep its positions, but release media and pending loads.
             recommendationPreloads.clear()
