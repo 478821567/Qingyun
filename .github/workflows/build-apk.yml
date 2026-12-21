@@ -87,6 +87,13 @@ jobs:
           fi
           echo "APP_VC=$VC" >> "$GITHUB_ENV"
 
+      # 单元测试必须在打包前跑：只有这一步能拦住持久化/播放策略这类纯逻辑回退。
+      - name: Run unit tests
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build release APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
