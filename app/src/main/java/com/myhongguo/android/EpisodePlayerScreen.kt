@@ -229,9 +229,6 @@ internal fun EpisodePlayerScreen(state: HongguoUiState, model: HongguoViewModel,
     }
 }
 
-/** Landscape full screen hides both the status bar and the navigation bar. */
-internal fun playerHidesSystemBars(orientation: Int): Boolean = orientation == Configuration.ORIENTATION_LANDSCAPE
-
 private data class PagerMovement(val scrolling: Boolean, val settled: Int, val synchronizing: Int?)
 
 private suspend fun PagerState.followLandscapeEpisodeDrag(
@@ -1597,6 +1594,157 @@ private fun EpisodePlayerLayout(
                         .windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SyncEpisodeBackgroundPlayback(
+    model: HongguoViewModel,
+    active: Boolean,
+    playback: VideoPlaybackUi,
+    holdingForSwipe: Boolean,
+    onTogglePlayback: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestPlayback by rememberUpdatedState(playback)
+    val latestHoldingForSwipe by rememberUpdatedState(holdingForSwipe)
+    val latestTogglePlayback by rememberUpdatedState(onTogglePlayback)
+    val playbackEvents = remember { MutableStateFlow(0L) }
+
+    DisposableEffect(active, model) {
+        if (!active) return@DisposableEffect onDispose {}
+        BackgroundPlaybackBridge.attach(object : BackgroundPlaybackBridge.Listener {
+            override fun onTogglePlay() {
+                if (model.state.value.preparing) model.cancelPreparation() else latestTogglePlayback()
+            }
+            override fun onNextEpisode() = model.nextEpisode()
+            override fun onPreviousEpisode() = model.previousEpisode()
+            override fun onStopBackground() {
+                if (model.state.value.preparing) model.cancelPreparation()
+                latestPlayback.player?.pause()
+                BackgroundPlaybackService.stop()
+            }
+        })
+        onDispose {
+            BackgroundPlaybackBridge.attach(null)
+            // 宽限 5 秒再停：切集、配置变更、进出画中画都不该让锁屏卡片与悬浮窗瞬间消失。
+            BackgroundPlaybackService.stopDeferred()
+        }
+    }
+
+    DisposableEffect(active, playback.player) {
+        val player = playback.player
+        if (!active || player == null) return@DisposableEffect onDispose {}
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) { playbackEvents.update { it + 1L } }
+        }
+        player.addListener(listener)
+        playbackEvents.update { it + 1L }
+        onDispose {
+            player.removeListener(listener)
+            playbackEvents.update { it + 1L }
+        }
+    }
+
+    // 后台听剧省电：熄屏 / 完全退到后台时只解码音轨（不进视频解码器），回到前台立刻恢复画面。
+    // 同时每秒把真实进度推给 MediaSession，锁屏与超级岛的进度条和时间才会跟着走。
+    LaunchedEffect(active, model, playback.player) {
+        if (!active || playback.player == null) return@LaunchedEffect
+        try {
+            while (true) {
+                val current = model.state.value
+                val player = latestPlayback.player
+                if (player != null) {
+                    val background = !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                    val audioOnly = background && current.backgroundPlayback
+                    // 是否只解码音轨完全由当前前后台状态推导，并幂等写回播放器：
+                    // 不用协程内局部变量记账，否则界面 / 播放器重建后本地记账归零，
+                    // 视频轨会一直停留在禁用状态，切到下一集就是“只有声音没有画面”。
+                    applyAudioOnlyMode(player, audioOnly)
+                    if (audioOnly && current.playerOpen) {
+                        val duration = player.duration
+                        if (duration > 0L) {
+                            runCatching {
+                                BackgroundPlaybackService.updateProgress(
+                                    positionMs = player.currentPosition.coerceAtLeast(0L),
+                                    durationMs = duration,
+                                    speed = player.playbackParameters.speed,
+                                )
+                            }
+                        }
+                    }
+                }
+                delay(1_000L)
+            }
+        } finally {
+            // 离开播放页时兜底恢复视频轨，避免禁轨状态被主界面预览或下一集继承。
+            latestPlayback.player?.let { applyAudioOnlyMode(it, audioOnly = false) }
+        }
+    }
+
+    LaunchedEffect(active, model, lifecycle, context) {
+        if (!active) return@LaunchedEffect
+        var notifiedSeriesId: String? = null
+        var sleepTimerPauseToken = model.state.value.sleepTimerPauseToken
+        var stoppingForTimer = false
+        fun syncPlayback() {
+            val current = model.state.value
+            val detail = current.detail
+            val episode = detail?.episodes?.getOrNull(current.episodePosition)
+            val player = latestPlayback.player
+            if (current.sleepTimerPauseToken != sleepTimerPauseToken) {
+                sleepTimerPauseToken = current.sleepTimerPauseToken
+                stoppingForTimer = true
+            }
+            if (stoppingForTimer || !current.backgroundPlayback || !current.playerOpen || detail == null ||
+                episode == null || current.playbackError != null) {
+                notifiedSeriesId = null
+                BackgroundPlaybackService.stop()
+                if (player?.playWhenReady != true) stoppingForTimer = false
+                return
+            }
+
+            val foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            val requestId = current.video?.requestId
+            val currentMedia = requestId != null && latestPlayback.matchesRequest(requestId)
+            val requestedPlaying = player?.playWhenReady == true ||
+                (foreground && latestHoldingForSwipe && latestPlayback.playWhenReady)
+            val playing = currentMedia && requestedPlaying && player != null && player.playerError == null &&
+                (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
+            val pausedInBackground = !foreground && currentMedia && !requestedPlaying &&
+                notifiedSeriesId == detail.id && player?.playbackState == Player.STATE_READY
+            if (playing || pausedInBackground) {
+                notifiedSeriesId = detail.id
+                val sleepLabel = current.sleepTimer.badgeText?.let { " · 定时 $it" }.orEmpty()
+                BackgroundPlaybackService.sync(
+                    context = context,
+                    title = detail.title,
+                    subtitle = "第 ${episode.index} 集 / 共 ${detail.episodes.size} 集$sleepLabel",
+                    playing = playing,
+                    hasPrev = current.episodePosition > 0,
+                    hasNext = current.episodePosition < detail.episodes.lastIndex,
+                    // 熄屏时也要能重建前台服务，否则后台切集后锁屏卡片会永久消失。
+                    canStart = true,
+                    positionMs = player?.currentPosition?.coerceAtLeast(0L) ?: 0L,
+                    durationMs = player?.duration?.takeIf { it > 0L } ?: 0L,
+                    speed = player?.playbackParameters?.speed ?: 1f,
+                )
+            } else {
+                // Keep the existing notification through the media handoff and change it when the next source is attached.
+                val awaitingMedia = current.resumePlayWhenReady && (current.preparing || (requestId != null && !currentMedia))
+                if (notifiedSeriesId != detail.id || !awaitingMedia) {
+                    notifiedSeriesId = null
+                    BackgroundPlaybackService.stopDeferred()
+                }
+            }
+        }
+
+        // Media progress can arrive from IO even after ON_STOP. Always read ExoPlayer on its main looper.
+        withContext(Dispatchers.Main.immediate) {
+            combine(model.state, playbackEvents, lifecycle.currentStateFlow) { _, _, _ -> Unit }
+                .collect { syncPlayback() }
         }
     }
 }
