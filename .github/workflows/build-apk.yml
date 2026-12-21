@@ -94,6 +94,21 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
+      # 静态检查：lint 报告作为门禁参考，先不阻断发布（abortOnError=false），
+      # 报告上传后按 error 清单逐步清零，再改为阻断。
+      - name: Run lint
+        run: |
+          set -e
+          ./gradlew :app:lintDebug --no-daemon --stacktrace
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
       - name: Build release APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
