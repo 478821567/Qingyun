@@ -102,7 +102,7 @@ data class FeedState(
 )
 
 /** Rank / actor-rank browsing state. Kept in its own object so a rank refresh never touches page-wide fields. */
-internal data class RankUiState(
+data class RankUiState(
     val rankBoard: RankBoard = RankBoard.ALL,
     val rankEntries: List<RankEntry> = emptyList(),
     val actorRankSelected: Boolean = false,
