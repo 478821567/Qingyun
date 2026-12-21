@@ -92,5 +92,5 @@ internal fun HongguoViewModel.closeAbout() = navigate(aboutOrigin, rememberOrigi
 
 internal fun HongguoViewModel.selectLibrarySource(cloud: Boolean) {
     librarySourceChosen = true
-    mutableState.update { it.copy(libraryCloud = cloud) }
+    mutableState.update { it.copy(library = it.library.copy(libraryCloud = cloud)) }
 }

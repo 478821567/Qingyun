@@ -74,18 +74,18 @@ internal class FollowingController(
         refreshing?.cancel()
         checkedAt = null
         refreshError = null
-        state.update { it.copy(following = emptyList(), followingReady = false, followingRefreshing = false, followingError = null) }
+        state.update { it.copy(library = it.library.copy(following = emptyList(), followingReady = false, followingRefreshing = false, followingError = null)) }
         reading = scope.launch {
             try {
                 val list = pending[id]?.entries ?: libraryPersistence.async { store.load(id) }.await()
                 if (session != generation || id != currentOwner()) return@launch
-                state.update { it.copy(following = list, followingReady = true, followingError = errorMessage()) }
+                state.update { it.copy(library = it.library.copy(following = list, followingReady = true, followingError = errorMessage())) }
                 markWatched(state.value.history)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 if (session == generation && id == currentOwner()) {
-                    state.update { it.copy(followingError = "追更记录读取失败，请重试") }
+                    state.update { it.copy(library = it.library.copy(followingError = "追更记录读取失败，请重试")) }
                 }
             }
         }
@@ -97,7 +97,7 @@ internal class FollowingController(
         if (!active() || state.value.following == entries) return
         val ordered = entries.sortedByDescending { it.updatedAt }
         if (ordered.isEmpty()) refreshError = null
-        state.update { it.copy(following = ordered, followingError = errorMessage()) }
+        state.update { it.copy(library = it.library.copy(following = ordered, followingError = errorMessage())) }
         save(ordered)
     }
 
@@ -111,7 +111,7 @@ internal class FollowingController(
             if (pending[target] !== write) return@launch
             if (saved) pending.remove(target) else write.failed = true
             if (owner == target && currentOwner() == target && state.value.followingReady) {
-                state.update { it.copy(followingError = errorMessage()) }
+                state.update { it.copy(library = it.library.copy(followingError = errorMessage())) }
             }
         }
     }
@@ -161,7 +161,7 @@ internal class FollowingController(
         val session = generation
         checkedAt = now
         refreshError = null
-        state.update { it.copy(followingRefreshing = true, followingError = errorMessage()) }
+        state.update { it.copy(library = it.library.copy(followingRefreshing = true, followingError = errorMessage())) }
         refreshing = scope.launch {
             try {
                 val details = try {
@@ -185,7 +185,7 @@ internal class FollowingController(
                 }
             } finally {
                 if (session == generation) {
-                    state.update { it.copy(followingRefreshing = false, followingError = errorMessage()) }
+                    state.update { it.copy(library = it.library.copy(followingRefreshing = false, followingError = errorMessage())) }
                 }
             }
         }

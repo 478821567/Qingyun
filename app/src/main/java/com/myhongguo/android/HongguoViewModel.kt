@@ -164,17 +164,7 @@ data class RankUiState(
         get() = if (actorRankSelected) actorRankCursor != null else rankPage < rankTotalPages
 }
 
-data class HongguoUiState(
-    val tab: AppTab = AppTab.HOME,
-    val accountPageVisit: Long = 0,
-    val homeFeed: HomeFeed = HomeFeed.GUESS,
-    val home: FeedState = FeedState(),
-    val category: FeedState = FeedState(),
-    val browseDraft: BrowseSelection = BrowseSelection(),
-    val browseApplied: BrowseSelection = BrowseSelection(),
-    val filterGroups: List<FilterGroup> = emptyList(),
-    val filtersLoading: Boolean = false,
-    val filtersError: String? = null,
+data class LibraryUiState(
     val favorites: List<LibraryEntry> = emptyList(),
     val chaseFavorites: List<ChaseFavorite> = favorites.map { ChaseFavorite(it, onDevice = true, inAccount = false) },
     val chaseFavoritesError: String? = null,
@@ -186,10 +176,23 @@ data class HongguoUiState(
     val followingRefreshing: Boolean = false,
     val followingError: String? = null,
     val immersiveResume: LibraryEntry? = null,
-    /** 从播放器回到首页时要定位到的那部剧（一次性），让试播区跟着当前播放的剧走。 */
     val feedFollowCardId: String? = null,
     val historyError: String? = null,
     val libraryCloud: Boolean = false,
+)
+
+data class HongguoUiState(
+    val tab: AppTab = AppTab.HOME,
+    val accountPageVisit: Long = 0,
+    val homeFeed: HomeFeed = HomeFeed.GUESS,
+    val home: FeedState = FeedState(),
+    val category: FeedState = FeedState(),
+    val browseDraft: BrowseSelection = BrowseSelection(),
+    val browseApplied: BrowseSelection = BrowseSelection(),
+    val filterGroups: List<FilterGroup> = emptyList(),
+    val filtersLoading: Boolean = false,
+    val filtersError: String? = null,
+    /** 从播放器回到首页时要定位到的那部剧（一次性），让试播区跟着当前播放的剧走。 */
     /** 当前播放集在 [series].detail 里的下标，-1 表示尚未定位。 */
     val episodePosition: Int = -1,
     val preparing: Boolean = false,
@@ -222,7 +225,23 @@ data class HongguoUiState(
     val rank: RankUiState = RankUiState(),
     val search: SearchUiState = SearchUiState(),
     val settings: SettingsUiState = SettingsUiState(),
+    val library: LibraryUiState = LibraryUiState(),
 ) {
+    val favorites get() = library.favorites
+    val chaseFavorites get() = library.chaseFavorites
+    val chaseFavoritesError get() = library.chaseFavoritesError
+    val libraryError get() = library.libraryError
+    val history get() = library.history
+    val historyOwnerId get() = library.historyOwnerId
+    val following get() = library.following
+    val followingReady get() = library.followingReady
+    val followingRefreshing get() = library.followingRefreshing
+    val followingError get() = library.followingError
+    val historyError get() = library.historyError
+    val libraryCloud get() = library.libraryCloud
+    val immersiveResume get() = library.immersiveResume
+    val feedFollowCardId get() = library.feedFollowCardId
+}
     val reviewCount: Int? get() = series.reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
     val effectivePlaybackSpeed: Float get() = settings.sessionPlaybackSpeed ?: settings.playbackSpeed
@@ -399,7 +418,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     /** A signed-in account's records come first, until the user picks a source themself. Signing out resets this. */
     fun onAccountSession(signedIn: Boolean) {
         if (!signedIn) librarySourceChosen = false
-        if (!librarySourceChosen) mutableState.update { it.copy(libraryCloud = signedIn) }
+        if (!librarySourceChosen) mutableState.update { it.copy(library = it.library.copy(libraryCloud = signedIn)) }
     }
 
     init {
@@ -414,8 +433,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                     clearRecommendationPreloads(includeSelected = true)
                     immersivePlayback.clear()
                     mutableState.update {
-                        it.copy(immersiveResume = null, history = emptyList(), chaseFavorites = emptyList(),
-                            historyError = null, chaseFavoritesError = null)
+                        it.copy(library = it.library.copy(immersiveResume = null, history = emptyList(), chaseFavorites = emptyList(), historyError = null, chaseFavoritesError = null))
                     }
                 }
                 val personal = owner?.let { withContext(Dispatchers.IO) { library.forHistoryOwner(it) }.state } ?: flowOf(null)
@@ -438,11 +456,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                                         (entry.episodeId == closing.episodeId && entry.positionMs == closing.positionMs &&
                                             entry.completed == closing.completed))
                                 }
-                                it.copy(favorites = device.favorites, chaseFavorites = chaseFavorites,
-                                    chaseFavoritesError = account.favoritesError.takeIf { owner != null }, history = history,
-                                    historyOwnerId = owner, historyError = account.historyError,
-                                    immersiveResume = closing?.takeUnless { synced },
-                                    libraryError = device.storageError ?: scoped?.storageError)
+                                it.copy(library = it.library.copy(favorites = device.favorites, chaseFavorites = chaseFavorites, chaseFavoritesError = account.favoritesError.takeIf { owner != null }, history = history, historyOwnerId = owner, historyError = account.historyError, immersiveResume = closing?.takeUnless { synced }, libraryError = device.storageError ?: scoped?.storageError))
                             }
                             follows.markWatched(history)
                         }
@@ -485,7 +499,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     /** 首页试播区已经翻到那部剧了，把一次性跟随标记清掉。 */
     internal fun consumeFeedFollow() {
-        if (state.value.feedFollowCardId != null) mutableState.update { it.copy(feedFollowCardId = null) }
+        if (state.value.feedFollowCardId != null) mutableState.update { it.copy(library = it.library.copy(feedFollowCardId = null)) }
     }
 
     private fun persistUnviewedHomeCache(owner: String?, items: List<DramaCard>) {
@@ -918,7 +932,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (view.historyOwnerId != accounts.state.value.profile?.id) return
         val entry = view.history.firstOrNull { it.card.id == id } ?: return
         recentFeedPreviews.forget(id)
-        mutableState.update { it.copy(immersiveResume = it.immersiveResume?.takeUnless { saved -> saved.card.id == id }) }
+        mutableState.update { it.copy(library = it.library.copy(immersiveResume = it.immersiveResume?.takeUnless { saved -> saved.card.id == id })) }
         library.forHistoryOwner(view.historyOwnerId).deleteHistory(entry)
     }
     fun reloadLibrary() {
@@ -941,7 +955,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val view = state.value
         if (view.historyOwnerId != accounts.state.value.profile?.id) return
         recentFeedPreviews.clear()
-        mutableState.update { it.copy(immersiveResume = null) }
+        mutableState.update { it.copy(library = it.library.copy(immersiveResume = null)) }
         library.forHistoryOwner(view.historyOwnerId).clearHistory(view.history)
     }
     fun openLibrary(entry: LibraryEntry) {
@@ -1742,29 +1756,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         resumePreparationOnForeground = false
         mutableState.update {
             if (exitToOrigin) {
-                it.copy(
-                      playerOpen = false,
-                      video = null,
-                      queuedNextVideo = null,
-                      preparing = false,
-                      preparationStage = "",
-                      playbackError = null,
-                      playbackStatus = "",
-                      episodePosition = -1,
-                      firstFrameRendered = false,
-                      resumePlayWhenReady = true,
-                      detailReturnsToPlayer = false,
-                      playerReturnsToDetail = true,
-                      lastTransitionAutomatic = false,
-                      offlinePlayback = false,
-                      tab = if (fallBackToHomeFeed) AppTab.HOME else it.tab,
-                      homeFeed = if (fallBackToHomeFeed) HomeFeed.GUESS else it.homeFeed,
-                      immersiveResume = closing ?: it.immersiveResume,
-                      // 回到首页就跟着当前这部走：不管是沉浸预览进去的，还是接档换过的剧，试播区都要停在同一部上。
-                    feedFollowCardId = if (cardId != null && current.tab == AppTab.HOME) cardId else it.feedFollowCardId,
-                      settings = it.settings.copy(sessionPlaybackSpeed = null),
-                      series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null),
-                  )
+                it.copy(playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", episodePosition = -1, firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false, tab = if (fallBackToHomeFeed) AppTab.HOME else it.tab, homeFeed = if (fallBackToHomeFeed) HomeFeed.GUESS else it.homeFeed, // 回到首页就跟着当前这部走：不管是沉浸预览进去的，还是接档换过的剧，试播区都要停在同一部上。
+                    feedFollowCardId = if (cardId != null && current.tab == AppTab.HOME) cardId else it.feedFollowCardId, settings = it.settings.copy(sessionPlaybackSpeed = null), series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null), library = it.library.copy(immersiveResume = closing ?: it.immersiveResume))
             } else {
                 it.copy(playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, lastTransitionAutomatic = false, settings = it.settings.copy(sessionPlaybackSpeed = null))
             }
