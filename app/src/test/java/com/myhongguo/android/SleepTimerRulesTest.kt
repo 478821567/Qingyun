@@ -51,7 +51,8 @@ class SleepTimerRulesTest {
     @Test
     fun `剩余秒数向上取整且过期归零`() {
         assertEquals(2, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 1_500L, nowElapsedMs = 0L))
-        assertEquals(1, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 1_001L, nowElapsedMs = 0L))
+        assertEquals(1, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 1_000L, nowElapsedMs = 0L))
+        assertEquals(2, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 1_001L, nowElapsedMs = 0L))
         assertEquals(0, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 5_000L, nowElapsedMs = 5_000L))
         assertEquals(0, SleepTimerRules.remainingSeconds(deadlineElapsedMs = 1L, nowElapsedMs = 5_000L))
     }
