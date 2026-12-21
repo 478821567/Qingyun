@@ -81,7 +81,8 @@ internal class FollowingStore(private val preferences: SharedPreferences) {
                 put("update_frequency", entry.updateFrequency)
             })
         }
-        preferences.edit().putString(key(owner), rows.toString()).apply()
+        // 这里必须用同步 commit：返回值决定调用方是否重试，apply() 只是把结果丢掉。
+        preferences.edit().putString(key(owner), rows.toString()).commit()
     } catch (_: Exception) {
         false
     }

@@ -46,6 +46,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.audio.DecoderReuseEvaluation
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
@@ -203,7 +204,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     override fun onAudioInputFormatChanged(
         eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
         format: androidx.media3.common.Format,
-        decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+        decoderReuseEvaluation: androidx.media3.exoplayer.audio.DecoderReuseEvaluation?,
     ) {
         if (closed) return
         // 格式参数是「链路是否真的重建」的可靠信号：DefaultAudioSink 只有在采样率 / 声道 /

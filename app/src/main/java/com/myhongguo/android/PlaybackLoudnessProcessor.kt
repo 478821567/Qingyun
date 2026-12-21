@@ -56,7 +56,7 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
         // 蓝牙耳机起播时链路刚唤醒、功放刚上电，任何非零起始波形都会被放大成一记“啪”，
         // 所以重建后要淡入。但 seek、重新缓冲同样会 flush —— 那时 AudioTrack 还在原样出声，
         // 再加淡入就会听成“拖进度后声音先变小再回来”。因此只在链路指纹变化时淡入。
-        fadeTotal = AudioLinkPolicy.framesFor(sampleRate, FADE_IN_MS).coerceAtLeast(1)
+        fadeTotal = AudioLinkPolicy.framesFor(sampleRate, FADE_IN_MS.toLong()).coerceAtLeast(1)
         val linkKey = AudioLinkPolicy.linkKey(sampleRate, channels, inputAudioFormat.encoding)
         val rebuilt = AudioLinkPolicy.needsStartMask(lastLinkKey, linkKey, false)
         lastLinkKey = linkKey
