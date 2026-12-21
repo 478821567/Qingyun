@@ -370,8 +370,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     private var rankOrigin = AppTab.HOME
     private var calendarOrigin = AppTab.HOME
     private var librarySourceChosen = false
-    private var rankJob: Job? = null
-    private var rankVersion = 0L
+    internal var rankJob: Job? = null
+    internal var rankVersion = 0L
     internal var suggestionJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var playerNoticeJob: Job? = null
@@ -398,84 +398,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal suspend fun loadCalendarPage(genre: String, recent14: Boolean, offset: Int, seenIds: List<String>): DramaPage =
         repository.calendarPage(genre, recent14, offset, seenIds)
 
-    fun openRank() {
-        selectTab(AppTab.RANK)
-        if (state.value.rank.rankPage == 0 && !state.value.rank.rankLoading) loadRank()
-    }
-
-    fun selectRankBoard(board: RankBoard) = changeRankBoard(board, actors = false)
-
-    fun selectActorRank() = selectActorRankBoard(state.value.rank.actorRankBoard)
-
-    fun selectActorRankBoard(board: ActorRankBoard) = changeRankBoard(state.value.rank.rankBoard, actors = true, actorBoard = board)
-
-    private fun changeRankBoard(board: RankBoard, actors: Boolean, actorBoard: ActorRankBoard = state.value.rank.actorRankBoard) {
-        val current = state.value
-        if (board == current.rank.rankBoard && actors == current.rank.actorRankSelected && actorBoard == current.rank.actorRankBoard) return
-        mutableState.update {
-            it.copy(
-                rank = RankUiState(rankBoard = board, actorRankSelected = actors, actorRankBoard = actorBoard, rankLoading = true),
-            )
-        }
-        loadRank()
-    }
-
-    fun loadMoreRank() {
-        val current = state.value
-        if (!current.rank.rankLoading && current.rank.rankError == null && current.rank.hasMoreRanks) loadRank()
-    }
-
-    fun retryRank() {
-        if (!state.value.rank.rankLoading) loadRank()
-    }
-
-    fun searchRankActor(name: String) {
-        selectTab(AppTab.SEARCH)
-        pickSuggestion(name)
-    }
-
-    private fun loadRank() {
-        val current = state.value
-        rankJob?.cancel()
-        val version = ++rankVersion
-        mutableState.update { it.copy(rank = it.rank.copy(rankLoading = true, rankError = null)) }
-        rankJob = viewModelScope.launch {
-            try {
-                if (current.rank.actorRankSelected) {
-                    val result = repository.actorRank(current.rank.actorRankBoard, current.rank.actorRankCursor)
-                    if (version != rankVersion) return@launch
-                    val entries = (current.rank.actorRankEntries + result.entries).distinctBy(ActorRankEntry::id)
-                    mutableState.update {
-                        it.copy(
-                            rank = it.rank.copy(
-                                rankLoading = false,
-                                rankPage = current.rank.rankPage + 1,
-                                actorRankEntries = entries,
-                                actorRankCursor = result.next.takeIf { entries.size > current.rank.actorRankEntries.size },
-                            ),
-                        )
-                    }
-                } else {
-                    val result = repository.rank(current.rank.rankBoard, current.rank.rankPage + 1)
-                    if (version != rankVersion) return@launch
-                    mutableState.update {
-                        it.copy(
-                            rank = it.rank.copy(
-                                rankLoading = false,
-                                rankPage = result.page,
-                                rankTotalPages = result.totalPages,
-                                rankEntries = (it.rank.rankEntries + result.entries).distinctBy { row -> row.series.id },
-                            ),
-                        )
-                    }
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                if (version == rankVersion) mutableState.update { it.copy(rank = it.rank.copy(rankLoading = false, rankError = readableFailure(error, "加载榜单"))) }
-            }
-        }
-    }
     fun closeAccount() = navigate(accountOrigin, rememberOrigin = false)
     fun closeLibrary() = navigate(libraryOrigin, rememberOrigin = false)
     fun openAccountSection(section: AccountSection) {
@@ -1097,7 +1019,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         openPreparedDrama(card, detail, selected, resume = resume, positionOverrideMs = position)
     }
 
-
     internal fun preloadRecommended(card: DramaCard?) {
         val current = state.value
         val owner = accounts.state.value.profile?.id
@@ -1299,9 +1220,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         showPlayerNotice(notice)
     }
 
-
-
-
     /** Keep the lock across episodes, but ignore late callbacks from a previous player. */
     fun togglePlaybackSpeedLock(requestId: Long) {
         mutableState.update { current ->
@@ -1317,18 +1235,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     /** 弹幕开关; the panel's own switch and the player's chip both land here. */
 
     /** Stores every danmaku preference at once; values are clamped before they reach disk. */
-
-
-
-
-
-
-
-
-
-
-
-
 
     private suspend fun preparePreviewSource(episode: Episode, seriesId: String, quality: String): PreparedVideo =
         completedDownload(seriesId, episode.id)?.let { downloadManager.verifiedVideo(it) }
@@ -2343,7 +2249,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
         if (isCurrentVideo(episodeId, id)) mutableState.update { it.copy(resumePositionMs = resumePos) }
     }
-
 
     internal fun cancelDetailAndMedia() {
         immersivePlaybackCardId = null
