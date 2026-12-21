@@ -153,7 +153,9 @@ internal fun HongguoViewModel.setAutoPlayNext(enabled: Boolean) {
         if (!enabled) {
             val queued = state.value.queuedNextVideo
             if (queued != null) {
-                mutableState.update { it.copy(queuedNextVideo = null) }
+                mutableState.update { it.copy(
+                playback = it.playback.copy(queuedNextVideo = null)
+            ) }
                 releaseVideo(queued)
             }
         } else {
@@ -164,5 +166,7 @@ internal fun HongguoViewModel.setAutoPlayNext(enabled: Boolean) {
 
 internal fun HongguoViewModel.setExitPlaybackToHome(enabled: Boolean) {
         preferences.edit().putBoolean("exit_playback_to_home", enabled).apply()
-        mutableState.update { it.copy(exitPlaybackToHome = enabled) }
+        mutableState.update { it.copy(
+                playback = it.playback.copy(exitPlaybackToHome = enabled)
+            ) }
     }
