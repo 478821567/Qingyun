@@ -94,6 +94,8 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     private var closed = false
     /** 本媒体项是否已经通过遮罩成功起播过；已起播后不再遮它。 */
     private var soundedThisItem = false
+    /** 上次实际喂给 AudioSink 的音频参数；变化即代表 AudioTrack 被重建。 */
+    private var sinkKey: String? = null
 
     init {
         // 还没出声就先压住，保证 AudioTrack 头几包数据是静音。
@@ -104,11 +106,11 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (closed) return
-        // 换集：立刻压住（旧集尾音不甩出去、新集头几包是静音），真正出声时再走一遍短遮罩。
+        // 换集不再在瞬间把音量压到 0：AudioTrack 在参数不变时会被 DefaultAudioSink 复用，
+        // 此时链路根本没重建、没有瞬态，压 0 只会听成换集空窗（build 1015 的教训）。
+        // 是否需要遮罩统一交给链路重建判定（onAudioInputFormatChanged 比对实际 sink 参数）。
         soundedThisItem = false
         cancelTasks()
-        runCatching { player.volume = 0f }
-        if (player.playbackState == Player.STATE_READY) begin()
     }
 
     // 只有"本集还没成功起播过"的信号才走短遮罩；已经放出声之后的重缓冲恢复、快播完时的
@@ -203,7 +205,16 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         format: androidx.media3.common.Format,
         decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
     ) {
-        rearm()
+        if (closed) return
+        // 格式参数是「链路是否真的重建」的可靠信号：DefaultAudioSink 只有在采样率 / 声道 /
+        // PCM 编码变化，或渲染器被关掉重开时才销毁并新建 AudioTrack；参数一致时它复用旧
+        // track，压根没有通电瞬态。一致就不遮罩，连播换集才不会出现空窗。
+        // 判定逻辑抽在 AudioLinkPolicy，有单测锁住，别再直接在这里改条件。
+        val key = AudioLinkPolicy.linkKey(format.sampleRate, format.channelCount, format.pcmEncoding)
+        val previous = sinkKey
+        sinkKey = key
+        val reuseRejected = decoderReuseEvaluation?.reuseResult == DecoderReuseEvaluation.REUSE_RESULT_NO
+        if (AudioLinkPolicy.needsStartMask(previous, key, reuseRejected)) rearm()
     }
 
     override fun onAudioDisabled(
@@ -214,6 +225,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         // 渲染器被关掉说明这一刻之后本就不出声（暂停、结束、切集重建），
         // 这里还原音量并解除"已起播"标记，等真正再出声时重新走一遍遮罩。
         soundedThisItem = false
+        sinkKey = null
         cancelTasks()
         runCatching { player.volume = 1f }
     }
@@ -226,10 +238,12 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     }
 
     private companion object {
-        // 静默窗口只留给链路通电瞬态，太长就会被听成"开头没声音"。
-        const val HOLD_MS = 80L
-        const val STEP_MS = 10L
-        const val RAMP_STEPS = 12
+        // 遮罩曲线统一由 AudioLinkPolicy 定义并有单测锁参数：
+        // HOLD 32ms 静默 + 6 级 × 8ms 淡入 = 80ms 以内恢复满音量，
+        // 比 build 1015 的 200ms 短得多，不会把连播听成空窗。
+        val HOLD_MS = AudioLinkPolicy.HOLD_MS
+        val STEP_MS = AudioLinkPolicy.STEP_MS
+        val RAMP_STEPS = AudioLinkPolicy.RAMP_STEPS
     }
 }
 

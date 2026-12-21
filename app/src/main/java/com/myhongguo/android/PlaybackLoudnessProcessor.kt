@@ -32,11 +32,19 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
     private var warmupFrames = 0
     private var fadeFrames = 0
     private var fadeTotal = 1
+    /** 上次配置的音频链路指纹（采样率/声道/编码），变化即代表 AudioTrack 被重建。 */
+    private var lastLinkKey: String? = null
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat =
         if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT &&
             inputAudioFormat.channelCount in 1..2 && inputAudioFormat.sampleRate > 0
         ) inputAudioFormat else AudioFormat.NOT_SET
+
+    /** sink 被整体释放时清掉链路指纹，下次配置必然是一次真正的重建。 */
+    override fun onReset() {
+        lastLinkKey = null
+        fadeFrames = 0
+    }
 
     override fun onFlush() {
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(1)
@@ -45,9 +53,14 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
         meanSquare = 0.0
         target = 1.0
         gain = 1.0
-        // 蓝牙耳机起播时链路刚唤醒、功放刚上电，任何非零起始波形都会被放大成一记“啪”。
-        fadeTotal = (sampleRate * FADE_IN_MS / 1000).coerceAtLeast(1)
-        fadeFrames = fadeTotal
+        // 蓝牙耳机起播时链路刚唤醒、功放刚上电，任何非零起始波形都会被放大成一记“啪”，
+        // 所以重建后要淡入。但 seek、重新缓冲同样会 flush —— 那时 AudioTrack 还在原样出声，
+        // 再加淡入就会听成“拖进度后声音先变小再回来”。因此只在链路指纹变化时淡入。
+        fadeTotal = AudioLinkPolicy.framesFor(sampleRate, FADE_IN_MS).coerceAtLeast(1)
+        val linkKey = AudioLinkPolicy.linkKey(sampleRate, channels, inputAudioFormat.encoding)
+        val rebuilt = AudioLinkPolicy.needsStartMask(lastLinkKey, linkKey, false)
+        lastLinkKey = linkKey
+        fadeFrames = if (rebuilt) fadeTotal else 0
         // 冷启动时 meanSquare 从 0 起算，rms 会被低估，target 立刻顶到 MAX_GAIN；
         // 这正是片头弱人声被顶破的来源。预热期内只用原始增益，电平估计照常收敛。
         warmupFrames = (sampleRate * WARMUP_MS / 1000).coerceAtLeast(1)
