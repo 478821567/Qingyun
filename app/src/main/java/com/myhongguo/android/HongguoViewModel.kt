@@ -190,7 +190,7 @@ data class HongguoUiState(
     val feedFollowCardId: String? = null,
     val historyError: String? = null,
     val libraryCloud: Boolean = false,
-    /** Other seasons and same-IP works of the selected drama; empty when unavailable. */
+    /** 当前播放集在 [series].detail 里的下标，-1 表示尚未定位。 */
     val episodePosition: Int = -1,
     val preparing: Boolean = false,
     val preparationStage: String = "",
@@ -215,19 +215,15 @@ data class HongguoUiState(
     val playerReturnsToDetail: Boolean = true,
     /** 播放中退出时回退到首页推荐；只对首页以外入口（历史/收藏/搜索/下载等）直接开播生效，默认关闭。 */
     val exitPlaybackToHome: Boolean = false,
-    /** 竖屏无操作自动进入沉浸的秒数；0 表示不开启，见 [PortraitImmersiveRules]。 */
-    /** 长按手势锁定的倍速，仅在本次播放会话内有效，不随 [playbackSpeed] 持久化。 */
-    /** 取源线路：auto / ooiua / myline / official，见 [com.myhongguo.android.source.PlaybackProviders]。 */
     val resumePlayWhenReady: Boolean = true,
-    /** 弹幕 rendering preferences; the per-episode comments themselves live in the player layer. */
-    /** Landscape full-screen swipe gestures (brightness/volume/seek); portrait paging is unaffected. */
-    /** 榜单与演员榜共用一次加载状态，独立成一个域避免污染 91 字段的整页状态。 */
+    /** 剧集详情域：选中卡片、详情数据、评价首屏与相关推荐。 */
     val series: SeriesUiState = SeriesUiState(),
+    /** 榜单与演员榜共用一次加载状态，独立成一个域避免污染整页状态。 */
     val rank: RankUiState = RankUiState(),
     val search: SearchUiState = SearchUiState(),
     val settings: SettingsUiState = SettingsUiState(),
 ) {
-    val reviewCount: Int? get() = reviewFirstPage?.total
+    val reviewCount: Int? get() = series.reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
     val effectivePlaybackSpeed: Float get() = settings.sessionPlaybackSpeed ?: settings.playbackSpeed
     val holdPlaybackSpeed: Float get() = maxOf(3f, effectivePlaybackSpeed)
