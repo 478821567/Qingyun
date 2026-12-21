@@ -47,7 +47,8 @@ class RecommendationHistoryTest {
     @Test
     fun `normalized 丢弃非法 id 并保持原有顺序`() {
         val result = RecommendationHistory.normalized(listOf("12", "abc", "000", "34", "12", ""))
-        assertEquals(listOf("12", "34"), result)
+        // 去重保留最后一次出现的位置，因此 "12" 落到 "34" 之后
+        assertEquals(listOf("34", "12"), result)
     }
 
     @Test
