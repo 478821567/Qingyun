@@ -294,7 +294,7 @@ internal fun HongguoViewModel.startEpisode(
         ready != null -> ready.copy(requestId = requestId)
         else -> null
     }
-    accountPlaybacks[requestId] = AccountPlayback(
+    accountPlaybacks[requestId] = HongguoViewModel.AccountPlayback(
         LibraryEntry(cardFor(detail), episode.id, episode.index), historyOwner, library.forHistoryOwner(historyOwner), uploadOwner,
         offline = current.offlinePlayback)
     while (accountPlaybacks.size > 16) accountPlaybacks.remove(accountPlaybacks.keys.first())
@@ -640,7 +640,7 @@ internal fun HongguoViewModel.onSeamlessNextEpisode(
     val nextEntry = LibraryEntry(cardFor(detail), nextEpisode.id, nextEpisode.index)
     val store = library.forHistoryOwner(historyOwner)
     val now = System.currentTimeMillis()
-    accountPlaybacks[nextRequestId] = AccountPlayback(
+    accountPlaybacks[nextRequestId] = HongguoViewModel.AccountPlayback(
         nextEntry, historyOwner, store, uploadOwner, rendered = true,
         lastCheckpointAt = now, lastCloudReportAt = now,
     )
