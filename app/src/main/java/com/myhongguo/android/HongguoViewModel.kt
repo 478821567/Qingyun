@@ -2326,7 +2326,7 @@ private fun loadSearchHistory(prefs: android.content.SharedPreferences): List<St
     return if (legacy.isNotEmpty()) listOf(legacy) else emptyList()
 }
 
-private fun saveSearchHistory(prefs: android.content.SharedPreferences, history: List<String>) {
+internal fun saveSearchHistory(prefs: android.content.SharedPreferences, history: List<String>) {
     val array = org.json.JSONArray()
     history.take(MAX_SEARCH_HISTORY).forEach { array.put(it) }
     prefs.edit {

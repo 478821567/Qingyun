@@ -531,9 +531,9 @@ internal fun PlayerLockButton(locked: Boolean, modifier: Modifier, onClick: () -
     }
 }
 
-private const val EpisodeSlideMillis = 320
-private const val EpisodeSwitchLoadingDelayMillis = 300L
-private const val FullScreenControlsMillis = 4_000L
+internal const val EpisodeSlideMillis = 320
+internal const val EpisodeSwitchLoadingDelayMillis = 300L
+internal const val FullScreenControlsMillis = 4_000L
 
 
 @Composable

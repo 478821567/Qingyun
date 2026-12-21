@@ -192,11 +192,6 @@ private fun playbackSourceSubtitle(sourceId: String): String {
 }
 
 
-/** 更新线路右侧展示值：自动命中时显示「自动 · 加速线路 1」，否则照常显示所选线路。 */
-internal fun (source: UpdateSource, active: UpdateSource?): String {
-    if (source != UpdateSource.AUTO || active == null || active == UpdateSource.AUTO) return source.label
-    return "${source.label} · ${active.label}"
-}
 
 
 @Composable
