@@ -1871,6 +1871,13 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         releaseVideo(staleQueued)
         releaseVideo(current.video)
         if (readyVideo != null) return
+        CrashLogger.updatePlayback(
+            stage = if (current.offlinePlayback) "prepare-offline" else "prepare-online",
+            quality = current.playbackQuality,
+            videoId = episode.id,
+            seriesId = detail.id,
+            extra = "index=" + episode.index,
+        )
         mediaJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 val prepared = if (current.offlinePlayback) {
@@ -1904,6 +1911,12 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                // 取不到片源这条路径以前完全静默：界面只弹一句"准备播放失败"，日志里什么都没有。
+                com.hongguo.api.util.Log.error("准备播放失败", error)
+                CrashLogger.updatePlayback(
+                    stage = "prepare-failed",
+                    extra = error.javaClass.name,
+                )
                 if (version == mediaVersion) {
                     releaseDownload()
                     mutableState.update {

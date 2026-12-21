@@ -1424,6 +1424,7 @@ internal fun StorageSettingsScreen(
 
     val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
+    var exportingCrash by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1619,6 +1620,77 @@ internal fun StorageSettingsScreen(
                     tag = "storage_clear_updates",
                     onClear = { clearSingle(CacheCategory.UPDATES, "更新安装包") },
                 )
+            }
+        }
+        // 崩溃黑匣子导出口：闪退记录只存在 App 私有目录，用户遇到闪退后可以从这里导出一份发给开发者。
+        Surface(
+            shape = cardShape,
+            color = CardSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Line, cardShape),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("崩溃诊断日志", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "应用闪退时自动记录的堆栈和当时的播放上下文，仅保存在本机，导出后可发给开发者排查。",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = if (exportingCrash) Cream else SoftOrange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clip(CircleShape)
+                        .testTag("storage_export_crash")
+                        .clickable(enabled = !exportingCrash) {
+                            exportingCrash = true
+                            scope.launch {
+                                val text = CrashLogger.exportText(context)
+                                if (text.isBlank()) {
+                                    feedback = "暂无崩溃记录，说明最近没有闪退过"
+                                } else {
+                                    val stamp = java.text.SimpleDateFormat(
+                                        "yyyyMMdd-HHmmss",
+                                        java.util.Locale.ROOT,
+                                    ).format(java.util.Date())
+                                    val dir = context.getExternalFilesDir("crash-export")
+                                        ?: java.io.File(context.filesDir, "crash-export")
+                                    dir.mkdirs()
+                                    val target = java.io.File(dir, "qy-crash-$stamp.txt")
+                                    val ok = runCatching {
+                                        target.writeText(text)
+                                        true
+                                    }.getOrDefault(false)
+                                    feedback = if (ok) "已导出到 ${target.absolutePath}" else "导出失败，请重试"
+                                }
+                                exportingCrash = false
+                            }
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Text(
+                            text = if (exportingCrash) "正在导出…" else "导出崩溃诊断日志",
+                            color = if (exportingCrash) Muted else AccentInk,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
         }
         Surface(

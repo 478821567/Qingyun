@@ -2,6 +2,7 @@ package com.myhongguo.android.source
 
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.Stream
+import com.myhongguo.android.CrashLogger
 import com.myhongguo.android.source.myline.MylineSource
 import java.util.concurrent.ConcurrentHashMap
 
@@ -35,8 +36,20 @@ object OoiuaProvider : PlaybackProvider {
     override val id = "ooiua"
     override val label = "OOIUA"
 
+    /**
+     * 主线路依赖 Config 初始化（assets/upstream.json）。初始化失败时 AppSource 内部状态不完整，
+     * 再让它参与取源只会把空指针一类异常抛进播放链路，所以这里跟随初始化结果置灰。
+     */
+    override val available: Boolean get() = MainlineState.available
+
     override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
         AppSource.fetch(vid, quality, seriesId)
+}
+
+/** 主线路初始化状态，由 HongguoApplication 在 Config 初始化后写入。 */
+object MainlineState {
+    @Volatile
+    var available: Boolean = true
 }
 
 /**
@@ -163,19 +176,55 @@ object PlaybackProviders {
     fun fetchRouted(vid: String, quality: String, seriesId: String?): RoutedTrack {
         val order = candidates()
         var last: Exception? = null
+        // 记录最后一次失败的线路，全部失败时写进黑匣子，闪退后能直接看到是"取不到源"而不是别的。
+        var lastFailedId: String? = null
         for (provider in order) {
+            val startedAt = System.nanoTime()
             try {
                 val track = provider.fetch(vid, quality, seriesId)
                 markSucceeded(provider.id)
+                // 成功命中也记一笔：闪退后能确认"当时拿到过哪个地址"，用来排除取源失败的猜测。
+                CrashLogger.updatePlayback(
+                    stage = "provider-hit",
+                    providerId = provider.id,
+                    quality = quality,
+                    videoId = vid,
+                    seriesId = seriesId,
+                    url = track.url,
+                    extra = "definition=" + track.definition,
+                )
                 return RoutedTrack(track, provider.id, provider.label)
             } catch (cancelled: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw cancelled
             } catch (failure: Exception) {
                 markFailed(provider.id)
+                lastFailedId = provider.id
                 last = failure
+                // 耗时是判断"秒失败"还是"超时失败"的关键：秒失败多为签名/风控拒绝，超时多为网络或线路不可达。
+                val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
+                com.hongguo.api.util.Log.error(
+                    "取源失败 线路=" + provider.id + " 耗时ms=" + elapsedMs,
+                    failure
+                )
+                CrashLogger.updatePlayback(
+                    stage = "provider-failed",
+                    providerId = provider.id,
+                    quality = quality,
+                    videoId = vid,
+                    seriesId = seriesId,
+                    extra = "elapsedMs=" + elapsedMs + " err=" + failure.javaClass.name,
+                )
             }
         }
+        CrashLogger.updatePlayback(
+            stage = "all-providers-failed",
+            providerId = lastFailedId,
+            quality = quality,
+            videoId = vid,
+            seriesId = seriesId,
+            extra = "tried=" + order.size,
+        )
         throw last ?: IllegalStateException("没有可用的取源线路")
     }
 

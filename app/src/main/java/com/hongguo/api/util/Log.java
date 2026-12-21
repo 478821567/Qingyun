@@ -12,7 +12,36 @@ public final class Log {
     public static void info(String message) { write("INFO", message); }
     public static void warn(String message) { write("WARN", message); }
     public static void error(String message) { write("ERROR", message); }
-    public static void error(String message, Throwable ignored) { write("ERROR", message); }
+
+    /**
+     * 带异常的 error：以前这里直接把 Throwable 丢掉，线上出现失败时只剩一行事件名，
+     * 无法判断是超时、解析失败还是空指针，等于没有日志。现在把异常类型链和栈帧输出出去。
+     *
+     * 隐私边界不放宽：异常 message 可能夹带 URL、视频地址或身份串，所以只输出
+     * 异常类名 + 栈帧（类名:方法名:行号），不输出 message 原文；需要全量堆栈时由
+     * CrashLogger 写到 App 私有目录，仅在用户主动导出时才会离开设备。
+     */
+    public static void error(String message, Throwable t) {
+        write("ERROR", message);
+        if (t == null) return;
+        StringBuilder sb = new StringBuilder("Hongguo [ERROR] exception ");
+        Throwable cur = t;
+        boolean first = true;
+        for (int depth = 0; cur != null && depth < 8; depth++) {
+            if (!first) sb.append(" <- caused by ");
+            sb.append(cur.getClass().getName());
+            first = false;
+            cur = cur.getCause() == cur ? null : cur.getCause();
+        }
+        System.err.println(sb);
+        StackTraceElement[] frames = t.getStackTrace();
+        int limit = Math.min(frames == null ? 0 : frames.length, 24);
+        for (int i = 0; i < limit; i++) {
+            StackTraceElement f = frames[i];
+            System.err.println("Hongguo [ERROR]   at " + f.getClassName() + "."
+                    + f.getMethodName() + "(" + f.getFileName() + ":" + f.getLineNumber() + ")");
+        }
+    }
     private static void write(String level, String message) {
         String event = "core_event";
         if (message != null) {

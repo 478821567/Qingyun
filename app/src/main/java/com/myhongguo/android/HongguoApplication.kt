@@ -9,6 +9,7 @@ import com.hongguo.api.playback.AndroidPlaybackProfile
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.util.Config
+import com.myhongguo.android.source.MainlineState
 import com.myhongguo.android.source.myline.MylineSource
 import com.myhongguo.android.source.myline.playback.AndroidPlaybackProfile as MylinePlaybackProfile
 import java.security.SecureRandom
@@ -19,6 +20,8 @@ class HongguoApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 崩溃黑匣子必须最先装上：后面任何一步初始化炸掉都要留下堆栈，否则只表现为"打开就闪退"。
+        CrashLogger.install(this)
         val preferences = getSharedPreferences("installation", MODE_PRIVATE)
         val deviceId = preferences.getString("device_id", null) ?: run {
             val random = SecureRandom()
@@ -28,9 +31,21 @@ class HongguoApplication : Application() {
         val hardware = AndroidPlaybackProfile.Hardware(Build.MODEL, Build.BRAND, Build.MANUFACTURER)
         AndroidPlaybackProfile.setCurrentHardware(hardware)
         val config = assets.open("upstream.json").bufferedReader().use { it.readText() }
-        Config.initialize(config, cacheDir.resolve("media").absolutePath, deviceId, hardware)
-        AppSource.initializePlaybackIdentityStorage(noBackupFilesDir, hardware)
-        PlaybackDevice.initializeRecommendationIdentityStorage(noBackupFilesDir, hardware)
+        // 主线路初始化以前是裸调用：一旦 upstream.json 有变动或身份文件损坏，异常会直接从
+        // onCreate 抛到主线程，App 开局即崩且没有任何可查线索。现在失败只降级主线路，
+        // 其余线路（MYLINE / OFFICIAL）仍可用，并把失败原因写进黑匣子。
+        runCatching {
+            Config.initialize(config, cacheDir.resolve("media").absolutePath, deviceId, hardware)
+            AppSource.initializePlaybackIdentityStorage(noBackupFilesDir, hardware)
+            PlaybackDevice.initializeRecommendationIdentityStorage(noBackupFilesDir, hardware)
+        }.onFailure { failure ->
+            MainlineState.available = false
+            com.hongguo.api.util.Log.error("主线路初始化失败", failure)
+            CrashLogger.updatePlayback(
+                stage = "mainline-init-failed",
+                extra = failure.javaClass.name,
+            )
+        }
         initializeMylineLine(config)
         registerActivityLifecycleCallbacks(RecommendationVisibility())
     }

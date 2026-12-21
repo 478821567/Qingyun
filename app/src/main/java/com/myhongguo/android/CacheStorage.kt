@@ -21,10 +21,19 @@ internal data class CacheSnapshot(
 
 /** Measures and clears only temporary cache directories; never touches favorites, history, preferences, or account files. */
 internal object CacheStorage {
+    /**
+     * 视频缓存目录：主线路用 cacheDir/media，线路 2（MYLINE）用 cacheDir/myline-media。
+     * 两者必须一起统计与清理，否则只在界面上清一半，剩下的一半永远清不掉。
+     */
+    private fun mediaCacheDirs(app: Context): List<File> = listOf(
+        File(app.cacheDir, "media"),
+        File(app.cacheDir, "myline-media"),
+    )
+
     suspend fun measure(context: Context): CacheSnapshot = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         CacheSnapshot(
-            mediaBytes = directorySize(File(app.cacheDir, "media")),
+            mediaBytes = mediaCacheDirs(app).sumOf { directorySize(it) },
             imageBytes = imageCacheDirs(app).sumOf { directorySize(it) },
             updatesBytes = directorySize(File(app.cacheDir, "updates")),
         )
@@ -35,7 +44,7 @@ internal object CacheStorage {
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
             when (category) {
-                CacheCategory.MEDIA -> deleteChildren(File(app.cacheDir, "media"))
+                CacheCategory.MEDIA -> mediaCacheDirs(app).forEach { deleteChildren(it) }
                 CacheCategory.IMAGE -> {
                     val loader = Coil.imageLoader(app)
                     runCatching { loader.memoryCache?.clear() }
@@ -51,7 +60,7 @@ internal object CacheStorage {
     suspend fun clearAll(context: Context, allowUpdatesCleanup: Boolean = true): CacheSnapshot =
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
-            deleteChildren(File(app.cacheDir, "media"))
+            mediaCacheDirs(app).forEach { deleteChildren(it) }
             val loader = Coil.imageLoader(app)
             runCatching { loader.memoryCache?.clear() }
             runCatching { loader.diskCache?.clear() }
