@@ -981,6 +981,17 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 SettingSwitch(
+                    title = "播放退出回首页",
+                    subtitle = "播放中退出默认回退到首页",
+                    checked = state.exitPlaybackToHome,
+                    tag = "settings_exit_to_home",
+                    onChange = model::setExitPlaybackToHome,
+                )
+                HorizontalDivider(
+                    color = Line.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                SettingSwitch(
                     title = "后台播放（息屏听剧）",
                     subtitle = if (state.backgroundPlayback) "切出应用或锁屏时继续播放音频；与「返回桌面自动画中画」互斥，已自动关闭后者"
                     else "切出应用或锁屏时继续播放音频，并显示锁屏与通知栏播控；与「返回桌面自动画中画」互斥",

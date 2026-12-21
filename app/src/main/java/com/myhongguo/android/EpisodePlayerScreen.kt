@@ -951,7 +951,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                                 }
                                 Text(loadingText, color = Color.White.copy(alpha = .85f), fontSize = 12.sp,
                                     modifier = Modifier.testTag("media_status"))
-                                if (state.preparing && !touchLocked) TextButton(onClick = model::closePlayer) { Text(if (state.playerReturnsToDetail) "返回详情" else "返回", color = Color.White.copy(alpha = .75f)) }
+                                if (state.preparing && !touchLocked) TextButton(onClick = { model.closePlayer() }) { Text(if (state.playerReturnsToDetail) "返回详情" else "返回", color = Color.White.copy(alpha = .75f)) }
                             }
                         }
                         activeVideo != null && playback.player != null && (!playback.playWhenReady || playback.ended) -> {

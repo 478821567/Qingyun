@@ -165,6 +165,7 @@ private fun TvPlaybackSettings(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(23.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Heading("播放设置")
         TvButton("自动连播下一集　${if (state.autoPlayNext) "开" else "关"}", { model.setAutoPlayNext(!state.autoPlayNext) })
+        TvButton("播放退出回首页　${if (state.exitPlaybackToHome) "开" else "关"}", { model.setExitPlaybackToHome(!state.exitPlaybackToHome) })
         TvButton("默认清晰度　${qualityLabel(state.playbackQuality)}", {
             val index = tvQualities.indexOf(state.playbackQuality).coerceAtLeast(0)
             model.setDefaultPlaybackQuality(tvQualities[(index + 1) % tvQualities.size])

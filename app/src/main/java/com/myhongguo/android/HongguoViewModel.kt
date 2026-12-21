@@ -177,6 +177,8 @@ data class HongguoUiState(
     /** Whether closing the player returns to the detail page (false when launched directly from feed/continue-watching). */
     val playerReturnsToDetail: Boolean = true,
     val autoPlayNext: Boolean = true,
+    /** 播放中退出时回退到首页推荐；只对首页以外入口（历史/收藏/搜索/下载等）直接开播生效，默认关闭。 */
+    val exitPlaybackToHome: Boolean = false,
     val autoPictureInPicture: Boolean = false,
     val backgroundPlayback: Boolean = false,
     /** 竖屏无操作自动进入沉浸的秒数；0 表示不开启，见 [PortraitImmersiveRules]。 */
@@ -237,6 +239,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         query = "",
         searchHistory = loadSearchHistory(preferences),
         autoPlayNext = preferences.getBoolean("auto_play_next", true),
+        exitPlaybackToHome = preferences.getBoolean("exit_playback_to_home", false),
         autoPictureInPicture = initialAutoPictureInPicture,
         backgroundPlayback = initialBackgroundPlayback,
         portraitImmersiveIdleSeconds = PortraitImmersiveRules.normalize(
@@ -449,7 +452,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     fun closeStorageSettings() = navigate(storageSettingsOrigin, rememberOrigin = false)
     fun openDownloadManager() = selectTab(AppTab.DOWNLOADS)
     fun openDownloadManagerFromNotification() {
-        if (state.value.playerOpen) closePlayer()
+        // 通知栏直达下载管理：退出播放后马上跳下载页，别先绕一次首页推荐。
+        if (state.value.playerOpen) closePlayer(fallBackToHome = false)
         if (state.value.selectedCard != null) closeDetail()
         selectTab(AppTab.DOWNLOADS)
     }
@@ -1041,6 +1045,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             prefetchAttemptedFor = -1
             prefetchNext()
         }
+    }
+
+    fun setExitPlaybackToHome(enabled: Boolean) {
+        preferences.edit().putBoolean("exit_playback_to_home", enabled).apply()
+        mutableState.update { it.copy(exitPlaybackToHome = enabled) }
     }
 
     internal fun preloadRecommended(card: DramaCard?) {
@@ -1947,11 +1956,15 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         if (state.value.detailReturnsToPlayer && state.value.detail != null) openPlayer() else backToSearch()
     }
 
-    fun closePlayer() {
+    fun closePlayer(fallBackToHome: Boolean = true) {
         val current = state.value
         if (!current.playerOpen) return
         val previous = current.video
         val exitToOrigin = !current.playerReturnsToDetail
+        // 播放退出回首页：只作用于「从首页以外的入口直接开播」的场景（历史/收藏/点赞/预约/榜单/日历/搜索/下载）。
+        // 首页自己的试播与自动连播接档仍回原频道，免得打断刷剧；离线播放继续跟随下载页。
+        val fallBackToHomeFeed = fallBackToHome && exitToOrigin && current.exitPlaybackToHome &&
+            !current.offlinePlayback && current.tab != AppTab.HOME
         val cardId = current.detail?.id ?: current.selectedCard?.id
         val owner = accounts.state.value.profile?.id
         val returningToFeed = exitToOrigin && !current.offlinePlayback && cardId != null &&
@@ -1985,6 +1998,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                     firstFrameRendered = false, resumePlayWhenReady = true,
                     detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false,
                     offlinePlayback = false, sessionPlaybackSpeed = null,
+                    tab = if (fallBackToHomeFeed) AppTab.HOME else it.tab,
+                    homeFeed = if (fallBackToHomeFeed) HomeFeed.GUESS else it.homeFeed,
                     immersiveResume = closing ?: it.immersiveResume,
                     // 回到首页就跟着当前这部走：不管是沉浸预览进去的，还是接档换过的剧，试播区都要停在同一部上。
                     feedFollowCardId = if (cardId != null && current.tab == AppTab.HOME) cardId else it.feedFollowCardId,
@@ -2000,6 +2015,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
         releaseVideo(previous)
         releaseDownload()
+        if (fallBackToHomeFeed && (current.homeFeed != HomeFeed.GUESS || current.home.items.isEmpty())) {
+            // 首页只存一份数据：原来停在真人剧/漫剧时那份列表不能当推荐用，必须按推荐频道重拉；
+            // 已经是推荐频道且有内容就保持原样，退出瞬间不闪白屏，也不重置试播位。
+            refreshHome()
+        }
     }
 
     private fun closingImmersiveResume(cardId: String?, owner: String?): LibraryEntry? {
