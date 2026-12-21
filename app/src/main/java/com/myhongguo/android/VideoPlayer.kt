@@ -214,7 +214,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         val key = AudioLinkPolicy.linkKey(format.sampleRate, format.channelCount, format.pcmEncoding)
         val previous = sinkKey
         sinkKey = key
-        val reuseRejected = decoderReuseEvaluation?.reuseResult == DecoderReuseEvaluation.REUSE_RESULT_NO
+        val reuseRejected = decoderReuseEvaluation?.result == DecoderReuseEvaluation.REUSE_RESULT_NO
         if (AudioLinkPolicy.needsStartMask(previous, key, reuseRejected)) rearm()
     }
 
