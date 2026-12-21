@@ -242,7 +242,8 @@ class MainActivity : ComponentActivity() {
                         }
                         // Keep the four library channels inside the same pager and transition host.
                         val screenKey = when {
-                            showDetailPage -> "detail_${state.selectedCard!!.id}"
+                            // 详情页退场时 selectedCard 可能已清空，缺 id 也要给出稳定 key，不能让页面过渡抛空指针。
+                            showDetailPage -> "detail_${state.selectedCard?.id ?: "leaving"}"
                             state.tab.isLibrary -> "tab_${AppTab.FAVORITES.name}"
                             else -> "tab_${state.tab.name}"
                         }

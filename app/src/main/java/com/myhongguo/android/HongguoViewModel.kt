@@ -51,6 +51,12 @@ private const val PERIODIC_CLOUD_REPORT_INTERVAL_MS = 15_000L
 private const val MAX_PREFETCH_RETRIES = 1
 private const val PREFETCH_RETRY_DELAY_MS = 4_000L
 
+/** 首页去重兜底：完整历史把内容池排空时，只保留最近这些已看作品再去重，避免首页空白。 */
+private const val RELAXED_FEED_FILTER = 36
+
+/** 首页去重名额里留给其它频道的位置：真人剧 / 漫剧 / 推荐三栏的内容不再互相撞车。 */
+private const val CROSS_FEED_FILTER = 60
+
 internal fun isPeriodicSaveDue(lastAtMs: Long, nowMs: Long, intervalMs: Long): Boolean =
     lastAtMs == 0L || nowMs < lastAtMs || nowMs - lastAtMs >= intervalMs
 
@@ -653,6 +659,35 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         requestHome(append = false, retry = true)
     }
 
+    /**
+     * 看过的剧同时记进推荐账本和三个首页频道的已看清单：重开应用后无论先落到真人剧、漫剧还是推荐，
+     * 都不会再把同一部剧推到最前面；写推荐账本时保留原有 [com.hongguo.account.protocol.GuessCheckpoint]。
+     */
+    private fun rememberWatchedDrama(seriesId: String) {
+        if (seriesId.isEmpty() || !seriesId.all { it in '0'..'9' }) return
+        val owner = accounts.ownerKey
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                recommendationHistory.rememberSeen(accounts.recommendationHistoryKey(owner), listOf(seriesId))
+                HomeFeed.entries.forEach { feed ->
+                    // 已记录过的频道按原偏移原样写回，只追加这一部已看作品，不影响续位。
+                    recommendationHistory.rememberFeedSeen(
+                        feed.name, listOf(seriesId), recommendationHistory.feedResumeOffset(feed.name),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 另外两个首页频道最近展示过的作品：一栏看过的剧不在另一栏重复出现。 */
+    private fun crossFeedSeen(feedKey: String): List<String> {
+        val others = mutableListOf<String>()
+        HomeFeed.entries.forEach { feed ->
+            if (feed.name != feedKey) others += recommendationHistory.feedSeen(feed.name)
+        }
+        return others.distinct().takeLast(CROSS_FEED_FILTER)
+    }
+
     private fun requestHome(append: Boolean, retry: Boolean = false, readStartupCard: Boolean = false) {
         val current = state.value
         val guess = current.homeFeed == HomeFeed.GUESS
@@ -677,6 +712,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 withContext(Dispatchers.IO) { recommendationHistory.feedSeen(feedKey) }
             val resumeOffset = if (guess) 0 else
                 withContext(Dispatchers.IO) { recommendationHistory.feedResumeOffset(feedKey) }
+            val otherSeen = if (guess) emptyList() else
+                withContext(Dispatchers.IO) { crossFeedSeen(feedKey) }
             val home = try {
                 val page = if (guess) {
                     awaitRecommendationAccount()
@@ -699,14 +736,28 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                     }
                     guessPage(continuing, owner, retryEmpty)
                 } else {
-                    // 刷新接着上次的位置往下取，重开应用也不会又回到同一批热榜剧；
-                    // seen 只用当前列表，避免把整页都当成看过的而刷出空白页。
+                    // 刷新接着上次的位置往下取，同时把本机记录的近期已展示作品回传给上游 filter_ids：
+                    // 服务端先按已看去重，重开应用、下拉刷新都不会又拿到同一批热榜剧；
+                    // 本地过滤只用当前列表，避免整屏都算看过而刷出空白页。
                     val start = if (continuing) previous.nextOffset else resumeOffset
-                    var loaded = repository.discover(current.homeFeed, start, previous.items.map { it.id })
-                    if (!continuing && loaded.items.isEmpty() && start > 0) {
+                    val localSeen = previous.items.map { it.id }
+                    // 服务端 filter_ids 只有约 180 个位置：本频道最近 120 条 + 其它频道最近 60 条，
+                    // 三栏内容互相不撞车，同时保留足够历史继续往下刷。
+                    val crossSeen = otherSeen + seenBefore.takeLast(DiscoveryMapper.SEEN_LIMIT - CROSS_FEED_FILTER)
+                    val filterSeen = if (continuing) localSeen else localSeen + crossSeen
+                    var loaded = repository.discover(current.homeFeed, start, filterSeen, localSeen)
+                    if (!continuing && loaded.items.isEmpty()) {
                         // 偏移探到内容池外面了：从头重取一次，首页不能因此空着。
-                        withContext(Dispatchers.IO) { recommendationHistory.resetFeedOffset(feedKey) }
-                        loaded = repository.discover(current.homeFeed, 0, emptyList())
+                        if (start > 0) {
+                            withContext(Dispatchers.IO) { recommendationHistory.resetFeedOffset(feedKey) }
+                            loaded = repository.discover(current.homeFeed, 0, filterSeen, localSeen)
+                        }
+                        if (loaded.items.isEmpty()) {
+                            // 完整历史把内容池排得太狠时，只保留最近少量已看去重，宁可少量重复也不给空首页。
+                            loaded = repository.discover(
+                                current.homeFeed, 0, seenBefore.takeLast(RELAXED_FEED_FILTER), localSeen,
+                            )
+                        }
                     }
                     loaded
                 }
@@ -1629,6 +1680,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 playerReturnsToDetail = returnsToDetail, lastTransitionAutomatic = false, sessionPlaybackSpeed = null)
         }
         loadRelatedWorks(card.id, version)
+        rememberWatchedDrama(card.id)
         detailJob = viewModelScope.launch {
             try {
                 val detail = if (state.value.tab.isLibrary) repository.details(card)

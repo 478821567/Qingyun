@@ -39,7 +39,27 @@ internal class RecommendationHistory(
         val current = load()
         val ownerKey = key(owner)
         current[ownerKey] = Record(normalized(current[ownerKey]?.ids.orEmpty() + ids), now(), checkpoint?.validated())
-        val keep = current.entries.sortedByDescending { it.value.updatedAt }.take(8).map { it.key }.toSet()
+        persist(current)
+    }
+
+    /**
+     * 记下"已经看过"的作品但保留原有推荐游标：从真人剧 / 漫剧栏目点开的剧同样要从推荐流里排掉，
+     * 而这条记录不该把 [GuessCheckpoint] 清空，否则重开应用后推荐流会白白从头再取一遍。
+     */
+    @Synchronized fun rememberSeen(owner: String, ids: List<String>) {
+        if (ids.isEmpty()) return
+        val current = load()
+        val ownerKey = key(owner)
+        val before = current[ownerKey]
+        val merged = normalized(before?.ids.orEmpty() + ids)
+        if (merged == before?.ids) return
+        current[ownerKey] = Record(merged, now(), before?.checkpoint)
+        persist(current)
+    }
+
+    /** 只保留最近更新的几个账号记录后落盘；写盘失败就降级成纯内存缓存，不影响推荐。 */
+    private fun persist(current: MutableMap<String, Record>) {
+        val keep = current.entries.sortedByDescending { it.value.updatedAt }.take(OWNER_KEEP).map { it.key }.toSet()
         current.keys.retainAll(keep)
         if (!writable) return
         var temporary: File? = null
@@ -263,6 +283,7 @@ internal class RecommendationHistory(
 
     companion object {
         const val LIMIT = 540
+        private const val OWNER_KEEP = 8
         private const val HOME_CACHE_LIMIT = 12
         // 每个频道记住最近约 20 屏的展示作品，够避重又不至于把内容池刷空。
         private const val FEED_SEEN_LIMIT = 360

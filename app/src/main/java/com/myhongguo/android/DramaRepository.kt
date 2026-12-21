@@ -117,28 +117,39 @@ class DramaRepository {
     @Volatile
     private var comicRankDownUntil = 0L
 
-    suspend fun discover(feed: HomeFeed, offset: Int, seenIds: List<String>): DramaPage =
-        runInterruptible(Dispatchers.IO) {
-            val start = offset.coerceAtLeast(0)
-            val seen = DiscoveryMapper.seenTail(seenIds)
-            when (feed) {
-                HomeFeed.RECOMMEND, HomeFeed.LIVE_ACTION -> {
-                    val page = Client.browsePage(
-                        "short_play",
-                        mapOf("sort" to "hot_score", "limit" to DiscoveryMapper.PAGE_SIZE.toString()),
-                        seen,
-                        start,
-                    )
-                    DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, seen)
-                }
-                HomeFeed.GUESS -> throw IllegalStateException("猜你喜欢由账号推荐流分页加载")
-                HomeFeed.LATEST -> {
-                    val page = Client.latestPage("short_play", false, DiscoveryMapper.PAGE_SIZE, start == 0, seen, start)
-                    DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, seen)
-                }
-                HomeFeed.COMIC -> comicDiscover(start, seen)
+    /**
+     * @param seenIds 回传上游 filter_ids 的已展示作品；跨启动恢复的本地记录也走这里，服务端去重后才不会
+     *                重开应用又给同一批热榜剧。
+     * @param localSeenIds 只用于本地兜底过滤的已展示作品，通常是当前列表的 id，避免服务端忽略 filter_ids
+     *                     时同一屏出现重复卡片。
+     */
+    suspend fun discover(
+        feed: HomeFeed,
+        offset: Int,
+        seenIds: List<String>,
+        localSeenIds: List<String> = seenIds,
+    ): DramaPage = runInterruptible(Dispatchers.IO) {
+        val start = offset.coerceAtLeast(0)
+        val seen = DiscoveryMapper.seenTail(seenIds)
+        val localSeen = DiscoveryMapper.seenTail(localSeenIds)
+        when (feed) {
+            HomeFeed.RECOMMEND, HomeFeed.LIVE_ACTION -> {
+                val page = Client.browsePage(
+                    "short_play",
+                    mapOf("sort" to "hot_score", "limit" to DiscoveryMapper.PAGE_SIZE.toString()),
+                    seen,
+                    start,
+                )
+                DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, localSeen)
             }
+            HomeFeed.GUESS -> throw IllegalStateException("猜你喜欢由账号推荐流分页加载")
+            HomeFeed.LATEST -> {
+                val page = Client.latestPage("short_play", false, DiscoveryMapper.PAGE_SIZE, start == 0, seen, start)
+                DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, localSeen)
+            }
+            HomeFeed.COMIC -> comicDiscover(start, seen, localSeen)
         }
+    }
 
     /**
      * 漫剧频道数据。
@@ -149,9 +160,9 @@ class DramaRepository {
      * 并按热度排序保持原来的排位观感。失败后短时间内直接走兜底，避免每次都先
      * 等一次必败请求。
      */
-    private fun comicDiscover(start: Int, seen: List<String>): DramaPage {
+    private fun comicDiscover(start: Int, seen: List<String>, localSeen: List<String>): DramaPage {
         val now = System.currentTimeMillis()
-        if (now < comicRankDownUntil) return comicBrowse(start, seen)
+        if (now < comicRankDownUntil) return comicBrowse(start, seen, localSeen)
         val ranked = try {
             Client.rankPage("recommend", DiscoveryMapper.PAGE_SIZE, start)
         } catch (cancelled: CancellationException) {
@@ -163,20 +174,26 @@ class DramaRepository {
             null
         }
         if (ranked != null && ranked.items.isNotEmpty()) {
-            return DiscoveryMapper.page(ranked.items, ranked.hasMore, ranked.nextOffset, start, seen)
+            val page = DiscoveryMapper.page(ranked.items, ranked.hasMore, ranked.nextOffset, start, localSeen)
+            // 榜单接口不支持 filter_ids：整页都可能落在本机已展示的剧上。此时改走能回传 filter_ids 的
+            // 分类落地页补齐这一屏，漫剧栏才不会在同几部剧上空转。
+            if (page.items.isNotEmpty()) return page
+            val fresh = comicBrowse(start, seen, localSeen)
+            if (fresh.items.isNotEmpty()) return fresh
+            return page
         }
         comicRankDownUntil = now + COMIC_RANK_BACKOFF_MS
-        return comicBrowse(start, seen)
+        return comicBrowse(start, seen, localSeen)
     }
 
-    private fun comicBrowse(start: Int, seen: List<String>): DramaPage {
+    private fun comicBrowse(start: Int, seen: List<String>, localSeen: List<String>): DramaPage {
         val page = Client.browsePage(
             "comic_series",
             mapOf("sort" to "hot_score", "limit" to DiscoveryMapper.PAGE_SIZE.toString()),
             seen,
             start,
         )
-        return DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, seen)
+        return DiscoveryMapper.page(page.items, page.hasMore, page.nextSkip, start, localSeen)
     }
 
     suspend fun filters(genre: String): List<FilterGroup> = runInterruptible(Dispatchers.IO) {
