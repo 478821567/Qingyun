@@ -218,7 +218,7 @@ data class HongguoUiState(
 ) {
     val reviewCount: Int? get() = reviewFirstPage?.total
     /** 实际播放速率：会话锁定值优先于默认设置。 */
-    val effectivePlaybackSpeed: Float get() = sessionPlaybackSpeed ?: playbackSpeed
+    val effectivePlaybackSpeed: Float get() = settings.sessionPlaybackSpeed ?: settings.playbackSpeed
     val holdPlaybackSpeed: Float get() = maxOf(3f, effectivePlaybackSpeed)
 }
 
@@ -256,44 +256,46 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal val mutableState = MutableStateFlow(HongguoUiState(
         query = "",
         searchHistory = loadSearchHistory(preferences),
-        autoPlayNext = preferences.getBoolean("auto_play_next", true),
         exitPlaybackToHome = preferences.getBoolean("exit_playback_to_home", false),
-        autoPictureInPicture = initialAutoPictureInPicture,
-        backgroundPlayback = initialBackgroundPlayback,
-        portraitImmersiveIdleSeconds = PortraitImmersiveRules.normalize(
-            preferences.getInt("portrait_immersive_idle_seconds", PortraitImmersiveRules.DEFAULT_SECONDS)),
-        sleepTimer = SleepTimerUiState(
-            finishCurrentEpisodeAfterCountdown = preferences.getBoolean("sleep_timer_finish_episode", true),
-        ),
-        playbackQuality = preferences.getString("playback_quality", "").orEmpty().takeIf { it in PlaybackQualities } ?: "",
-        playbackSource = preferences.getString("playback_source", com.myhongguo.android.source.PlaybackProviders.AUTO)
-            .orEmpty()
-            .takeIf { it in com.myhongguo.android.source.PlaybackProviders.optionIds() } 
-            ?: com.myhongguo.android.source.PlaybackProviders.AUTO,
-        playerAspectMode = PlayerAspectMode.fromKey(preferences.getString("player_aspect_mode", null)),
-        playbackSpeed = runCatching { preferences.getFloat("playback_speed", 1f) }.getOrDefault(1f)
-            .takeIf { it in PlaybackSpeeds } ?: 1f,
-        danmaku = DanmakuSettings(
-            enabled = preferences.getBoolean("danmaku_enabled", true),
-            // 屏占比现在按千分数落盘（200/250/333/500/1000），没存过时从旧的下标键换算。
-            coverage = preferences.getInt("danmaku_coverage_permille", 0).let { permille ->
-                if (permille > 0) DanmakuPrefs.coverageFromPermille(permille)
-                else DanmakuPrefs.coverageFromLegacy(
-                    preferences.getInt("danmaku_coverage", DanmakuPrefs.COVERAGE_LEGACY_DEFAULT))
-            },
-            font = preferences.getInt("danmaku_font", DanmakuPrefs.FONT_DEFAULT),
-            opacity = preferences.getInt("danmaku_opacity", DanmakuPrefs.OPACITY_DEFAULT),
-            effect = preferences.getInt("danmaku_effect", DanmakuPrefs.EFFECT_DEFAULT),
-            speed = preferences.getInt("danmaku_speed", DanmakuPrefs.SPEED_DEFAULT),
-            // 档位顺序改过（稀疏在前），旧键的值含义已不同，直接换新键从默认档开始。
-            density = preferences.getInt("danmaku_density_v2", DanmakuPrefs.DENSITY_DEFAULT),
-            blockedWords = DanmakuPrefs.decodeBlockedWords(preferences.getString("danmaku_blocked_words", null)),
-        ).normalized(),
-        playerGestures = loadPlayerGestures(),
-        themeMode = ThemeMode.stored(preferences.getString(ThemePreferences.MODE, null),
-            preferences.getBoolean(ThemePreferences.DARK_FOLLOWS_SYSTEM, false)),
-        navBarStyle = NavBarStyle.resolve(preferences.getString(ThemePreferences.NAV_BAR_STYLE, null), SystemRom.isHyperOs),
-        libraryTabOrder = LibraryTabOrder.fromKey(preferences.getString(ThemePreferences.LIBRARY_TAB_ORDER, null))))
+        settings = SettingsUiState(
+            autoPlayNext = preferences.getBoolean("auto_play_next", true),
+            autoPictureInPicture = initialAutoPictureInPicture,
+            backgroundPlayback = initialBackgroundPlayback,
+            portraitImmersiveIdleSeconds = PortraitImmersiveRules.normalize(
+                preferences.getInt("portrait_immersive_idle_seconds", PortraitImmersiveRules.DEFAULT_SECONDS)),
+            sleepTimer = SleepTimerUiState(
+                finishCurrentEpisodeAfterCountdown = preferences.getBoolean("sleep_timer_finish_episode", true),
+            ),
+            playbackQuality = preferences.getString("playback_quality", "").orEmpty().takeIf { it in PlaybackQualities } ?: "",
+            playbackSource = preferences.getString("playback_source", com.myhongguo.android.source.PlaybackProviders.AUTO)
+                .orEmpty()
+                .takeIf { it in com.myhongguo.android.source.PlaybackProviders.optionIds() } 
+                ?: com.myhongguo.android.source.PlaybackProviders.AUTO,
+            playerAspectMode = PlayerAspectMode.fromKey(preferences.getString("player_aspect_mode", null)),
+            playbackSpeed = runCatching { preferences.getFloat("playback_speed", 1f) }.getOrDefault(1f)
+                .takeIf { it in PlaybackSpeeds } ?: 1f,
+            danmaku = DanmakuSettings(
+                enabled = preferences.getBoolean("danmaku_enabled", true),
+                // 屏占比现在按千分数落盘（200/250/333/500/1000），没存过时从旧的下标键换算。
+                coverage = preferences.getInt("danmaku_coverage_permille", 0).let { permille ->
+                    if (permille > 0) DanmakuPrefs.coverageFromPermille(permille)
+                    else DanmakuPrefs.coverageFromLegacy(
+                        preferences.getInt("danmaku_coverage", DanmakuPrefs.COVERAGE_LEGACY_DEFAULT))
+                },
+                font = preferences.getInt("danmaku_font", DanmakuPrefs.FONT_DEFAULT),
+                opacity = preferences.getInt("danmaku_opacity", DanmakuPrefs.OPACITY_DEFAULT),
+                effect = preferences.getInt("danmaku_effect", DanmakuPrefs.EFFECT_DEFAULT),
+                speed = preferences.getInt("danmaku_speed", DanmakuPrefs.SPEED_DEFAULT),
+                // 档位顺序改过（稀疏在前），旧键的值含义已不同，直接换新键从默认档开始。
+                density = preferences.getInt("danmaku_density_v2", DanmakuPrefs.DENSITY_DEFAULT),
+                blockedWords = DanmakuPrefs.decodeBlockedWords(preferences.getString("danmaku_blocked_words", null)),
+            ).normalized(),
+            playerGestures = loadPlayerGestures(),
+            themeMode = ThemeMode.stored(preferences.getString(ThemePreferences.MODE, null),
+                preferences.getBoolean(ThemePreferences.DARK_FOLLOWS_SYSTEM, false)),
+            navBarStyle = NavBarStyle.resolve(preferences.getString(ThemePreferences.NAV_BAR_STYLE, null), SystemRom.isHyperOs),
+            libraryTabOrder = LibraryTabOrder.fromKey(preferences.getString(ThemePreferences.LIBRARY_TAB_ORDER, null)),
+        )))
     val state = mutableState.asStateFlow()
     private val follows = FollowingController(viewModelScope, mutableState, FollowingStore(application), repository) {
         accounts.state.value.profile?.id
