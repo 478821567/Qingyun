@@ -328,7 +328,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         var lastCloudReportAt: Long = 0,
     )
     private val accountPlaybacks = LinkedHashMap<Long, AccountPlayback>()
-    private val episodePositionCache = HashMap<String, Long>()
     private var lastRenderedRequest: Long? = null
     private data class AccountLibrary(
         val owner: String?, val history: List<LibraryEntry>, val favorites: List<LibraryEntry>,
@@ -480,6 +479,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     init {
+        pruneLegacyResumePrefs()
         com.myhongguo.android.source.PlaybackProviders.applySelected(state.value.playbackSource)
         viewModelScope.launch(Dispatchers.IO) { library.reload() }
         viewModelScope.launch {
@@ -1710,11 +1710,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 follows.updateDetail(detail)
                 val watched = resume ?: visibleHistoryFor(card.id, historyOwner)
                 val checkpoint = watched?.let { historyResume(detail.episodes, it) }
-                val key = resumeKey(historyOwner, card.id)
-                val lastId = preferences.getString("$key.episode", null)
-                val lastIndex = preferences.getInt("$key.index", -1)
-                val selected = checkpoint?.episodePosition ?: detail.episodes.indexOfFirst { it.id == lastId }.takeIf { it >= 0 }
-                    ?: detail.episodes.indexOfFirst { it.index == lastIndex }.takeIf { it >= 0 } ?: 0
+                val selected = checkpoint?.episodePosition ?: 0
                 val shouldAutoPlay = autoPlay || (resume != null && checkpoint != null && !checkpoint.seriesEnded)
                 mutableState.update {
                     it.copy(
@@ -1856,9 +1852,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             offline = current.offlinePlayback)
         while (accountPlaybacks.size > 16) accountPlaybacks.remove(accountPlaybacks.keys.first())
         val checkpoint = visibleHistoryFor(detail.id, historyOwner)?.let { historyResume(detail.episodes, it) }
-        val positionKey = "${resumeKey(historyOwner, detail.id)}.${episode.id}.position"
-        val savedPosition = if (restart || automatic) 0 else resumeOverrideMs ?: checkpoint?.takeIf { it.episodePosition == position }?.positionMs
-            ?: episodePositionCache[positionKey] ?: preferences.getLong(positionKey, 0)
+        val savedPosition = if (restart || automatic) 0 else resumeOverrideMs
+            ?: checkpoint?.takeIf { it.episodePosition == position }?.positionMs ?: 0
         mutableState.update {
             it.copy(episodePosition = position, preparing = readyVideo == null, video = readyVideo, activeDownloadId = local?.id,
                 queuedNextVideo = null, preparationStage = if (current.offlinePlayback) "正在读取下载文件" else "正在获取片源",
@@ -2411,20 +2406,21 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         savePosition(playback.entry.episodeId, playback.lastPositionMs, video.requestId, playback.durationMs, force = true)
     }
 
-    private fun persistResumePrefsAsync(
-        key: String,
-        episodeId: String,
-        resumePos: Long,
-        updateSeriesEpisode: Boolean,
-        episodeIndex: Int,
-    ) {
-        episodePositionCache["$key.$episodeId.position"] = resumePos
+    /**
+     * Resume progress is stored only in LibraryStore now (LibraryEntry.positionMs / episodeId / episodeIndex).
+     * Earlier versions mirrored it into SharedPreferences with one long per watched episode, so the file kept
+     * growing and could disagree with the library. Drop those leftovers once instead of leaving them forever.
+     */
+    private fun pruneLegacyResumePrefs() {
+        if (preferences.getBoolean("resume_prefs_pruned", false)) return
         libraryPersistence.launch {
-            val editor = preferences.edit().putLong("$key.$episodeId.position", resumePos)
-            if (updateSeriesEpisode) {
-                editor.putString("$key.episode", episodeId).putInt("$key.index", episodeIndex)
+            runCatching {
+                val stale = preferences.all.keys.filter { it.endsWith(".position") }
+                preferences.edit {
+                    stale.forEach { remove(it) }
+                    putBoolean("resume_prefs_pruned", true)
+                }
             }
-            editor.apply()
         }
     }
 
@@ -2455,19 +2451,13 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val resumePos = if (completed) 0 else position
         playback.lastPositionMs = resumePos
         playback.hasObservedPosition = true
-        val key = resumeKey(playback.historyOwner, entry.card.id)
-        val selected = current.detail?.episodes?.getOrNull(current.episodePosition)
-        val updateSeriesEpisode = selected?.id == episodeId && current.detail?.id == entry.card.id
-
         if (periodic && !force && !completed) {
             // Avoid blocking the UI thread with full LibraryStore JSON serialization or triggering
             // root-level Compose recompositions every 2s during active playback.
             playback.hasPendingPersist = true
-            episodePositionCache["$key.$episodeId.position"] = resumePos
             val now = System.currentTimeMillis()
             if (isPeriodicSaveDue(playback.lastCheckpointAt, now, PERIODIC_CHECKPOINT_INTERVAL_MS)) {
                 playback.lastCheckpointAt = now
-                persistResumePrefsAsync(key, episodeId, resumePos, updateSeriesEpisode, entry.episodeIndex)
             }
             if (!playback.offline && isPeriodicSaveDue(playback.lastCloudReportAt, now, PERIODIC_CLOUD_REPORT_INTERVAL_MS)) {
                 playback.lastCloudReportAt = now
@@ -2481,7 +2471,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         playback.hasPendingPersist = false
         val now = System.currentTimeMillis()
         playback.lastCheckpointAt = now
-        persistResumePrefsAsync(key, episodeId, resumePos, updateSeriesEpisode, entry.episodeIndex)
         libraryPersistence.launch {
             playback.store.updatePosition(entry.card, episodeId, entry.episodeIndex, position, completed)
         }

@@ -1,11 +1,15 @@
 package com.myhongguo.android
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -76,6 +80,19 @@ private val GlassRailMargin = 8.dp
 
 class MainActivity : ComponentActivity() {
     private val pendingOpenDownloads = mutableStateOf(false)
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /**
+     * Download progress/completion and update prompts are delivered through notifications; on Android 13+
+     * they are silently dropped without the runtime grant. Ask once, and never nag again after a refusal.
+     */
+    private fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        if (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) return
+        runCatching { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -93,6 +110,9 @@ class MainActivity : ComponentActivity() {
             pendingOpenDownloads.value = true
         }
         applyThemeWindow(storedThemePalette())
+        if (savedInstanceState == null) {
+            window.decorView.post { ensureNotificationPermission() }
+        }
         setContent {
             val model: HongguoViewModel = viewModel()
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
