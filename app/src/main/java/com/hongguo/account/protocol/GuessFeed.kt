@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from tsukiyo-zero/hongguoTV kotlin-tv/core RecommendationFeed.kt at
 // 97c5b1d15d (2026-10-30). Path and card shape referenced there from Xanerix/guoapp.
@@ -5,6 +7,7 @@
 // Offset stride from hongguoTV PR #59 (open on 2026-11-04), rechecked here with an anonymous request.
 // Signed registered identity, 7.4.3.32 context and the bookmall/cell/change continuation synchronized from
 // hongguoTV TV 0.1.26, commits 3d319a6 and 62910e0 (2026-11-06), GPL-3.0-only — RecommendationFeed.kt.
+
 package com.hongguo.account.protocol
 
 import com.hongguo.api.service.AppSource
@@ -18,64 +21,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
-
-/**
- * Server pagination of one browse round. [GuessFeedClient.page] advances it by the protocol in
- * use: the entry tab by the rows it served, the cell continuation by the server's own next_offset.
- * [identity] is the registered anonymous identity the session belongs to; when it changes the entry is read again.
- */
-class GuessCursor {
-    /** Server-issued records pending on this session, kept as whole JSON objects. */
-    internal val pendingRecFilterInfo = linkedSetOf<String>()
-    var session = ""
-        set(value) {
-            if (field != value) pendingRecFilterInfo.clear()
-            field = value
-        }
-    var offset = 0
-    var flow: GuessFlow? = null
-    /** A signed request was answered with an explicit 110: keep the original unsigned form for this round. */
-    var unsigned = false
-    /** Shown series ids, sent as filter_ids on both entry and cell continuation. */
-    var filterIds: List<String> = emptyList()
-    /** Recently shown group ids, sent as recent_impr_gid when available. */
-    var recentImprGids: List<String> = emptyList()
-    /** Per-round UUID matching official video_feed session_uuid. */
-    var sessionUuid: String = UUID.randomUUID().toString().lowercase()
-    /** Pull-refresh hint: entry uses client_req_type=1026 (PullRefresh) when set. */
-    var pullRefresh: Boolean = false
-    internal var identity: PlaybackDevice.Identity? = null
-    internal var restoredDeviceKey: String? = null
-        private set
-    /** Extra requests for an empty first page can only use the existing server session. */
-    internal var continueSessionOnly = false
-    val hasProgress get() = session.isNotEmpty() || offset > 0 || flow != null
-
-    fun restartServer() { session = ""; offset = 0; flow = null; restoredDeviceKey = null }
-
-    internal fun checkpoint(): GuessCheckpoint? {
-        val currentFlow = flow ?: return null
-        if (session.isEmpty() || offset !in 0..GuessFeedClient.MAX_OFFSET) return null
-        return GuessCheckpoint(session, offset, currentFlow, unsigned, restoredDeviceKey ?: deviceKey(identity),
-            pendingRecFilterInfo.toList())
-    }
-
-    internal fun restore(checkpoint: GuessCheckpoint) {
-        session = checkpoint.session
-        offset = checkpoint.offset
-        flow = checkpoint.flow
-        unsigned = checkpoint.unsigned
-        restoredDeviceKey = checkpoint.deviceKey
-        pendingRecFilterInfo.clear()
-        pendingRecFilterInfo.addAll(checkpoint.pendingRecFilterInfo)
-    }
-
-    internal fun bindIdentity(current: PlaybackDevice.Identity?) {
-        identity = current
-        restoredDeviceKey = null
-    }
-}
 
 /**
  * Official App 书城「猜你喜欢」流（bookmall tab_type=16）。No exposure/click/finish reporting.

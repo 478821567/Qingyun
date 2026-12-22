@@ -9,9 +9,7 @@ import com.hongguo.account.protocol.WebsiteCatalogClient
 import com.hongguo.api.core.Safeguards
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.Client
-import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.service.ProgressiveMedia
-import com.hongguo.api.service.PublicEpisodeSource
 import com.hongguo.api.service.Stream
 import com.hongguo.api.util.Json
 import com.myhongguo.android.source.PlaybackProviders
@@ -24,22 +22,7 @@ import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLException
-
-data class DramaCard(
-    val id: String,
-    val title: String,
-    val cover: String,
-    val episodeCount: Int,
-    val summary: String,
-    val firstEpisodeVid: String = "",
-    val commentCount: Long = 0,
-)
-
-data class Episode(val id: String, val index: Int, val title: String, val commentCount: Long = 0)
 
 /**
  * 主线路取源偶发抖动（连接被重置、瞬时 5xx、风控短时拒绝）时，先原地短退避重试两次再滑官网兜底。
@@ -66,50 +49,6 @@ internal fun formatRailCount(count: Long, fallback: String): String {
         else -> count.toString()
     }
 }
-
-/** One entry of the detail payload's celebrities list; upstream may omit any field. */
-data class CastMember(
-    val id: String,
-    val name: String,
-    val role: String,
-    val avatar: String,
-    val intro: String,
-)
-
-data class DramaDetail(
-    val id: String,
-    val title: String,
-    val cover: String,
-    val summary: String,
-    val episodes: List<Episode>,
-    /** Empty when the platform returns no cast data; the detail page hides the section then. */
-    val cast: List<CastMember> = emptyList(),
-    /** Official heat text from the detail payload, e.g. "红果热度值8480万". */
-    val heatText: String = "",
-    /** Numeric heat, shown when the text is absent. */
-    val hotScore: Long = 0,
-    /** Followers/favorites count from the detail payload. */
-    val favorites: Long = 0,
-    /** True for a running series, false for a completed series, null when unspecified. */
-    val serializing: Boolean? = null,
-    val updateFrequency: String = "",
-)
-
-data class DramaPage(
-    val items: List<DramaCard>,
-    val hasMore: Boolean,
-    val nextOffset: Int,
-    val retryNeeded: Boolean = false,
-)
-data class PreparedVideo(
-    val episodeId: String,
-    val path: String,
-    val requestId: Long = 0,
-    val session: ProgressiveMedia.Session? = null,
-    val qualityLabel: String = "",
-    /** 本次实际命中的取源线路展示名，例如 OOIUA；来自线路缓存或历史路径时为空。 */
-    val providerLabel: String = "",
-)
 
 /** UI uses the on-device Java core directly; no localhost service is involved. */
 class DramaRepository {
@@ -450,51 +389,5 @@ class DramaRepository {
                 } finally { onReader(null) }
             }
         }
-    }
-}
-
-/** Never expose provider response bodies, signed URLs or device identifiers in UI. */
-fun readableFailure(error: Throwable, action: String): String {
-    val chain = generateSequence(error) { it.cause }.take(8).toList()
-    val hint = chain.joinToString(" ") { it.message.orEmpty() }.lowercase()
-    // 上游自带文案只有“短且纯中文”才可以直接给用户看，其它一律换成固定人话，
-    // 免得把接口名、状态码、英文键名这些技术原文推到播放页上。
-    fun readableHint(raw: String?): String? {
-        val text = raw?.trim().orEmpty()
-        if (text.isEmpty() || text.length > 40) return null
-        if (text.any { ch -> ch.code < 128 && !ch.isWhitespace() && !ch.isDigit() }) return null
-        return text
-    }
-    chain.firstNotNullOfOrNull { it as? NoNewRecommendationsException }?.let {
-        return "推荐接口暂未返回新作品（最近已去重 ${it.remembered} 部），可稍后刷新，或切换其他分类继续发现。"
-    }
-    if (chain.any { it is PublicEpisodeSource.GuestUnavailableException }) {
-        return "这集暂时取不到片源，可以稍后重试，或先看别的集。"
-    }
-    chain.filterIsInstance<PublicEpisodeSource.GuestPlaybackException>().firstOrNull()
-        ?.let { readableHint(it.message) }?.let { return it }
-    chain.firstNotNullOfOrNull { it as? AppSource.PlaybackRejectedException }?.let {
-        return readableHint(it.message) ?: "播放服务暂时没响应，稍后重试即可。"
-    }
-    if (chain.any { it is AppSource.EmptyPlaybackResponseException }) {
-        return "播放服务连续返回空响应，请稍后重试或选择其他集。"
-    }
-    val registration = chain.filterIsInstance<PlaybackDevice.RegistrationException>().firstOrNull()?.message
-    return when {
-        chain.any { it is UnknownHostException } -> "网络已切换，正在重连，请稍候。"
-        chain.any { it is SocketTimeoutException } -> "网络已切换，正在重连，请稍候。"
-        chain.any { it is SSLException } -> "安全连接失败，请检查网络和设备时间。"
-        registration != null -> registration
-        hint.contains("no space") || hint.contains("enospc") -> "设备存储空间不足，请清理空间后重试。"
-        hint.contains("上游未返回数据") -> "内容服务暂未返回数据，请稍后重试。"
-        hint.contains("empty_episodes") -> "暂时没有获取到可播放剧集，请稍后重试。"
-        hint.contains("风控") || hint.contains("risk") || hint.contains("429") -> "片源服务暂时限制访问，请稍后重试。"
-        hint.contains("bytevc2") -> "该集目前只有本机无法解码的 ByteVC2 片源，重试也无法播放，请选择其他集或稍后再试。"
-        hint.contains("官网片源时长与完整分集不符") -> "官网返回的视频时长与本集不符，请选择其他集或稍后重试。"
-        hint.contains("无直链") || hint.contains("video_model") || hint.contains("片源") -> "该集片源暂时不可用，可重试或选择其他集。"
-        hint.contains("解密") || hint.contains("cenc") || hint.contains("decrypt") ||
-            hint.contains("封装") || hint.contains("媒体校验") || hint.contains("密钥格式") ||
-            hint.contains("媒体索引") || hint.contains("媒体样本") -> "该集媒体格式暂不支持，可重试或选择其他集。"
-        else -> "${action}失败，正在重连，请稍候。"
     }
 }
