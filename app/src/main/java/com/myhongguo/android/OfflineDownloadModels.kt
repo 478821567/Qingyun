@@ -89,3 +89,5 @@ internal const val MIN_CONCURRENT_DOWNLOADS = 1
 internal const val DEFAULT_MAX_CONCURRENT = 2
 internal const val MAX_CONCURRENT_DOWNLOADS = 3
 
+/** Offline download failure surfaced to the UI layer. */
+internal class DownloadFailure(message: String, cause: Throwable? = null) : IOException(message, cause)
