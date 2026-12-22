@@ -4,8 +4,6 @@ import android.content.Context
 import com.hongguo.account.protocol.AccountCredentials
 import com.hongguo.account.protocol.AccountProtocolException
 import com.hongguo.account.protocol.AccountVerificationStage
-import com.hongguo.account.protocol.AppPhoneLogin
-import com.hongguo.account.protocol.CloudAccountClient
 import com.hongguo.account.protocol.CloudFavorite
 import com.hongguo.account.protocol.CloudLike
 import com.hongguo.account.protocol.CloudProfile
@@ -14,7 +12,6 @@ import com.hongguo.account.protocol.CloudReservation
 import com.hongguo.account.protocol.CloudStats
 import com.hongguo.account.protocol.GuessBatch
 import com.hongguo.account.protocol.GuessCursor
-import com.hongguo.account.protocol.GuessFeedClient
 import com.hongguo.account.protocol.GuessImpression
 import com.hongguo.account.protocol.PhoneLogin
 import com.hongguo.account.protocol.RelatedWork
@@ -48,7 +45,6 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /** A small injectable boundary keeps auth, persistence and account-switch tests off the network. */
@@ -83,67 +79,6 @@ internal interface AccountLogin {
     fun send(number: String): PhoneLogin.Sent
     fun verify(code: String): AccountCredentials
     fun cancel()
-}
-
-private fun accountHttp() = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS)
-    .retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
-
-private class LiveAccountGateway(http: OkHttpClient) : AccountGateway {
-    private val client = CloudAccountClient(http)
-    override fun prepareCredentials(credentials: AccountCredentials) = client.prepareCredentials(credentials)
-    override fun profile(credentials: AccountCredentials, onWebsite: (WebsiteProfile) -> Unit) = client.profile(credentials, onWebsite)
-    override fun history(credentials: AccountCredentials) = client.history(credentials)
-    override fun favorites(credentials: AccountCredentials) = client.favorites(credentials)
-    override fun favoriteShelf(credentials: AccountCredentials) = client.favoriteShelf(credentials)
-    override fun reservations(credentials: AccountCredentials, online: Boolean) = client.reservations(credentials, online)
-    override fun reservationsForConfirmation(credentials: AccountCredentials, online: Boolean) =
-        client.reservations(credentials, online, requireComplete = true)
-    override fun readHistory(credentials: AccountCredentials) = client.readHistory(credentials)
-    override fun likes(credentials: AccountCredentials) = client.likes(credentials)
-    override fun stats(credentials: AccountCredentials) = client.stats(credentials)
-    override fun setFavorite(credentials: AccountCredentials, id: String, add: Boolean) = client.setFavorite(credentials, id, add)
-    override fun reserve(credentials: AccountCredentials, work: RelatedWork) = client.reserve(credentials, work)
-    override fun cancelReservation(credentials: AccountCredentials, reservation: CloudReservation, origin: ReservationOrigin) =
-        client.cancelReservation(credentials, reservation, origin)
-    override fun upload(credentials: AccountCredentials, progress: CloudProgress, episodeCount: Int) = client.upload(credentials, progress, episodeCount)
-    private val guess = GuessFeedClient(http)
-    override fun recommendations(credentials: AccountCredentials?, cursor: GuessCursor) = guess.page(credentials, cursor)
-    override fun reportRecommendationImpressions(credentials: AccountCredentials?, impressions: List<GuessImpression>) {
-        guess.reportImpressions(credentials, impressions)
-    }
-    override fun cancelAll() { client.cancelAll(); guess.cancelAll() }
-}
-
-private class LiveAccountLogin(private val http: OkHttpClient, private val smsDevice: SmsDeviceRegistration) : AccountLogin {
-    internal val login = WebLogin(http)
-
-    @Volatile private var cancelled = false
-
-    @Volatile private var phone: AppPhoneLogin? = null
-    override fun qr() = login.qr()
-    override fun poll() = login.poll()
-    override fun credentials() = login.credentials()
-    override fun send(number: String): PhoneLogin.Sent {
-        if (cancelled) throw CancellationException()
-        val attempt = AppPhoneLogin(http, smsDevice.obtain())
-        phone = attempt
-        if (cancelled) {
-            attempt.cancel()
-            throw CancellationException()
-        }
-        return attempt.send(number)
-    }
-    override fun verify(code: String) = checkNotNull(phone).verify(code)
-    override fun cancel() {
-        cancelled = true
-        login.cancel()
-        phone?.cancel()
-    }
-}
-
-private fun liveAccountLoginFactory(http: OkHttpClient, store: AccountStore): () -> AccountLogin {
-    val registration = store.smsDeviceRegistration(CloudAccountClient(http)::registerDevice)
-    return { LiveAccountLogin(http, registration) }
 }
 
 /** Application-owned session. Every async result is fenced by the active session generation. */
