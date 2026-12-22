@@ -78,11 +78,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** ExoPlayer 创建与预载/重试常量。 */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun createVideoPlayer(context: Context, loadControl: LoadControl): ExoPlayer {
     val app = context.applicationContext
     // Keep Media3's PCM conversion and Sonic speed control. Each sink owns its gain history,
     // including when the same player moves from a preview to the episode screen.
     val renderers = object : DefaultRenderersFactory(app) {
+        @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         override fun buildAudioSink(
             context: Context,
             enableFloatOutput: Boolean,

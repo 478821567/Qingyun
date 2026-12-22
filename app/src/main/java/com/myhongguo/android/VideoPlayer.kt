@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun rememberVideoPlayback(
     video: PreparedVideo?,
     initialPositionMs: Long,
@@ -157,6 +158,7 @@ internal fun rememberVideoPlayback(
         ui = videoSnapshot(active, active.playWhenReady || slots.gestureHold, holdForGesture, matchesRequest)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun armFirstFrame(active: ExoPlayer, requestId: Long) {
         slots.frameArmed.set(false)
         slots.frameTargetRequestId.set(requestId)
@@ -175,6 +177,7 @@ internal fun rememberVideoPlayback(
         model.savePosition(current.video.episodeId, pos, current.video.requestId, duration, force = true, completed = ended)
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun syncQueuedSlot(active: ExoPlayer, nextVideo: PreparedVideo?, allowAutoNext: Boolean) {
         val current = slots.current
         val desired = nextVideo?.takeIf { allowAutoNext && current != null && it.requestId != current.video.requestId }
@@ -203,6 +206,7 @@ internal fun rememberVideoPlayback(
      * 后台听剧时视频轨是禁用的，此时被预加载的下一集只有音轨，且切集时不会重新准备视频轨，
      * 表现就是“下一集只有声音没有画面，再下一集正常”。重建槽位是零成本的（还没开始播）。
      */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun refreshQueuedSlot(active: ExoPlayer) {
         val existing = slots.queued ?: return
         val desired = existing.video
@@ -219,6 +223,7 @@ internal fun rememberVideoPlayback(
     }
 
     /** 当前这集是在“禁视频轨”的后台状态下准备好的话，只能重建媒体源才能重新拉起视频轨。 */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun rebuildActiveMedia(active: ExoPlayer) {
         val current = slots.current ?: return
         val position = if (active.playbackState == Player.STATE_ENDED) 0L else active.currentPosition.coerceAtLeast(0)
@@ -248,6 +253,7 @@ internal fun rememberVideoPlayback(
     }
 
     /** 兜底：该有画面却拿不到视频轨时重建一次媒体源，最多两次，避免死循环重建。 */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun ensureVideoRendering(active: ExoPlayer, attempt: Int = 0) {
         if (player !== active || slots.current == null) return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
@@ -264,6 +270,7 @@ internal fun rememberVideoPlayback(
         var frameListener: VideoFrameMetadataListener? = null
         var playerListener: Player.Listener? = null
 
+        @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         fun releasePlayer(returnToFeed: Boolean = false): ImmersivePlaybackMedia? {
             val active = player
             player = null // Invalidate callbacks before cancellation/release, including queued callbacks.
@@ -456,6 +463,7 @@ internal fun rememberVideoPlayback(
             mainHandler.postDelayed(tick, STALL_RECOVERY_MS)
         }
 
+        @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         fun createPlayer() {
             if (!enabled || player != null) return
             var created: ExoPlayer? = null
@@ -771,6 +779,7 @@ internal fun rememberVideoPlayback(
         }
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun bindMedia(
         active: ExoPlayer,
         video: PreparedVideo?,
