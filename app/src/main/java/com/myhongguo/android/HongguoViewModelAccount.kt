@@ -39,6 +39,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.hongguo.account.refresh
 
 /** 账号会话与 Tab 导航相关的 ViewModel 行为。 */
 internal fun HongguoViewModel.onAccountSession(signedIn: Boolean) {

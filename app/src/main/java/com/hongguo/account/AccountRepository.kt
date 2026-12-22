@@ -117,7 +117,7 @@ private class LiveAccountGateway(http: OkHttpClient) : AccountGateway {
 }
 
 private class LiveAccountLogin(private val http: OkHttpClient, private val smsDevice: SmsDeviceRegistration) : AccountLogin {
-    private val login = WebLogin(http)
+    internal val login = WebLogin(http)
     @Volatile private var cancelled = false
     @Volatile private var phone: AppPhoneLogin? = null
     override fun qr() = login.qr()
@@ -149,11 +149,11 @@ private fun liveAccountLoginFactory(http: OkHttpClient, store: AccountStore): ()
 /** Application-owned session. Every async result is fenced by the active session generation. */
 class AccountRepository internal constructor(
     private val persistence: AccountPersistence,
-    private val gateway: AccountGateway,
-    private val loginFactory: () -> AccountLogin,
-    private val scope: CoroutineScope,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val now: () -> Long = System::currentTimeMillis,
+    internal val gateway: AccountGateway,
+    internal val loginFactory: () -> AccountLogin,
+    internal val scope: CoroutineScope,
+    internal val io: CoroutineDispatcher = Dispatchers.IO,
+    internal val now: () -> Long = System::currentTimeMillis,
     private val episodeComments: EpisodeCommentClient = EpisodeCommentClient(accountHttp()),
 ) {
     constructor(context: Context) : this(AccountStore(context), accountHttp())
@@ -166,28 +166,28 @@ class AccountRepository internal constructor(
         episodeComments = EpisodeCommentClient(http),
     )
 
-    private val lock = Any()
-    private val mutableState = MutableStateFlow(AccountState(sessionStatus = AccountSessionStatus.RESTORING, busy = true))
+    internal val lock = Any()
+    internal val mutableState = MutableStateFlow(AccountState(sessionStatus = AccountSessionStatus.RESTORING, busy = true))
     val state: StateFlow<AccountState> = mutableState.asStateFlow()
-    private var disk = AccountDisk()
-    private var generation = 0L
-    private var ownerGeneration = 0L
+    internal var disk = AccountDisk()
+    internal var generation = 0L
+    internal var ownerGeneration = 0L
     private val observationSequence = AtomicLong()
-    private val lastObserved = mutableMapOf<String, PendingProgress>()
+    internal val lastObserved = mutableMapOf<String, PendingProgress>()
     private var forceProgressThroughSequence = -1L
-    private var favoriteRevision = 0L
-    private var reservationRevision = 0L
+    internal var favoriteRevision = 0L
+    internal var reservationRevision = 0L
     private val reservationWrites = Mutex()
-    private var activeLogin: AccountLogin? = null
-    private var loginJob: Job? = null
-    private var refreshJob: Job? = null
+    internal var activeLogin: AccountLogin? = null
+    internal var loginJob: Job? = null
+    internal var refreshJob: Job? = null
     private var progressJob: Job? = null
     private var progressWriting = false
     private var progressTaskId = 0L
     private var countdownJob: Job? = null
     private val favoriteJobs = mutableMapOf<String, Job>()
-    private val lastUploaded = mutableMapOf<String, PendingProgress>()
-    private var lastProgressUploadAt = 0L
+    internal val lastUploaded = mutableMapOf<String, PendingProgress>()
+    internal var lastProgressUploadAt = 0L
 
     val ownerKey: String? get() = synchronized(lock) {
         disk.profile?.id?.takeIf { mutableState.value.sessionStatus == AccountSessionStatus.LOGGED_IN }?.let { "$it:$ownerGeneration" }
@@ -292,17 +292,17 @@ class AccountRepository internal constructor(
         }
     }
 
-    private fun state(change: (AccountState) -> AccountState) = synchronized(lock) { mutableState.value = change(mutableState.value) }
-    private fun current(g: Long) = synchronized(lock) { generation == g }
+    internal fun state(change: (AccountState) -> AccountState) = synchronized(lock) { mutableState.value = change(mutableState.value) }
+    internal fun current(g: Long) = synchronized(lock) { generation == g }
     private fun cacheLocked() = disk.profile?.id?.let { disk.accounts[it] } ?: AccountCache()
-    private fun showCacheLocked(state: AccountState = mutableState.value) {
+    internal fun showCacheLocked(state: AccountState = mutableState.value) {
         val c = cacheLocked()
         mutableState.value = state.copy(profile = disk.profile, history = c.history, favorites = c.favorites, likes = c.likes,
             reservations = c.reservations, reservationOnlineIds = c.reservationOnlineIds,
             reservationReleaseTexts = c.reservationReleaseTexts, syncEnabled = c.syncEnabled,
             favoriteUncertainIds = c.favoriteAttempts.keys, pendingProgressCount = c.pending.size, lastSyncAt = c.lastSyncAt)
     }
-    private fun saveLocked(next: AccountDisk): Boolean = try {
+    internal fun saveLocked(next: AccountDisk): Boolean = try {
         persistence.save(next)
         disk = next
         true
@@ -310,7 +310,7 @@ class AccountRepository internal constructor(
         mutableState.value = mutableState.value.copy(message = "账号资料保存失败，请检查本机空间后重试")
         false
     }
-    private fun cacheChange(g: Long, transform: (AccountCache) -> AccountCache): Boolean = synchronized(lock) {
+    internal fun cacheChange(g: Long, transform: (AccountCache) -> AccountCache): Boolean = synchronized(lock) {
         if (generation != g) return@synchronized false
         val uid = disk.profile?.id ?: return@synchronized false
         val next = transform(cacheLocked())
@@ -319,7 +319,7 @@ class AccountRepository internal constructor(
         true
     }
 
-    private fun resetRequestsLocked() {
+    internal fun resetRequestsLocked() {
         loginJob?.cancel(); refreshJob?.cancel(); progressJob?.cancel()
         progressJob = null; progressWriting = false; progressTaskId++
         favoriteRevision++
@@ -333,288 +333,6 @@ class AccountRepository internal constructor(
     }
 
     /** A canceled scan, verification or old player can never restore a superseded account. */
-    fun cancelLogin() = synchronized(lock) {
-        // Leaving the account screen after success must not invalidate an active player's owner.
-        if (activeLogin == null) return@synchronized
-        generation++
-        resetRequestsLocked()
-    }
-
-    private fun beginLogin(): Pair<Long, AccountLogin> = synchronized(lock) {
-        generation++
-        resetRequestsLocked()
-        val login = loginFactory()
-        activeLogin = login
-        mutableState.value = mutableState.value.copy(message = null, loginDiagnostic = null, busy = true)
-        generation to login
-    }
-
-    fun startQrLogin() {
-        val (g, login) = beginLogin()
-        loginJob = scope.launch(io) {
-            try {
-                val qr = runInterruptible(io) { login.qr() }
-                val expires = now() + qr.expiresIn.coerceIn(0, 600) * 1000L
-                if (!current(g)) return@launch
-                state { it.copy(busy = false, qrBytes = qr.image, qrExpiresAt = expires, qrRemainingSeconds = qr.expiresIn.coerceAtLeast(0)) }
-                while (isActive && current(g) && now() < expires) {
-                    delay(2_000)
-                    if (!current(g) || now() >= expires) break
-                    state { it.copy(qrRemainingSeconds = ((expires - now() + 999) / 1000).coerceAtLeast(0).toInt()) }
-                    if (runInterruptible(io) { login.poll() }) {
-                        val credentials = runInterruptible(io) { login.credentials() }
-                        finishLogin(g, credentials)
-                        return@launch
-                    }
-                }
-                if (current(g)) state { it.copy(qrBytes = null, qrRemainingSeconds = 0, message = "二维码已过期，请手动重新获取") }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { handleLoginFailure(g, error, "扫码登录未完成，请重新获取二维码后再试") }
-        }
-    }
-
-    fun sendSms(phone: String) {
-        val number = try {
-            PhoneLogin.parse(phone)
-        } catch (error: IllegalArgumentException) {
-            state { it.copy(message = error.message ?: "请输入有效手机号") }; return
-        }
-        val (g, login) = synchronized(lock) {
-            if (mutableState.value.busy || now() < disk.smsRetryAt) {
-                updatePhoneCountdownLocked(); return
-            }
-            // Guard is persisted BEFORE the request, including uncertain delivery and process restarts.
-            if (!saveLocked(disk.copy(smsRetryAt = now() + 60_000))) return
-            updatePhoneCountdownLocked()
-            beginLogin()
-        }
-        startCountdown()
-        loginJob = scope.launch(io) {
-            try {
-                val sent = runInterruptible(io) { login.send(number) }
-                if (!current(g)) return@launch
-                synchronized(lock) {
-                    if (generation != g) return@synchronized
-                    saveLocked(disk.copy(smsRetryAt = maxOf(disk.smsRetryAt, now() + sent.retrySeconds.coerceIn(1, 3600) * 1000L)))
-                    updatePhoneCountdownLocked()
-                    mutableState.value = mutableState.value.copy(busy = false, phoneStep = PhoneStep.CODE_SENT,
-                        phoneMasked = sent.maskedMobile)
-                }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { handleLoginFailure(g, error, "验证码发送未获确认，请稍后重新获取") }
-        }
-    }
-
-    fun verifySms(code: String) {
-        val value = code.trim()
-        if (!value.matches(Regex("[0-9]{4,8}"))) { state { it.copy(message = "请输入短信中的验证码") }; return }
-        val pair = synchronized(lock) {
-            if (mutableState.value.busy || mutableState.value.phoneStep != PhoneStep.CODE_SENT) return
-            val login = activeLogin ?: return
-            mutableState.value = mutableState.value.copy(busy = true, phoneStep = PhoneStep.IDLE, message = null)
-            generation to login
-        }
-        loginJob = scope.launch(io) {
-            try { finishLogin(pair.first, runInterruptible(io) { pair.second.verify(value) }) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
-                if (error is PhoneLogin.Failure && error.canRetryCode) {
-                    if (current(pair.first)) state { it.copy(busy = false, phoneStep = PhoneStep.CODE_SENT, message = error.message) }
-                } else handleLoginFailure(pair.first, error, "本次验证未完成，请稍后重新获取验证码")
-            }
-        }
-    }
-
-    fun importCookie(cookie: String) = completeWebLogin(cookie)
-
-    /** An explicit App import has its own authentication proof; a website session is not required. */
-    fun importAppCookie(cookie: String) = completeImportedLogin(cookie, AccountCredentialSource.APP)
-
-    /** Called only with cookies captured from the official HTTPS website or entered by the user. */
-    fun completeWebLogin(cookie: String) = completeImportedLogin(cookie, AccountCredentialSource.WEBSITE)
-
-    private fun completeImportedLogin(cookie: String, source: AccountCredentialSource) {
-        val clean = cookie.trim()
-        if (clean.length !in 1..65_536 || clean.any { it == '\r' || it == '\n' || it == '\u0000' } ||
-            clean.split(';').none { part -> part.substringBefore('=').trim() in setOf("sessionid", "sessionid_ss") && part.substringAfter('=', "").trim().isNotBlank() }) {
-            state { it.copy(message = "未取得完整的登录态，请重新登录") }; return
-        }
-        val (g, _) = beginLogin()
-        loginJob = scope.launch(io) {
-            try { finishLogin(g, AccountCredentials(clean, source = source)) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { handleLoginFailure(g, error, "账号验证请求未完成，请检查网络后重试") }
-        }
-    }
-
-    fun retryWebsiteAccount() {
-        val (g, saved) = synchronized(lock) {
-            if (mutableState.value.busy || disk.profile != null) return
-            val credentials = disk.websiteCredentials ?: return
-            beginLogin().first to credentials
-        }
-        loginJob = scope.launch(io) {
-            try { finishLogin(g, saved) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { handleLoginFailure(g, error, "账号资料读取未完成，请稍后重试", saved) }
-        }
-    }
-
-    private suspend fun finishLogin(g: Long, web: AccountCredentials) {
-        if (!current(g)) return
-        val credentials = runInterruptible(io) { gateway.prepareCredentials(web) }
-        if (!current(g)) return
-        var website: WebsiteProfile? = null
-        val profile = try { runInterruptible(io) { gateway.profile(credentials) { website = it } } }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
-            // PROFILE is reached only after the website has proved its session. Keep that proof
-            // separate from an active cloud owner; retry never requests another SMS or QR.
-            if (credentials.source == AccountCredentialSource.WEBSITE && error is AccountProtocolException &&
-                error.verificationStage == AccountVerificationStage.PROFILE) synchronized(lock) {
-                if (generation == g && disk.profile == null) {
-                    if (!saveLocked(disk.copy(websiteCredentials = credentials, websiteProfile = website))) {
-                        throw AccountProtocolException("官网会话未能保存，请检查本机空间后重试",
-                            verificationStage = AccountVerificationStage.PROFILE, diagnostic = error.diagnostic)
-                    }
-                    mutableState.value = mutableState.value.copy(sessionStatus = AccountSessionStatus.WEBSITE_ONLY,
-                        websiteProfile = website, localClearFailed = false)
-                }
-            }
-            throw error
-        }
-        if (!validBusinessAccountId(profile.id)) throw AccountProtocolException("未取得有效的红果账号身份，请重新验证",
-            verificationStage = AccountVerificationStage.PROFILE)
-        synchronized(lock) {
-            if (generation != g) return
-            if (!saveLocked(disk.copy(credentials = credentials, profile = profile, websiteCredentials = null, websiteProfile = null))) {
-                mutableState.value = mutableState.value.copy(busy = false); return
-            }
-            ownerGeneration++
-            lastUploaded.clear(); lastObserved.clear(); lastProgressUploadAt = 0
-            activeLogin?.cancel(); activeLogin = null
-            showCacheLocked(mutableState.value.copy(websiteProfile = null, sessionStatus = AccountSessionStatus.LOGGED_IN,
-                busy = false, qrBytes = null, qrExpiresAt = 0, qrRemainingSeconds = 0, phoneStep = PhoneStep.IDLE,
-                historyError = null, favoritesError = null, reservationsError = null, loginDiagnostic = null, localClearFailed = false,
-                message = null))
-        }
-        refresh()
-    }
-
-    private fun restore() {
-        val g = synchronized(lock) { generation }
-        refreshJob?.cancel()
-        refreshJob = scope.launch(io) {
-            val credentials = synchronized(lock) { disk.credentials } ?: return@launch
-            try {
-                val profile = runInterruptible(io) { gateway.profile(credentials) }
-                synchronized(lock) {
-                    if (generation != g) return@launch
-                    if (!validBusinessAccountId(profile.id) || profile.id != disk.profile?.id) throw AccountProtocolException("账号身份已变化", requiresLogin = true)
-                    if (!saveLocked(disk.copy(profile = profile))) return@launch
-                    mutableState.value = mutableState.value.copy(sessionStatus = AccountSessionStatus.LOGGED_IN, profile = profile,
-                        message = null, loginDiagnostic = null, localClearFailed = false)
-                }
-                refreshLists(g, credentials)
-                scheduleProgress(false)
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
-                if (!current(g)) return@launch
-                if (requiresLogin(error)) invalidate(g)
-                else state { it.copy(sessionStatus = AccountSessionStatus.NEEDS_VERIFICATION, busy = false,
-                    loginDiagnostic = (error as? AccountProtocolException)?.diagnostic,
-                    message = loginFailureMessage(error, "账号验证未完成") + "；已保留本机登录态与片单，可点击重新验证") }
-            }
-        }
-    }
-
-    fun refresh() {
-        if (mutableState.value.sessionStatus == AccountSessionStatus.WEBSITE_ONLY) { retryWebsiteAccount(); return }
-        if (mutableState.value.sessionStatus in setOf(AccountSessionStatus.NEEDS_VERIFICATION, AccountSessionStatus.RESTORING)) { restore(); return }
-        val pair = synchronized(lock) {
-            if (mutableState.value.sessionStatus != AccountSessionStatus.LOGGED_IN) return
-            generation to (disk.credentials ?: return)
-        }
-        refreshJob?.cancel()
-        refreshJob = scope.launch(io) {
-            refreshLists(pair.first, pair.second)
-            if (current(pair.first)) scheduleProgress(true)
-        }
-    }
-
-    private suspend fun refreshLists(g: Long, credentials: AccountCredentials) {
-        if (!current(g)) return
-        state { it.copy(busy = true) }
-        var anySuccess = false
-        for (section in AccountSection.entries) {
-            if (!current(g)) return
-            try {
-                when (section) {
-                    AccountSection.HISTORY -> {
-                        val progress = runInterruptible(io) { gateway.history(credentials) }
-                        // Watch records add works the progress list leaves out; a failure there keeps the progress list.
-                        val records = try { runInterruptible(io) { gateway.readHistory(credentials) } }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { emptyList() }
-                        val rows = (progress + records).map(::historyEntry)
-                        cacheChange(g) { cache ->
-                            // Preserve a newer local observation and any queued update while reads are in flight.
-                            // A detail batch can miss series; known names and posters survive, placeholders do not.
-                            cache.copy(history = normalizeHistory(LibraryCodec.latestHistory(cache.history + rows)))
-                        }
-                        if (current(g)) state { it.copy(historyError = null) }
-                    }
-                    AccountSection.FAVORITES -> {
-                        val readRevision = synchronized(lock) { favoriteRevision }
-                        val rows = runInterruptible(io) { gateway.favorites(credentials) }.map(::favoriteEntry)
-                        synchronized(lock) {
-                            // A list read started before/during a confirmed write must not restore the old shelf.
-                            if (generation == g && favoriteRevision == readRevision && mutableState.value.favoriteBusyIds.isEmpty()) {
-                                cacheChange(g) { it.copy(favorites = normalizeFavorites(rows, it.favorites)) }
-                            }
-                        }
-                        if (current(g)) state { it.copy(favoritesError = null) }
-                    }
-                    AccountSection.LIKES -> {
-                        val rows = runInterruptible(io) { gateway.likes(credentials) }.map(::likeEntry).take(200)
-                        cacheChange(g) { it.copy(likes = backfilled(rows, it.likes)) }
-                        if (current(g)) state { it.copy(likesError = null) }
-                    }
-                    AccountSection.RESERVATIONS -> {
-                        val readRevision = synchronized(lock) { reservationRevision }
-                        val upcoming = runInterruptible(io) { gateway.reservations(credentials, false) }
-                        val online = runInterruptible(io) { gateway.reservations(credentials, true) }
-                        synchronized(lock) {
-                            // A refresh begun before a reservation change must not restore the old list.
-                            if (generation == g && reservationRevision == readRevision && mutableState.value.reservationBusyIds.isEmpty()) {
-                                if (saveReservations(g, upcoming, online)) state { it.copy(reservationsError = null) }
-                            }
-                        }
-                    }
-                }
-                anySuccess = true
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
-                if (!current(g)) return
-                if (requiresLogin(error)) { invalidate(g); return }
-                state { current -> when (section) {
-                    AccountSection.HISTORY -> current.copy(historyError = "历史读取失败，已保留上次记录")
-                    AccountSection.FAVORITES -> current.copy(favoritesError = "收藏读取失败，已保留上次记录")
-                    AccountSection.LIKES -> current.copy(likesError = "点赞读取失败，已保留上次记录")
-                    AccountSection.RESERVATIONS -> current.copy(reservationsError = "预约读取失败，已保留上次记录")
-                } }
-            }
-        }
-        val stats = try { runInterruptible(io) { gateway.stats(credentials) } }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { null }
-        if (current(g)) {
-            if (stats != null) state { it.copy(stats = stats) }
-            if (anySuccess) cacheChange(g) { it.copy(lastSyncAt = now()) }
-            state { it.copy(busy = false) }
-        }
-    }
-
     fun selectSection(section: AccountSection) = state { it.copy(selectedSection = section) }
     fun consumeMessage() = state { it.copy(message = null) }
 
@@ -838,7 +556,7 @@ class AccountRepository internal constructor(
         return upcoming + online
     }
 
-    private fun saveReservations(g: Long, upcoming: List<CloudReservation>, online: List<CloudReservation>): Boolean {
+    internal fun saveReservations(g: Long, upcoming: List<CloudReservation>, online: List<CloudReservation>): Boolean {
         val rows = (upcoming + online).distinctBy { it.series.id }
         if (!cacheChange(g) { it.copy(reservations = rows.map(::reservationEntry),
             reservationOnlineIds = online.map { row -> row.series.id }.toSet(), reservationReleaseTexts = releaseTexts(upcoming)) }) return false
@@ -926,7 +644,7 @@ class AccountRepository internal constructor(
         }
     }
 
-    private fun scheduleProgress(force: Boolean) {
+    internal fun scheduleProgress(force: Boolean) {
         synchronized(lock) {
             if (ownerKey == null || !cacheLocked().syncEnabled || cacheLocked().pending.isEmpty()) return
             if (progressJob?.isActive == true) {
@@ -1019,7 +737,7 @@ class AccountRepository internal constructor(
             })
     }
 
-    private fun invalidate(g: Long) = synchronized(lock) {
+    internal fun invalidate(g: Long) = synchronized(lock) {
         if (generation != g) return@synchronized
         generation++
         ownerGeneration++
@@ -1036,10 +754,10 @@ class AccountRepository internal constructor(
         })
     }
 
-    private fun updatePhoneCountdownLocked() {
+    internal fun updatePhoneCountdownLocked() {
         mutableState.value = mutableState.value.copy(phoneRemainingSeconds = ((disk.smsRetryAt - now() + 999) / 1000).coerceIn(0, 3600).toInt())
     }
-    private fun startCountdown() {
+    internal fun startCountdown() {
         if (countdownJob?.isActive == true) return
         countdownJob = scope.launch(io) {
             while (isActive) {
@@ -1050,9 +768,9 @@ class AccountRepository internal constructor(
         }
     }
 
-    private fun requiresLogin(error: Exception) = error is AccountProtocolException && error.requiresLogin
+    internal fun requiresLogin(error: Exception) = error is AccountProtocolException && error.requiresLogin
 
-    private fun handleLoginFailure(g: Long, error: Exception, fallback: String,
+    internal fun handleLoginFailure(g: Long, error: Exception, fallback: String,
                                    websiteToClear: AccountCredentials? = null) = synchronized(lock) {
         if (generation != g) return@synchronized
         var clearFailed = mutableState.value.localClearFailed
@@ -1070,7 +788,7 @@ class AccountRepository internal constructor(
             message = loginFailureMessage(error, fallback))
     }
 
-    private fun loginFailureMessage(error: Exception, fallback: String): String = when (error) {
+    internal fun loginFailureMessage(error: Exception, fallback: String): String = when (error) {
         // Only these two types contain locally generated, credential-free messages.
         is AccountProtocolException -> error.verificationStage?.let { "${it.label}：" }.orEmpty() +
             (error.message ?: fallback)
@@ -1114,8 +832,8 @@ class AccountRepository internal constructor(
         fun cloudProgress(pending: PendingProgress) = pending.entry.let { entry -> CloudProgress(
             Series(entry.card.id, entry.card.title, entry.card.cover, entry.card.summary, "全 ${entry.card.episodeCount} 集"),
             entry.episodeId, entry.episodeIndex - 1, entry.positionMs, pending.durationMs, entry.updatedAt, entry.card.episodeCount) }
-        private fun normalizeHistory(rows: List<LibraryEntry>) = LibraryCodec.normalize(LibrarySnapshot(history = rows)).history
-        private fun normalizeFavorites(rows: List<LibraryEntry>, cached: List<LibraryEntry>, selected: DramaCard? = null): List<LibraryEntry> {
+        internal fun normalizeHistory(rows: List<LibraryEntry>) = LibraryCodec.normalize(LibrarySnapshot(history = rows)).history
+        internal fun normalizeFavorites(rows: List<LibraryEntry>, cached: List<LibraryEntry>, selected: DramaCard? = null): List<LibraryEntry> {
             val byId = cached.associateBy { it.card.id }
             val selectedEntry = selected?.let { LibraryEntry(it) }
             val favorites = rows.map { row ->

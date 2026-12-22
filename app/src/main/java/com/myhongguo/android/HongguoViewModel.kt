@@ -38,6 +38,8 @@ import com.myhongguo.android.comments.SeriesReviewApi
 import com.myhongguo.android.comments.SeriesReviewPage
 import com.myhongguo.android.danmaku.DanmakuPrefs
 import com.myhongguo.android.danmaku.DanmakuSettings
+import com.hongguo.account.refresh
+import com.hongguo.account.restore
 
 internal val mediaCleanup = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
