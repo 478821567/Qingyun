@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -113,63 +111,26 @@ internal fun DownloadManagerScreen(
 
     Column(Modifier.fillMaxSize().testTag("downloads_screen").padding(horizontal = 16.dp)) {
         // Header bar with quick Edit / Settings actions
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) {
-                if (selectedDrama == null) {
-                    PageHeader("下载管理", "返回我的", "downloads_back") {
-                        selectedDramaId = null
-                        onBack()
-                    }
-                } else {
-                    PageHeader("缓存详情", "返回下载管理", "download_series_back") {
-                        editing = false
-                        selectedTaskIds = emptyList()
-                        selectedDramaId = null
-                    }
+        DownloadsHeaderBar(
+            atDramaLevel = selectedDrama != null,
+            hasDramas = dramas.isNotEmpty(),
+            editing = editing,
+            showSettings = selectedDrama == null && onOpenSettings != null && !editing,
+            onBack = onBack,
+            onBackToLevel1 = {
+                editing = false
+                selectedTaskIds = emptyList()
+                selectedDramaId = null
+            },
+            onToggleEditing = {
+                editing = !editing
+                if (!editing) {
+                    selectedSeriesIds = emptyList()
+                    selectedTaskIds = emptyList()
                 }
-            }
-            if (dramas.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (editing) Orange else SoftOrange)
-                        .clickable {
-                            editing = !editing
-                            if (!editing) {
-                                selectedSeriesIds = emptyList()
-                                selectedTaskIds = emptyList()
-                            }
-                        }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .testTag("downloads_edit_toggle"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (editing) "完成" else "管理",
-                        color = if (editing) OnOrange else AccentInk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            if (selectedDrama == null && onOpenSettings != null && !editing) {
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Cream)
-                        .clickable(onClick = onOpenSettings)
-                        .testTag("downloads_open_settings"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(AppIconsMedia.Settings, contentDescription = "下载设置", tint = Ink, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
+            },
+            onOpenSettings = { onOpenSettings?.invoke() },
+        )
 
         // Error banner
         (permissionError ?: errorNotice)?.let { message ->
