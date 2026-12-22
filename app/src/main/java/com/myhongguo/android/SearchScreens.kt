@@ -659,42 +659,6 @@ internal fun DramaResult(
     }
 }
 
-internal const val DramaPosterRatio = 7f / 10f
-
-@Composable
-internal fun PosterImage(url: String, modifier: Modifier, contentScale: ContentScale = ContentScale.Fit) {
-    if (url.isNotBlank()) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
-            contentDescription = null,
-            modifier = modifier,
-            contentScale = contentScale,
-        )
-    }
-}
-
-@Composable
-internal fun Cover(url: String, title: String, modifier: Modifier, contentScale: ContentScale = ContentScale.Crop) {
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(Cream), Alignment.Center) {
-        Icon(AppIcons.Movie, null, tint = Muted.copy(alpha = .45f), modifier = Modifier.size(28.dp))
-        PosterImage(url, Modifier.fillMaxSize(), contentScale)
-    }
-}
-
-@Composable
-internal fun FailurePanel(message: String, onRetry: () -> Unit, tag: String = "retry_request") {
-    Surface(color = NoticeBackground, shape = RoundedCornerShape(16.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(message, modifier = Modifier.weight(1f), color = NoticeText, fontSize = 14.sp, lineHeight = 22.sp)
-            TextButton(onClick = onRetry, modifier = Modifier.testTag(tag)) { Text("重试", fontSize = 14.sp) }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchHistorySection(
