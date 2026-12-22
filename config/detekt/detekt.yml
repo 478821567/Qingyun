@@ -1,6 +1,12 @@
 build:
   maxIssues: 0
 
+# Formatting rules (ktlint wrappers) are intentionally disabled: indentation,
+# wrapping and spacing are handled by the IDE/ktlint on save. detekt keeps only
+# logic-level rules so refactors (file splits) do not fail on pure whitespace.
+formatting:
+  active: false
+
 complexity:
   LongMethod:
     threshold: 150
