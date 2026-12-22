@@ -3,8 +3,6 @@ package com.myhongguo.android
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * 全应用统一的圆润矢量图标库（24×24 视框，圆头圆角描边 + 饱满圆角实心变体）。
@@ -221,431 +219,43 @@ internal object AppIcons {
 
     // ==================== 播放与媒体控制 ====================
 
-    val Play: ImageVector by lazy {
-        icon("Play") {
-            strokePath {
-                roundedPolygon(
-                    listOf(7.2f to 5.2f, 18.8f to 12f, 7.2f to 18.8f),
-                    cornerRadius = { 1.85f },
-                )
-            }
-        }
-    }
+    // ==================== 播放控制图标（实现在 AppIconsPlayback） ====================
 
-    val PlayFilled: ImageVector by lazy {
-        icon("PlayFilled") {
-            fillPath {
-                roundedPolygon(
-                    listOf(6.8f to 4.8f, 19.2f to 12f, 6.8f to 19.2f),
-                    cornerRadius = { 2.0f },
-                )
-            }
-        }
-    }
+    val Play: ImageVector get() = AppIconsPlayback.Play
+    val PlayFilled: ImageVector get() = AppIconsPlayback.PlayFilled
+    val PlayCircle: ImageVector get() = AppIconsPlayback.PlayCircle
+    val Pause: ImageVector get() = AppIconsPlayback.Pause
+    val SkipNext: ImageVector get() = AppIconsPlayback.SkipNext
+    val FastForward: ImageVector get() = AppIconsPlayback.FastForward
+    val PictureInPicture: ImageVector get() = AppIconsPlayback.PictureInPicture
+    val FullscreenExit: ImageVector get() = AppIconsPlayback.FullscreenExit
+    val ScreenRotation: ImageVector get() = AppIconsPlayback.ScreenRotation
+    val Lock: ImageVector get() = AppIconsPlayback.Lock
+    val LockOpen: ImageVector get() = AppIconsPlayback.LockOpen
+    val Brightness: ImageVector get() = AppIconsPlayback.Brightness
+    val VolumeUp: ImageVector get() = AppIconsPlayback.VolumeUp
+    val VolumeDown: ImageVector get() = AppIconsPlayback.VolumeDown
+    val VolumeOff: ImageVector get() = AppIconsPlayback.VolumeOff
+    val Bolt: ImageVector get() = AppIconsPlayback.Bolt
+    val Movie: ImageVector get() = AppIconsPlayback.Movie
 
-    val PlayCircle: ImageVector by lazy {
-        icon("PlayCircle") {
-            strokePath { circle(12f, 12f, 8.9f) }
-            fillPath {
-                roundedPolygon(
-                    listOf(10.0f to 8.6f, 16.0f to 12f, 10.0f to 15.4f),
-                    cornerRadius = { 0.95f },
-                )
-            }
-        }
-    }
+    // ==================== 操作与方向图标（实现在 AppIconsAction） ====================
 
-    val Pause: ImageVector by lazy {
-        icon("Pause") {
-            fillPath {
-                roundRect(6.4f, 5.2f, 10.2f, 18.8f, 1.9f)
-                roundRect(13.8f, 5.2f, 17.6f, 18.8f, 1.9f)
-            }
-        }
-    }
-
-    val SkipNext: ImageVector by lazy {
-        icon("SkipNext") {
-            fillPath {
-                roundedPolygon(
-                    listOf(5.6f to 6.0f, 14.8f to 12f, 5.6f to 18.0f),
-                    cornerRadius = { 1.45f },
-                )
-                roundRect(16.1f, 6.0f, 18.5f, 18.0f, 1.2f)
-            }
-        }
-    }
-
-    val FastForward: ImageVector by lazy {
-        icon("FastForward") {
-            fillPath {
-                roundedPolygon(
-                    listOf(3.8f to 6.9f, 11.4f to 12f, 3.8f to 17.1f),
-                    cornerRadius = { 1.15f },
-                )
-                roundedPolygon(
-                    listOf(12.6f to 6.9f, 20.2f to 12f, 12.6f to 17.1f),
-                    cornerRadius = { 1.15f },
-                )
-            }
-        }
-    }
-
-    val PictureInPicture: ImageVector by lazy {
-        icon("PictureInPicture") {
-            strokePath { roundRect(2.8f, 4.7f, 21.2f, 19.3f, 3.1f) }
-            fillPath { roundRect(11.6f, 11.5f, 18.6f, 16.7f, 1.55f) }
-        }
-    }
-
-    val FullscreenExit: ImageVector by lazy {
-        icon("FullscreenExit") {
-            strokePath(width = 1.9f) {
-                moveTo(4.2f, 9.2f); lineTo(7.4f, 9.2f); quadTo(9.2f, 9.2f, 9.2f, 7.4f); lineTo(9.2f, 4.2f)
-                moveTo(19.8f, 9.2f); lineTo(16.6f, 9.2f); quadTo(14.8f, 9.2f, 14.8f, 7.4f); lineTo(14.8f, 4.2f)
-                moveTo(4.2f, 14.8f); lineTo(7.4f, 14.8f); quadTo(9.2f, 14.8f, 9.2f, 16.6f); lineTo(9.2f, 19.8f)
-                moveTo(19.8f, 14.8f); lineTo(16.6f, 14.8f); quadTo(14.8f, 14.8f, 14.8f, 16.6f); lineTo(14.8f, 19.8f)
-            }
-        }
-    }
-
-    val ScreenRotation: ImageVector by lazy {
-        icon("ScreenRotation") {
-            strokePath {
-                roundedPolygon(
-                    listOf(10.5f to 5.6f, 18.4f to 13.5f, 13.5f to 18.4f, 5.6f to 10.5f),
-                    cornerRadius = { 1.6f },
-                )
-                moveTo(15.2f, 3.8f)
-                arcTo(8.8f, 8.8f, 0f, false, true, 20.4f, 10.0f)
-                moveTo(20.7f, 7.3f); lineTo(20.5f, 10.2f); lineTo(17.7f, 9.4f)
-                moveTo(8.8f, 20.2f)
-                arcTo(8.8f, 8.8f, 0f, false, true, 3.6f, 14.0f)
-                moveTo(3.3f, 16.7f); lineTo(3.5f, 13.8f); lineTo(6.3f, 14.6f)
-            }
-        }
-    }
-
-    val Lock: ImageVector by lazy {
-        icon("Lock") {
-            strokePath {
-                roundRect(5.2f, 10.6f, 18.8f, 20.2f, 3.0f)
-                moveTo(8.2f, 10.6f)
-                lineTo(8.2f, 7.8f)
-                arcTo(3.8f, 3.8f, 0f, false, true, 15.8f, 7.8f)
-                lineTo(15.8f, 10.6f)
-            }
-            fillPath { circle(12f, 15.4f, 1.35f) }
-        }
-    }
-
-    val LockOpen: ImageVector by lazy {
-        icon("LockOpen") {
-            strokePath {
-                roundRect(5.2f, 10.6f, 18.8f, 20.2f, 3.0f)
-                moveTo(8.2f, 10.6f)
-                lineTo(8.2f, 7.6f)
-                arcTo(3.8f, 3.8f, 0f, false, true, 15.5f, 6.2f)
-            }
-            fillPath { circle(12f, 15.4f, 1.35f) }
-        }
-    }
-
-    val Brightness: ImageVector by lazy {
-        icon("Brightness") {
-            strokePath {
-                circle(12f, 12f, 4.1f)
-                for (i in 0 until 8) {
-                    val rad = Math.toRadians(i * 45.0)
-                    val dx = cos(rad).toFloat()
-                    val dy = sin(rad).toFloat()
-                    moveTo(12f + dx * 6.9f, 12f + dy * 6.9f)
-                    lineTo(12f + dx * 9.0f, 12f + dy * 9.0f)
-                }
-            }
-        }
-    }
-
-    val VolumeUp: ImageVector by lazy {
-        icon("VolumeUp") {
-            strokePath {
-                roundedPolygon(
-                    listOf(
-                        4.0f to 9.3f,
-                        7.6f to 9.3f,
-                        12.4f to 5.4f,
-                        12.4f to 18.6f,
-                        7.6f to 14.7f,
-                        4.0f to 14.7f,
-                    ),
-                    cornerRadius = { 0.85f },
-                )
-                moveTo(15.6f, 9.2f)
-                arcTo(4.0f, 4.0f, 0f, false, true, 15.6f, 14.8f)
-                moveTo(18.2f, 6.7f)
-                arcTo(7.3f, 7.3f, 0f, false, true, 18.2f, 17.3f)
-            }
-        }
-    }
-
-    val VolumeDown: ImageVector by lazy {
-        icon("VolumeDown") {
-            strokePath {
-                roundedPolygon(
-                    listOf(
-                        4.0f to 9.3f,
-                        7.6f to 9.3f,
-                        12.4f to 5.4f,
-                        12.4f to 18.6f,
-                        7.6f to 14.7f,
-                        4.0f to 14.7f,
-                    ),
-                    cornerRadius = { 0.85f },
-                )
-                moveTo(15.8f, 9.2f)
-                arcTo(4.0f, 4.0f, 0f, false, true, 15.8f, 14.8f)
-            }
-        }
-    }
-
-    val VolumeOff: ImageVector by lazy {
-        icon("VolumeOff") {
-            strokePath {
-                roundedPolygon(
-                    listOf(
-                        4.0f to 9.3f,
-                        7.6f to 9.3f,
-                        12.4f to 5.4f,
-                        12.4f to 18.6f,
-                        7.6f to 14.7f,
-                        4.0f to 14.7f,
-                    ),
-                    cornerRadius = { 0.85f },
-                )
-                moveTo(15.7f, 9.4f); lineTo(20.1f, 14.6f)
-                moveTo(20.1f, 9.4f); lineTo(15.7f, 14.6f)
-            }
-        }
-    }
-
-    val Bolt: ImageVector by lazy {
-        icon("Bolt") {
-            fillPath {
-                roundedPolygon(
-                    listOf(
-                        13.6f to 2.6f,
-                        5.8f to 13.0f,
-                        11.3f to 13.0f,
-                        10.2f to 21.4f,
-                        18.2f to 10.9f,
-                        12.7f to 10.9f,
-                    ),
-                    cornerRadius = { 0.7f },
-                )
-            }
-        }
-    }
-
-    val Movie: ImageVector by lazy {
-        icon("Movie") {
-            strokePath {
-                roundRect(3.2f, 4.8f, 20.8f, 19.2f, 3.1f)
-                moveTo(3.4f, 9.5f); lineTo(20.6f, 9.5f)
-                moveTo(8.4f, 5.0f); lineTo(6.8f, 9.4f)
-                moveTo(13.2f, 5.0f); lineTo(11.6f, 9.4f)
-                moveTo(18.0f, 5.0f); lineTo(16.4f, 9.4f)
-            }
-        }
-    }
-
-    // ==================== 方向与基础操作 ====================
-
-    val ChevronRight: ImageVector by lazy {
-        icon("ChevronRight", autoMirror = true) {
-            strokePath(width = 1.9f) {
-                moveTo(9.4f, 6.4f)
-                lineTo(14.3f, 11.3f)
-                quadTo(15.0f, 12f, 14.3f, 12.7f)
-                lineTo(9.4f, 17.6f)
-            }
-        }
-    }
-
-    val ChevronLeft: ImageVector by lazy {
-        icon("ChevronLeft", autoMirror = true) {
-            strokePath(width = 1.9f) {
-                moveTo(14.6f, 6.4f)
-                lineTo(9.7f, 11.3f)
-                quadTo(9.0f, 12f, 9.7f, 12.7f)
-                lineTo(14.6f, 17.6f)
-            }
-        }
-    }
-
-    val ExpandMore: ImageVector by lazy {
-        icon("ExpandMore") {
-            strokePath(width = 1.9f) {
-                moveTo(6.4f, 9.4f)
-                lineTo(11.3f, 14.3f)
-                quadTo(12f, 15.0f, 12.7f, 14.3f)
-                lineTo(17.6f, 9.4f)
-            }
-        }
-    }
-
-    val ExpandLess: ImageVector by lazy {
-        icon("ExpandLess") {
-            strokePath(width = 1.9f) {
-                moveTo(6.4f, 14.6f)
-                lineTo(11.3f, 9.7f)
-                quadTo(12f, 9.0f, 12.7f, 9.7f)
-                lineTo(17.6f, 14.6f)
-            }
-        }
-    }
-
-    val ArrowBack: ImageVector by lazy {
-        icon("ArrowBack", autoMirror = true) {
-            strokePath(width = 1.9f) {
-                moveTo(19.0f, 12f)
-                lineTo(5.6f, 12f)
-                moveTo(11.0f, 6.5f)
-                lineTo(6.1f, 11.4f)
-                quadTo(5.4f, 12f, 6.1f, 12.6f)
-                lineTo(11.0f, 17.5f)
-            }
-        }
-    }
-
-    val Close: ImageVector by lazy {
-        icon("Close") {
-            strokePath(width = 1.9f) {
-                moveTo(6.6f, 6.6f); lineTo(17.4f, 17.4f)
-                moveTo(17.4f, 6.6f); lineTo(6.6f, 17.4f)
-            }
-        }
-    }
-
-    val Check: ImageVector by lazy {
-        icon("Check") {
-            strokePath(width = 2.05f) {
-                moveTo(5.2f, 12.5f)
-                lineTo(9.4f, 16.7f)
-                quadTo(10.0f, 17.3f, 10.6f, 16.7f)
-                lineTo(18.8f, 7.6f)
-            }
-        }
-    }
-
-    val CheckCircle: ImageVector by lazy {
-        icon("CheckCircle") {
-            strokePath {
-                circle(12f, 12f, 8.9f)
-                moveTo(8.3f, 12.2f)
-                lineTo(10.7f, 14.6f)
-                quadTo(11.1f, 15.0f, 11.5f, 14.6f)
-                lineTo(15.9f, 9.6f)
-            }
-        }
-    }
-
-    val Refresh: ImageVector by lazy {
-        icon("Refresh") {
-            strokePath(width = 1.85f) {
-                moveTo(19.6f, 12.4f)
-                arcTo(7.7f, 7.7f, 0f, true, true, 17.5f, 6.6f)
-                lineTo(19.5f, 8.4f)
-                moveTo(19.7f, 4.4f)
-                lineTo(19.7f, 8.5f)
-                lineTo(15.6f, 8.5f)
-            }
-        }
-    }
-
-    val Search: ImageVector by lazy {
-        icon("Search") {
-            strokePath(width = 1.85f) {
-                circle(10.8f, 10.8f, 6.6f)
-                moveTo(15.7f, 15.7f)
-                lineTo(20.0f, 20.0f)
-            }
-        }
-    }
-
-    val Tune: ImageVector by lazy {
-        icon("Tune") {
-            strokePath {
-                moveTo(3.8f, 6.6f); lineTo(7.0f, 6.6f)
-                moveTo(11.6f, 6.6f); lineTo(20.2f, 6.6f)
-                circle(9.3f, 6.6f, 2.2f)
-
-                moveTo(3.8f, 12f); lineTo(12.6f, 12f)
-                moveTo(17.2f, 12f); lineTo(20.2f, 12f)
-                circle(14.9f, 12f, 2.2f)
-
-                moveTo(3.8f, 17.4f); lineTo(8.2f, 17.4f)
-                moveTo(12.8f, 17.4f); lineTo(20.2f, 17.4f)
-                circle(10.5f, 17.4f, 2.2f)
-            }
-        }
-    }
-
-    val SwapVert: ImageVector by lazy {
-        icon("SwapVert") {
-            strokePath(width = 1.85f) {
-                moveTo(8.4f, 18.6f); lineTo(8.4f, 5.6f)
-                moveTo(5.2f, 8.8f); lineTo(8.4f, 5.6f); lineTo(11.6f, 8.8f)
-                moveTo(15.6f, 5.4f); lineTo(15.6f, 18.4f)
-                moveTo(12.4f, 15.2f); lineTo(15.6f, 18.4f); lineTo(18.8f, 15.2f)
-            }
-        }
-    }
-
-    val SwapHoriz: ImageVector by lazy {
-        icon("SwapHoriz") {
-            strokePath(width = 1.85f) {
-                moveTo(5.4f, 8.4f); lineTo(18.4f, 8.4f)
-                moveTo(15.2f, 5.2f); lineTo(18.4f, 8.4f); lineTo(15.2f, 11.6f)
-                moveTo(18.6f, 15.6f); lineTo(5.6f, 15.6f)
-                moveTo(8.8f, 12.4f); lineTo(5.6f, 15.6f); lineTo(8.8f, 18.8f)
-            }
-        }
-    }
-
-    val MoreVert: ImageVector by lazy {
-        icon("MoreVert") {
-            fillPath {
-                circle(12f, 6.2f, 1.65f)
-                circle(12f, 12f, 1.65f)
-                circle(12f, 17.8f, 1.65f)
-            }
-        }
-    }
-
-    val MoreHoriz: ImageVector by lazy {
-        icon("MoreHoriz") {
-            fillPath {
-                circle(6.2f, 12f, 1.65f)
-                circle(12f, 12f, 1.65f)
-                circle(17.8f, 12f, 1.65f)
-            }
-        }
-    }
-
-    val Add: ImageVector by lazy {
-        icon("Add") {
-            strokePath(width = 1.9f) {
-                moveTo(12f, 5.8f); lineTo(12f, 18.2f)
-                moveTo(5.8f, 12f); lineTo(18.2f, 12f)
-            }
-        }
-    }
-
-    val Remove: ImageVector by lazy {
-        icon("Remove") {
-            strokePath(width = 1.9f) {
-                moveTo(5.8f, 12f); lineTo(18.2f, 12f)
-            }
-        }
-    }
+    val ChevronRight: ImageVector get() = AppIconsAction.ChevronRight
+    val ChevronLeft: ImageVector get() = AppIconsAction.ChevronLeft
+    val ExpandMore: ImageVector get() = AppIconsAction.ExpandMore
+    val ExpandLess: ImageVector get() = AppIconsAction.ExpandLess
+    val ArrowBack: ImageVector get() = AppIconsAction.ArrowBack
+    val Close: ImageVector get() = AppIconsAction.Close
+    val Check: ImageVector get() = AppIconsAction.Check
+    val CheckCircle: ImageVector get() = AppIconsAction.CheckCircle
+    val Refresh: ImageVector get() = AppIconsAction.Refresh
+    val Search: ImageVector get() = AppIconsAction.Search
+    val Tune: ImageVector get() = AppIconsAction.Tune
+    val SwapVert: ImageVector get() = AppIconsAction.SwapVert
+    val SwapHoriz: ImageVector get() = AppIconsAction.SwapHoriz
+    val MoreVert: ImageVector get() = AppIconsAction.MoreVert
+    val MoreHoriz: ImageVector get() = AppIconsAction.MoreHoriz
+    val Add: ImageVector get() = AppIconsAction.Add
+    val Remove: ImageVector get() = AppIconsAction.Remove
 }
