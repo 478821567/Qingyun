@@ -1,19 +1,13 @@
 package com.myhongguo.android
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,8 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,7 +25,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,13 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -63,7 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hongguo.account.AccountState
 import com.hongguo.account.AccountViewModel
 import kotlinx.coroutines.launch
-import java.util.Locale
+
 /** 三套手机主题共用的片单频道。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -443,225 +429,4 @@ private fun CinemaChasePage(
             }
         }
     }
-}
-
-@Composable
-private fun CinemaPosterTile(
-    progressEntry: LibraryEntry,
-    following: FollowingEntry?,
-    history: Boolean,
-    managing: Boolean,
-    itemTag: String,
-    removeTag: String,
-    modifier: Modifier,
-    onOpen: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    val card = progressEntry.card
-    val serial = following?.takeIf { it.serializing != false }
-    val badgeText = when {
-        serial?.isCaughtUp(progressEntry) == true -> "已追平"
-        !history && serial != null -> "更新至 ${card.episodeCount} 集"
-        else -> progressEntry.completedCaption
-    } ?: when {
-        progressEntry.episodeIndex > 0 && card.episodeCount > 0 ->
-            "看至 ${progressEntry.episodeIndex}/${card.episodeCount} 集"
-        progressEntry.episodeIndex > 0 ->
-            "第 ${progressEntry.episodeIndex} 集 · ${libraryPositionLabel(progressEntry.positionMs)}"
-        card.episodeCount > 0 ->
-            "全 ${card.episodeCount} 集"
-        else -> "查看剧集"
-    }
-    val showBar = history || progressEntry.episodeIndex > 0
-
-    Column(
-        modifier = modifier
-            .clickable(role = Role.Button, onClick = onOpen)
-            .testTag(itemTag),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(DramaPosterRatio)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Cream),
-        ) {
-            Cover(card.cover, card.title, Modifier.fillMaxSize())
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f)))),
-            )
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color.Black.copy(alpha = 0.48f),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, end = 6.dp, bottom = if (showBar) 8.dp else 6.dp),
-            ) {
-                Text(
-                    text = badgeText,
-                    color = Color.White.copy(alpha = 0.94f),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
-            if (showBar) {
-                WatchProgress(
-                    entry = progressEntry,
-                    track = Color.White.copy(alpha = 0.3f),
-                    fill = Orange,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
-            if (managing) {
-                RemoveBadge(
-                    description = if (history) "从本设备移除《${card.title}》的观看记录" else "取消收藏《${card.title}》",
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .testTag(removeTag),
-                    onClick = onRemove,
-                )
-            }
-        }
-        Text(
-            text = card.title,
-            color = Ink,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-internal val LibraryEntry.completedCaption: String?
-    get() = when {
-        seriesCompleted -> "已看完"
-        completed && episodeIndex in 1 until card.episodeCount -> "接着看第 ${episodeIndex + 1} 集"
-        completed && episodeIndex > 0 -> "第 $episodeIndex 集已看完"
-        else -> null
-    }
-
-private fun entryCaption(entry: LibraryEntry) = entry.completedCaption ?: when {
-    entry.episodeIndex > 0 -> "第${entry.episodeIndex}集 · ${libraryPositionLabel(entry.positionMs)}"
-    entry.card.episodeCount > 0 -> "${entry.card.episodeCount} 集"
-    else -> "查看剧集"
-}
-
-/** One poster of the three-across library grid, shared by cloud lists and sub-pages. */
-@Composable
-internal fun LibraryPosterCell(
-    entry: LibraryEntry,
-    caption: String?,
-    tag: String,
-    modifier: Modifier,
-    enabled: Boolean = true,
-    showProgress: Boolean = false,
-    onOpen: () -> Unit,
-    badge: @Composable BoxScope.() -> Unit = {},
-    footer: @Composable ColumnScope.() -> Unit = {},
-) {
-    Column(
-        modifier
-            .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
-            .testTag(tag),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(DramaPosterRatio).clip(RoundedCornerShape(14.dp))) {
-            Cover(entry.card.cover, entry.card.title, Modifier.fillMaxSize())
-            if (showProgress) WatchProgress(entry, track = Color.White.copy(alpha = .3f), fill = Orange, modifier = Modifier.align(Alignment.BottomCenter))
-            badge()
-        }
-        Text(entry.card.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (caption != null) Text(caption, color = Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        footer()
-    }
-}
-
-internal fun libraryPositionLabel(positionMs: Long): String {
-    val seconds = positionMs.coerceAtLeast(0) / 1000
-    return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
-}
-
-/** The unified history and local favorites pages share this three-column grid. */
-@Composable
-internal fun LocalLibraryList(
-    entries: List<LibraryEntry>,
-    history: Boolean,
-    managing: Boolean,
-    model: HongguoViewModel,
-    modifier: Modifier,
-    error: String? = null,
-) {
-    val kind = if (history) "history" else "favorites"
-    val itemPrefix = if (history) "history" else "favorite"
-    // 横屏一行 6 个，竖屏仍是 3 个。
-    val columns = if (isWideLayout()) 6 else 3
-    LazyColumn(
-        modifier.testTag("${kind}_list"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp).plusNavClearance(),
-    ) {
-        if (error != null) item { FailurePanel(error, model::reloadLibrary, "${kind}_storage_retry") }
-        if (history && managing && entries.isNotEmpty()) item {
-            Text("从本设备移除", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-        }
-        if (entries.isEmpty() && error == null) item {
-            EmptyPrompt(
-                if (history) "还没有观看记录" else "还没有收藏的剧集",
-                if (history) "开始播放后，这里会记住集数和进度。" else "在剧集详情或播放器中收藏，喜欢的故事就会留在这里。",
-            )
-        }
-        itemsIndexed(entries.chunked(columns), key = { _, row -> row.first().card.id }) { rowIndex, row ->
-            Row(Modifier.fillMaxWidth().animateItem().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEachIndexed { column, entry ->
-                    val index = rowIndex * columns + column
-                    LibraryPosterCell(
-                        entry = entry,
-                        caption = entryCaption(entry),
-                        tag = "${itemPrefix}_item_$index",
-                        modifier = Modifier.weight(1f),
-                        showProgress = history,
-                        onOpen = { model.openLibrary(entry) },
-                        badge = {
-                            if (managing) RemoveBadge(
-                                if (history) "从本设备移除《${entry.card.title}》的观看记录" else "取消收藏${entry.card.title}",
-                                Modifier.align(Alignment.TopEnd).testTag("${itemPrefix}_remove_$index"),
-                            ) {
-                                if (history) model.removeHistory(entry.card.id) else model.removeFavorite(entry.card)
-                            }
-                        },
-                    )
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun LocalClearDialog(history: Boolean, model: HongguoViewModel, onDismiss: () -> Unit) {
-    val kind = if (history) "history" else "favorites"
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (history) "清空观看历史？" else "清空全部收藏？") },
-        text = { Text(if (history) "从本设备移除当前列表中的全部观看记录，账号云端记录仍会保留。" else "将移除当前列表中的全部收藏。") },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onDismiss()
-                    if (history) model.clearHistory() else model.clearFavorites()
-                },
-                modifier = Modifier.testTag("confirm_clear_$kind"),
-            ) { Text("确认清空") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-    )
 }
