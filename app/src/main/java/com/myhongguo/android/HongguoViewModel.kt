@@ -284,7 +284,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var playbackFromWatchHistoryEntry = false
 
     /** 历史相关入口：我的-继续观看、历史频道、我的-观看历史。收藏、概览、追剧不算。 */
-    private fun isHistoryPlaybackTab(tab: AppTab) =
+    internal fun isHistoryPlaybackTab(tab: AppTab) =
         tab == AppTab.MINE || tab == AppTab.HISTORY || tab == AppTab.PLAY_HISTORY
     internal val downloadManager by lazy { OfflineDownloadManager.get(application) }
     internal val library = LibraryStore(application, loadImmediately = false)
@@ -295,8 +295,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     // 旧版本允许「后台播放」与「返回桌面自动画中画」同时开启，两者抢同一路音频与前台服务，
     // 表现为返回桌面后只有后台听剧、不出小窗。启动时归一化一次：保留「后台播放」，关掉后者并写回，
     // 否则老用户升级后即使有了互斥逻辑，持久化里的双开会让它继续复现。
-    private val initialBackgroundPlayback = preferences.getBoolean("background_playback", false)
-    private val initialAutoPictureInPicture = preferences.getBoolean("auto_picture_in_picture", false).let { enabled ->
+    internal val initialBackgroundPlayback = preferences.getBoolean("background_playback", false)
+    internal val initialAutoPictureInPicture = preferences.getBoolean("auto_picture_in_picture", false).let { enabled ->
         if (!enabled || !initialBackgroundPlayback) enabled else {
             preferences.edit { putBoolean("auto_picture_in_picture", false) }
             false
@@ -368,10 +368,10 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var prefetchRetryFor = -1L
     internal var prefetchRetryCount = 0
     internal var homeJob: Job? = null
-    private var lastViewedHomeCardId: String? = null
-    private var guessPager: GuessFeedPager? = null
-    private val recommendationHistory = RecommendationHistory(application.filesDir.resolve("recommendations"))
-    private val loadedRecommendationOwners = mutableSetOf<String>()
+    internal var lastViewedHomeCardId: String? = null
+    internal var guessPager: GuessFeedPager? = null
+    internal val recommendationHistory = RecommendationHistory(application.filesDir.resolve("recommendations"))
+    internal val loadedRecommendationOwners = mutableSetOf<String>()
     internal var relatedJob: Job? = null
     internal var categoryJob: Job? = null
     internal var filtersJob: Job? = null
@@ -395,20 +395,20 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     )
     internal val accountPlaybacks = LinkedHashMap<Long, AccountPlayback>()
     internal var lastRenderedRequest: Long? = null
-    private data class AccountLibrary(
+    internal data class AccountLibrary(
         val owner: String?, val history: List<LibraryEntry>, val favorites: List<LibraryEntry>,
         val historyError: String?, val favoritesError: String?,
     )
-    private var lastLibraryRefreshOwner: String? = null
-    private var lastLibraryRefreshAt = 0L
+    internal var lastLibraryRefreshOwner: String? = null
+    internal var lastLibraryRefreshAt = 0L
     @Volatile internal var searchVersion = 0
     @Volatile internal var detailVersion = 0
     @Volatile internal var mediaVersion = 0
-    private var requestCounter = 0L
+    internal var requestCounter = 0L
     internal fun nextRequestId(): Long = ++requestCounter
-    private var homeVersion = 0
-    private var categoryVersion = 0
-    private var filtersVersion = 0
+    internal var homeVersion = 0
+    internal var categoryVersion = 0
+    internal var filtersVersion = 0
     internal var searchOrigin = AppTab.HOME
     internal var rankOrigin = AppTab.HOME
     internal var calendarOrigin = AppTab.HOME
@@ -416,8 +416,8 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var rankJob: Job? = null
     internal var rankVersion = 0L
     internal var suggestionJob: Job? = null
-    private var sleepTimerJob: Job? = null
-    private var playerNoticeJob: Job? = null
+    internal var sleepTimerJob: Job? = null
+    internal var playerNoticeJob: Job? = null
     internal var playerCurrentlyPlaying = false
     internal var accountOrigin = AppTab.MINE
     internal var libraryOrigin = AppTab.HOME
@@ -440,11 +440,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     /** TV offers separate device and cloud shelves. */
 
     /** A signed-in account's records come first, until the user picks a source themself. Signing out resets this. */
-    fun onAccountSession(signedIn: Boolean) {
-        if (!signedIn) librarySourceChosen = false
-        if (!librarySourceChosen) mutableState.update { it.copy(library = it.library.copy(libraryCloud = signedIn)) }
-    }
-
     init {
         pruneLegacyResumePrefs()
         com.myhongguo.android.source.PlaybackProviders.applySelected(state.value.settings.playbackSource)
@@ -498,127 +493,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         requestHome(append = false, readStartupCard = true)
     }
 
-    /** Profile data may already be on disk while the recommendation owner is still unverified. */
-    private suspend fun awaitRecommendationAccount() {
-        if (accounts.state.value.sessionStatus != AccountSessionStatus.RESTORING) return
-        val settled = withTimeoutOrNull(4_000L) {
-            accounts.state.first { it.sessionStatus != AccountSessionStatus.RESTORING }
-        }
-        if (settled != null) return
-        // Leave the page usable on slow or failed restoration. A late result resumes this request;
-        // retrying, switching feeds or clearing the ViewModel cancels this wait.
-        mutableState.update { it.copy(home = FeedState(loaded = true, error = "账号恢复时间较长，正在等待验证")) }
-        accounts.state.first { it.sessionStatus != AccountSessionStatus.RESTORING }
-        mutableState.update { it.copy(home = FeedState(loading = true)) }
-    }
-
-    internal fun onHomeCardViewed(cardId: String) {
-        if (cardId.isBlank() || cardId == lastViewedHomeCardId) return
-        lastViewedHomeCardId = cardId
-        if (state.value.homeFeed != HomeFeed.GUESS) return
-        val items = state.value.home.items
-        if (items.size <= 1) return
-        persistUnviewedHomeCache(accounts.ownerKey, items)
-    }
-
-    /** 首页试播区已经翻到那部剧了，把一次性跟随标记清掉。 */
-    internal fun consumeFeedFollow() {
-        if (state.value.feedFollowCardId != null) mutableState.update { it.copy(library = it.library.copy(feedFollowCardId = null)) }
-    }
-
-    private fun persistUnviewedHomeCache(owner: String?, items: List<DramaCard>) {
-        if (items.isEmpty()) return
-        val historyKey = runCatching { accounts.recommendationHistoryKey(owner) }.getOrNull() ?: return
-        val viewedIdx = lastViewedHomeCardId?.let { id -> items.indexOfFirst { it.id == id } } ?: -1
-        val toCache = if (viewedIdx in 0 until items.lastIndex) {
-            items.drop(viewedIdx + 1)
-        } else {
-            items
-        }.take(12)
-        if (toCache.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            recommendationHistory.rememberHomeCards(historyKey, toCache)
-        }
-    }
-
-    fun selectTab(tab: AppTab) = navigate(tab, rememberOrigin = true)
-
-    fun openLibraryTab() = selectTab(state.value.settings.libraryTabOrder.defaultTab)
-
-    internal fun navigate(tab: AppTab, rememberOrigin: Boolean) {
-        if (tab != AppTab.HOME) {
-            // The feed survives tab navigation. Keep its positions, but release media and pending loads.
-            recommendationPreloads.clear()
-            recentFeedPreviews.clearMedia()
-            immersivePlayback.clear()
-        }
-        val enteringSearchFresh = rememberOrigin && tab == AppTab.SEARCH && state.value.tab != AppTab.SEARCH
-        if (enteringSearchFresh) {
-            searchOrigin = state.value.tab
-            suggestionJob?.cancel()
-            cancelSearch()
-        }
-        if (rememberOrigin && tab == AppTab.RANK && state.value.tab != AppTab.RANK) rankOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.NEW_DRAMA_CALENDAR && state.value.tab != AppTab.NEW_DRAMA_CALENDAR) calendarOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.ACCOUNT && state.value.tab != AppTab.ACCOUNT) {
-            if (!(state.value.tab == AppTab.ACCOUNT_SETTINGS && accountSettingsOrigin == AppTab.ACCOUNT)) {
-                accountOrigin = state.value.tab
-            }
-        }
-        if (rememberOrigin && tab == AppTab.SETTINGS && state.value.tab != AppTab.SETTINGS) settingsOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.THEME_STYLE && state.value.tab != AppTab.THEME_STYLE) themeOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.PLAYBACK_SETTINGS && state.value.tab != AppTab.PLAYBACK_SETTINGS) playbackSettingsOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.ACCOUNT_SETTINGS && state.value.tab != AppTab.ACCOUNT_SETTINGS) {
-            if (!(state.value.tab == AppTab.ACCOUNT && accountOrigin == AppTab.ACCOUNT_SETTINGS)) {
-                accountSettingsOrigin = state.value.tab
-            }
-        }
-        if (rememberOrigin && tab == AppTab.STORAGE_SETTINGS && state.value.tab != AppTab.STORAGE_SETTINGS) storageSettingsOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.DOWNLOADS && state.value.tab != AppTab.DOWNLOADS) downloadsOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.DOWNLOAD_SETTINGS && state.value.tab != AppTab.DOWNLOAD_SETTINGS) downloadSettingsOrigin = state.value.tab
-        if (rememberOrigin && tab == AppTab.ABOUT && state.value.tab != AppTab.ABOUT) aboutOrigin = state.value.tab
-        if (rememberOrigin && tab in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES) && state.value.tab !in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES)) myLibraryOrigin = state.value.tab
-        if (rememberOrigin && tab.isLibrary && !state.value.tab.isLibrary && state.value.tab != AppTab.ACCOUNT) libraryOrigin = state.value.tab
-        if (state.value.series.selectedCard != null) backToSearch()
-        mutableState.update {
-            if (enteringSearchFresh) {
-                it.copy(
-                    tab = tab,
-                    search = it.search.copy(
-                        query = "",
-                        searchedQuery = "",
-                        results = emptyList(),
-                        suggestions = emptyList(),
-                        searchError = null,
-                        hasMore = false,
-                        nextOffset = 0,
-                    ),
-                )
-            } else {
-                it.copy(tab = tab)
-            }
-        }
-        when (tab) {
-            AppTab.HOME -> if (!state.value.home.loaded && !state.value.home.loading) refreshHome()
-            AppTab.PLAY_HISTORY, AppTab.HISTORY, AppTab.FAVORITES, AppTab.OVERVIEW, AppTab.FOLLOWING -> {
-                val account = accounts.state.value
-                val now = android.os.SystemClock.elapsedRealtime()
-                val cloudPage = tab == AppTab.FAVORITES && state.value.libraryCloud
-                if (!cloudPage && account.sessionStatus == AccountSessionStatus.LOGGED_IN && !account.busy &&
-                    (account.profile?.id != lastLibraryRefreshOwner || now - lastLibraryRefreshAt >= 60_000)) {
-                    lastLibraryRefreshOwner = account.profile?.id
-                    lastLibraryRefreshAt = now
-                    accounts.refresh()
-                }
-            }
-            AppTab.CATEGORY -> if (!state.value.category.loaded && !state.value.category.loading) {
-                reloadFilters()
-                applyBrowse()
-            }
-            else -> Unit
-        }
-    }
-
     fun selectHomeFeed(feed: HomeFeed) {
         if (state.value.homeFeed == feed && (state.value.home.loaded || state.value.home.loading)) return
         mutableState.update { it.copy(homeFeed = feed) }
@@ -654,7 +528,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** 另外两个首页频道最近展示过的作品：一栏看过的剧不在另一栏重复出现。 */
-    private fun crossFeedSeen(feedKey: String): List<String> {
+    internal fun crossFeedSeen(feedKey: String): List<String> {
         val others = mutableListOf<String>()
         HomeFeed.entries.forEach { feed ->
             if (feed.name != feedKey) others += recommendationHistory.feedSeen(feed.name)
@@ -662,7 +536,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         return others.distinct().takeLast(CROSS_FEED_FILTER)
     }
 
-    private fun requestHome(append: Boolean, retry: Boolean = false, readStartupCard: Boolean = false) {
+    internal fun requestHome(append: Boolean, retry: Boolean = false, readStartupCard: Boolean = false) {
         val current = state.value
         val guess = current.homeFeed == HomeFeed.GUESS
         if (append && (current.home.loading || current.home.loadingMore || !current.home.hasMore)) return
@@ -773,7 +647,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
      * 把近期已经展示过的作品按原顺序沉到后面，没看过的留在顶部。
      * 只重排不删除：内容池枯竭时也不会出现空白页，用户先看到的永远是新的。
      */
-    private fun deferSeen(items: List<DramaCard>, seen: List<String>): List<DramaCard> {
+    internal fun deferSeen(items: List<DramaCard>, seen: List<String>): List<DramaCard> {
         if (seen.isEmpty() || items.isEmpty()) return items
         val seenIds = seen.toHashSet()
         val fresh = ArrayList<DramaCard>(items.size)
@@ -787,7 +661,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Signed in: the account's own feed; otherwise the anonymous one. A changed owner restarts the round. */
-    private suspend fun guessPage(append: Boolean, owner: String?, retryEmpty: Boolean): DramaPage {
+    internal suspend fun guessPage(append: Boolean, owner: String?, retryEmpty: Boolean): DramaPage {
         val pager = guessPager?.takeIf { it.owner == owner && (append || (retryEmpty && it.canRetryEmptyPage)) }
             ?: run {
                 val previous = guessPager
@@ -873,7 +747,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         requestBrowse(true)
     }
 
-    private fun requestBrowse(append: Boolean) {
+    internal fun requestBrowse(append: Boolean) {
         val current = state.value
         if (append && (current.category.loading || current.category.loadingMore || !current.category.hasMore)) return
         val version = ++categoryVersion
@@ -902,7 +776,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun mergePage(previous: FeedState, page: DramaPage, append: Boolean): FeedState {
+    internal fun mergePage(previous: FeedState, page: DramaPage, append: Boolean): FeedState {
         val items = ((if (append) previous.items else emptyList()) + page.items).distinctBy { it.id }
         val advances = page.nextOffset > (if (append) previous.nextOffset else -1)
         val added = !append || items.size > previous.items.size
@@ -1167,7 +1041,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun startSleepCountdown(deadlineElapsedMs: Long, label: String, presetMinutes: Int?, nowElapsedMs: Long) {
+    internal fun startSleepCountdown(deadlineElapsedMs: Long, label: String, presetMinutes: Int?, nowElapsedMs: Long) {
         sleepTimerJob?.cancel()
         val wasBlocking = state.value.settings.sleepTimer.blocksAutoAdvance
         val initialRemaining = SleepTimerRules.remainingSeconds(deadlineElapsedMs, nowElapsedMs)
@@ -1243,7 +1117,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
 
     /** Stores every danmaku preference at once; values are clamped before they reach disk. */
 
-    private suspend fun preparePreviewSource(episode: Episode, seriesId: String, quality: String): PreparedVideo =
+    internal suspend fun preparePreviewSource(episode: Episode, seriesId: String, quality: String): PreparedVideo =
         completedDownload(seriesId, episode.id)?.let { downloadManager.verifiedVideo(it) }
             ?: repository.prepare(episode, seriesId, allowFallback = false, quality = quality) { _, _, _ -> }
 
@@ -1306,7 +1180,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         openFromPreview(card, entry, preloadedDetail, fromImmersiveFeed = false, media = null)
     }
 
-    private fun openFromPreview(
+    internal fun openFromPreview(
         card: DramaCard,
         entry: LibraryEntry?,
         preloadedDetail: DramaDetail?,
