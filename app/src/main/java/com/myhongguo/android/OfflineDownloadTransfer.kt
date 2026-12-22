@@ -72,10 +72,13 @@ import org.json.JSONObject
     internal fun OfflineDownloadManager.startAvailable() {
         if (indexError != null) return
         if (isBlockedByWifiGate()) return
-        val limit = settings.value.maxConcurrent.coerceIn(MIN_CONCURRENT_DOWNLOADS, MAX_CONCURRENT_DOWNLOADS)
+        val limit = DownloadScheduling.concurrencyLimit(settings.value.maxConcurrent)
         while (activeJobs.size < limit) {
-            val next = downloads.value.firstOrNull { it.state == DownloadState.QUEUED && !activeJobs.containsKey(it.id) } ?: break
-            val id = next.id
+            val id = DownloadScheduling.nextQueued(
+                rows = downloads.value.map { it.id to it.state },
+                activeIds = activeJobs.keys,
+                slots = 1,
+            ).firstOrNull() ?: break
             val job = scope.launch(transferDispatcher, start = CoroutineStart.LAZY) { transfer(id) }
             activeJobs[id] = job
             job.invokeOnCompletion {
