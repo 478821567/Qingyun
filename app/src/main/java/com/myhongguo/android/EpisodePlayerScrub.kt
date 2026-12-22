@@ -68,7 +68,7 @@ internal fun rememberEpisodeScrubHandles(input: EpisodeScrubInput): EpisodeScrub
             seekFraction.value = value
             if (!player.isScrubbingModeEnabled) player.setScrubbingModeEnabled(true)
             // Let the end-of-episode action run only on release, never during a drag past the end.
-            player.seekTo((value * duration).toLong().coerceIn(0L, (duration - 1).coerceAtLeast(0)))
+            player.seekTo(EpisodeScrubRules.progressPosition(value, duration))
         }
     }
     val onSeekFinished: () -> Unit = {
@@ -77,7 +77,7 @@ internal fun rememberEpisodeScrubHandles(input: EpisodeScrubInput): EpisodeScrub
             player.setScrubbingModeEnabled(false)
             val seekable = activeVideo != null && value != null && duration > 0
             if (seekable && playback.matchesRequest(activeVideo!!.requestId)) {
-                val target = (value!! * duration).toLong().coerceIn(0, duration)
+                val target = EpisodeScrubRules.releasePosition(value!!, duration)
                 player.seekTo(target)
                 model.savePosition(activeVideo.episodeId, target, activeVideo.requestId, duration)
             }
@@ -86,4 +86,21 @@ internal fun rememberEpisodeScrubHandles(input: EpisodeScrubInput): EpisodeScrub
         seekFraction.value = null
     }
     return EpisodeScrubHandles(onSeekChanged, onSeekFinished)
+}
+
+/** Pure seek-position math shared by the drag updates and the released gesture. */
+internal object EpisodeScrubRules {
+
+    /** Position applied while dragging: keeps the very end for release so ending stays explicit. */
+    fun progressPosition(fraction: Float, durationMs: Long): Long {
+        if (durationMs <= 0L) return 0L
+        val target = (fraction.coerceIn(0f, 1f) * durationMs).toLong()
+        return target.coerceIn(0L, durationMs - 1)
+    }
+
+    /** Position committed on release: the end of the episode is a legal target. */
+    fun releasePosition(fraction: Float, durationMs: Long): Long {
+        if (durationMs <= 0L) return 0L
+        return (fraction.coerceIn(0f, 1f) * durationMs).toLong().coerceIn(0L, durationMs)
+    }
 }
