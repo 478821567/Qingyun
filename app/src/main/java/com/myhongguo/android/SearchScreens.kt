@@ -8,25 +8,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,10 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -63,10 +51,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -281,7 +267,7 @@ private fun SearchHeroHeader(
     }
 }
 
-private fun highlightQueryText(text: String, query: String, highlightColor: Color): AnnotatedString {
+internal fun highlightQueryText(text: String, query: String, highlightColor: Color): AnnotatedString {
     val q = query.trim()
     if (q.isEmpty()) return AnnotatedString(text)
     val start = text.indexOf(q, ignoreCase = true)
@@ -377,367 +363,5 @@ private fun SearchStatus(state: HongguoUiState, model: HongguoViewModel, modifie
                 Text("${state.search.results.size} 部", color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-private fun LazyListScope.searchResultItems(
-    state: HongguoUiState,
-    model: HongguoViewModel,
-    trending: List<DramaCard>,
-    onOpen: (DramaCard) -> Unit,
-    onPlay: (DramaCard) -> Unit,
-    onPickHistory: ((String) -> Unit)? = null,
-) {
-    if (!state.search.searching && state.search.searchedQuery.isBlank() && state.search.searchHistory.isNotEmpty() && onPickHistory != null) {
-        item(key = "search_history") {
-            SearchHistorySection(
-                history = state.search.searchHistory,
-                onPick = onPickHistory,
-                onRemove = model::removeSearchHistory,
-                onClear = model::clearSearchHistory,
-            )
-        }
-    }
-    if (state.search.results.isEmpty() && !state.search.searching && state.search.searchError == null &&
-        state.search.searchedQuery.isBlank() && trending.isNotEmpty()
-    ) {
-        item(key = "search_trending_block") {
-            SearchTrendingSection(trending = trending, onOpen = onOpen)
-        }
-    } else if (state.search.results.isEmpty() && !state.search.searching && state.search.searchError == null &&
-        (state.search.searchedQuery.isNotBlank() || state.search.searchHistory.isEmpty())
-    ) {
-        item(key = "search_empty") {
-            EmptyPrompt(
-                if (state.search.searchedQuery.isBlank()) "搜索你想看的短剧" else "没有找到相关剧集",
-                if (state.search.searchedQuery.isBlank()) "输入剧名或关键词，查看完整选集。" else "试试缩短关键词，或换个剧名再搜索。",
-            )
-        }
-    }
-    itemsIndexed(state.search.results, key = { _, item -> item.id }) { index, card ->
-        DramaResult(
-            card = card,
-            index = index,
-            highlightQuery = state.search.searchedQuery,
-            onPlay = { onPlay(card) },
-            onClick = { onOpen(card) },
-        )
-    }
-    state.search.searchError?.let { error ->
-        item(key = "search_error") {
-            FailurePanel(error, onRetry = if (state.search.results.isEmpty()) model::search else model::loadMore)
-        }
-    }
-    if (state.search.hasMore && state.search.searchError == null) {
-        item(key = "search_load_more") { LoadAheadFooter("search_load_more") }
-    }
-    if (state.search.results.isNotEmpty() && !state.search.hasMore && !state.search.loadingMore) {
-        item(key = "search_end") {
-            Text(
-                "已经到底了",
-                Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                color = Muted,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/** Scheme-2 trending section: horizontal TOP-5 poster rail with big italic rank numerals + hot title chips below. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SearchTrendingSection(trending: List<DramaCard>, onOpen: (DramaCard) -> Unit) {
-    val topRail = trending.take(5)
-    val moreTitles = trending.drop(5)
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("search_trending"),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(AppIconsMedia.Fire, contentDescription = null, tint = AccentInk, modifier = Modifier.size(16.dp))
-                Text("热门搜剧榜", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("滑动看更多", color = Muted, fontSize = 11.sp)
-            }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(topRail.indices.toList(), key = { idx -> topRail[idx].id }) { idx ->
-                    val card = topRail[idx]
-                    val numColor = when (idx) {
-                        0 -> Color(0xFFFF8B74)
-                        1 -> Color(0xFFFBBF24)
-                        2 -> Color(0xFFE2E8F0)
-                        else -> Color.White.copy(alpha = 0.9f)
-                    }
-                    Column(
-                        modifier = Modifier
-                            .width(98.dp)
-                            .clickable(role = Role.Button) { onOpen(card) }
-                            .testTag("search_trending_$idx"),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(DramaPosterRatio)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Cream),
-                        ) {
-                            Cover(card.cover, card.title, Modifier.fillMaxSize())
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(54.dp)
-                                    .align(Alignment.BottomCenter)
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.76f)))),
-                            )
-                            Text(
-                                text = "${idx + 1}",
-                                color = numColor,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Black,
-                                fontStyle = FontStyle.Italic,
-                                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 3f), 10f)),
-                                modifier = Modifier.align(Alignment.BottomStart).padding(start = 7.dp, bottom = 2.dp),
-                            )
-                        }
-                        Text(
-                            text = card.title,
-                            color = Ink,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        if (moreTitles.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("更多热搜剧名", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    moreTitles.forEachIndexed { idx, card ->
-                        Surface(
-                            onClick = { onOpen(card) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = CardSurface,
-                            border = BorderStroke(1.dp, Line),
-                            modifier = Modifier.testTag("search_trending_${idx + topRail.size}"),
-                        ) {
-                            Text(
-                                text = card.title,
-                                color = Ink,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun DramaResult(
-    card: DramaCard,
-    index: Int,
-    tag: String = "result_$index",
-    highlightQuery: String = "",
-    onPlay: (() -> Unit)? = null,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        color = CardSurface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Line),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(76.dp)
-                    .aspectRatio(DramaPosterRatio)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Cream),
-            ) {
-                Cover(card.cover, card.title, Modifier.fillMaxSize())
-                if (card.episodeCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .align(Alignment.BottomCenter)
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)))),
-                    )
-                    Text(
-                        text = "全${card.episodeCount}集",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 6.dp, vertical = 4.dp),
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f).heightIn(min = 106.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = highlightQueryText(card.title, highlightQuery, AccentText),
-                    color = Ink,
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (card.summary.isNotBlank()) {
-                    Text(
-                        text = card.summary,
-                        color = Muted,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("详情", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        Icon(AppIcons.ChevronRight, contentDescription = null, tint = Muted, modifier = Modifier.size(15.dp))
-                    }
-                    if (onPlay != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Orange)
-                                .clickable(role = Role.Button, onClick = onPlay)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            ) {
-                                Icon(AppIcons.PlayFilled, contentDescription = null, tint = OnOrange, modifier = Modifier.size(13.dp))
-                                Text("立即看", color = OnOrange, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    } else if (card.episodeCount > 0) {
-                        Text("全 ${card.episodeCount} 集", color = AccentText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SearchHistorySection(
-    history: List<String>,
-    onPick: (String) -> Unit,
-    onRemove: (String) -> Unit,
-    onClear: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().testTag("search_history"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("最近搜索", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClickLabel = "清空搜索历史", onClick = onClear)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .testTag("search_history_clear"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(AppIconsMedia.Delete, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
-                Text("清空", color = Muted, fontSize = 12.sp)
-            }
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            history.forEach { term ->
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Cream),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clickable(role = Role.Button, onClickLabel = "搜索 $term") { onPick(term) }
-                            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = term,
-                            color = Ink,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button, onClickLabel = "删除搜索记录 $term") { onRemove(term) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(AppIcons.Close, null, tint = Muted, modifier = Modifier.size(12.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun EmptyPrompt(title: String, subtitle: String) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Cream), Alignment.Center) {
-            Icon(AppIcons.VideoLibrary, null, modifier = Modifier.size(30.dp), tint = Muted)
-        }
-        Text(title, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, color = Ink, textAlign = TextAlign.Center)
-        Text(subtitle, fontSize = 14.sp, lineHeight = 22.sp, color = Muted, textAlign = TextAlign.Center)
     }
 }
