@@ -13,11 +13,9 @@ import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,10 +34,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 
 @Composable
@@ -60,9 +54,12 @@ internal fun rememberVideoPlayback(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val surfaceHosted = LocalImmersiveSurfaceHosted.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    var ui by remember { mutableStateOf(VideoPlaybackUi(positionMs = initialPositionMs.coerceAtLeast(0))) }
-    var savedRequestId by remember { mutableStateOf<Long?>(null) }
-    var lastPosition by remember { mutableStateOf(initialPositionMs.coerceAtLeast(0)) }
+    val uiState = remember { mutableStateOf(VideoPlaybackUi(positionMs = initialPositionMs.coerceAtLeast(0))) }
+    var ui by uiState
+    val savedRequestIdState = remember { mutableStateOf<Long?>(null) }
+    var savedRequestId by savedRequestIdState
+    val lastPositionState = remember { mutableStateOf(initialPositionMs.coerceAtLeast(0)) }
+    var lastPosition by lastPositionState
     var handledSleepPauseToken by remember(model) { mutableIntStateOf(model.state.value.settings.sleepTimerPauseToken) }
     var wantedPlaying by rememberSaveable(video?.requestId) { mutableStateOf(initialPlayWhenReady) }
     val latestWantedPlaying = rememberUpdatedState(wantedPlaying)
@@ -92,145 +89,16 @@ internal fun rememberVideoPlayback(
         } else slots.gestureHold = false
     } }
 
-    fun isCurrent(active: ExoPlayer): Boolean =
-        latestEnabled.value && player === active &&
-            (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || latestKeepAlive.value)
-
-    /**
-     * 前冲上限 = 本集剩余时长：所有网络都直接冲到本集末尾。
-     * 时长未知（刚切集）时放开到上限，真实数据读完即停，短剧单集只有几 MB。
-     */
-    fun applyForwardCap(active: ExoPlayer, durationMs: Long) {
-        val control = playerLoadControls[active] ?: return
-        val remainingUs = if (durationMs > 0) {
-            (durationMs - active.currentPosition).coerceAtLeast(0L) * 1000
-        } else {
-            DynamicLoadControl.CAP_FULL_EPISODE_US
-        }
-        control.setForwardCapUs(remainingUs)
+    val slotOps = remember(lifecycle) {
+        PlaybackSlotOps(context, model, lifecycle, slots, mainHandler) { player }
     }
-
-    fun updateSnapshot(active: ExoPlayer) {
-        if (!isCurrent(active)) return
-        val slot = slots.current
-        if (slot == null) {
-            ui = VideoPlaybackUi(player = active, playWhenReady = latestWantedPlaying.value,
-                holdForGesture = holdForGesture, matchesRequest = matchesRequest)
-            return
-        }
-        val duration = active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
-        if (duration > 0) slots.currentDurationMs = duration
-        applyForwardCap(active, duration)
-        ui = videoSnapshot(active, active.playWhenReady || slots.gestureHold, holdForGesture, matchesRequest)
-    }
-
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun armFirstFrame(active: ExoPlayer, requestId: Long) {
-        slots.frameArmed.set(false)
-        slots.frameTargetRequestId.set(requestId)
-        active.createMessage { _, _ ->
-            if (slots.frameTargetRequestId.get() == requestId) {
-                slots.frameArmed.set(true)
-            }
-        }.setLooper(active.playbackLooper).send()
-    }
-
-    fun saveCurrentSlotPosition(active: ExoPlayer) {
-        val current = slots.current ?: return
-        val ended = active.playbackState == Player.STATE_ENDED
-        val pos = if (ended) 0 else active.currentPosition.coerceAtLeast(0)
-        val duration = active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: slots.currentDurationMs
-        model.savePosition(current.video.episodeId, pos, current.video.requestId, duration, force = true, completed = ended)
-    }
-
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun syncQueuedSlot(active: ExoPlayer, nextVideo: PreparedVideo?, allowAutoNext: Boolean) {
-        val current = slots.current
-        val desired = nextVideo?.takeIf { allowAutoNext && current != null && it.requestId != current.video.requestId }
-        val existing = slots.queued
-        if (desired == null) {
-            if (existing != null) {
-                if (active.mediaItemCount > 1) active.removeMediaItem(1)
-                slots.queued = null
-                releaseMediaSlot(existing)
-            }
-            return
-        }
-        if (existing?.video?.requestId == desired.requestId) return
-        if (existing != null) {
-            if (active.mediaItemCount > 1) active.removeMediaItem(1)
-            slots.queued = null
-            releaseMediaSlot(existing)
-        }
-        val acquired = runCatching { acquireMediaSlot(context, desired) }.getOrNull() ?: return
-        slots.queued = acquired
-        active.addMediaSource(acquired.handle.mediaSource)
-    }
-
-    /**
-     * 丢掉已经预加载好的下一集槽位，让它在当前（前台的）轨道策略下重新准备。
-     * 后台听剧时视频轨是禁用的，此时被预加载的下一集只有音轨，且切集时不会重新准备视频轨，
-     * 表现就是“下一集只有声音没有画面，再下一集正常”。重建槽位是零成本的（还没开始播）。
-     */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun refreshQueuedSlot(active: ExoPlayer) {
-        val existing = slots.queued ?: return
-        val desired = existing.video
-        slots.queued = null
-        if (active.mediaItemCount > 1) active.removeMediaItem(1)
-        releaseMediaSlot(existing)
-        val acquired = runCatching { acquireMediaSlot(context, desired) }.getOrNull() ?: return
-        if (player !== active) {
-            releaseMediaSlot(acquired)
-            return
-        }
-        slots.queued = acquired
-        active.addMediaSource(acquired.handle.mediaSource)
-    }
-
-    /** 当前这集是在“禁视频轨”的后台状态下准备好的话，只能重建媒体源才能重新拉起视频轨。 */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun rebuildActiveMedia(active: ExoPlayer) {
-        val current = slots.current ?: return
-        val position = if (active.playbackState == Player.STATE_ENDED) 0L else active.currentPosition.coerceAtLeast(0)
-        val playWhenReady = active.playWhenReady
-        val replacement = runCatching { acquireMediaSlot(context, current.video) }.getOrNull() ?: return
-        if (player !== active) {
-            releaseMediaSlot(replacement)
-            return
-        }
-        val oldQueued = slots.queued
-        slots.queued = null
-        if (active.mediaItemCount > 1) active.removeMediaItem(1)
-        releaseMediaSlot(oldQueued)
-        slots.current = replacement
-        slots.currentDurationMs = 0L
-        slots.gestureHold = false
-        slots.frameArmed.set(false)
-        active.setMediaSource(replacement.handle.mediaSource, position)
-        active.setPlaybackSpeed(latestSpeed.value)
-        active.prepare()
-        active.playWhenReady = playWhenReady
-        armFirstFrame(active, current.video.requestId)
-        releaseMediaSlot(current)
-        updateSnapshot(active)
-        val state = model.state.value
-        syncQueuedSlot(active, state.queuedNextVideo, state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance)
-    }
-
-    /** 兜底：该有画面却拿不到视频轨时重建一次媒体源，最多两次，避免死循环重建。 */
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun ensureVideoRendering(active: ExoPlayer, attempt: Int = 0) {
-        if (player !== active || slots.current == null) return
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        if (active.playbackState == Player.STATE_IDLE) return
-        if (active.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) return
-        // 片源本身只有音轨时不该重建，否则会白白打断播放。
-        val hasVideoTrack = active.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO }
-        if (!hasVideoTrack || active.videoSize.height > 0 || attempt >= 2) return
-        rebuildActiveMedia(active)
-        mainHandler.postDelayed({ ensureVideoRendering(active, attempt + 1) }, 1_500L)
-    }
+    slotOps.latestEnabled = latestEnabled
+    slotOps.latestKeepAlive = latestKeepAlive
+    slotOps.latestSpeed = latestSpeed
+    slotOps.latestWantedPlaying = latestWantedPlaying
+    slotOps.publishUi = { ui = it }
+    slotOps.holdForGesture = holdForGesture
+    slotOps.matchesRequest = matchesRequest
 
     DisposableEffect(lifecycle, enabled) {
         var frameListener: VideoFrameMetadataListener? = null
@@ -240,58 +108,32 @@ internal fun rememberVideoPlayback(
         fun releasePlayer(returnToFeed: Boolean = false): ImmersivePlaybackMedia? {
             val active = player
             player = null // Invalidate callbacks before cancellation/release, including queued callbacks.
-            slots.frameArmed.set(false)
-            slots.frameTargetRequestId.set(-1L)
-            val oldCurrent = slots.current
-            val oldQueued = slots.queued
-            slots.current = null
-            slots.queued = null
-            slots.boundInBackground = false
-            if (active != null && oldCurrent != null) {
-                val playIntent = active.playWhenReady || slots.gestureHold
-                active.pause()
-                updateWantedPlaying.value(playIntent)
-                slots.gestureHold = false
-                val ended = active.playbackState == Player.STATE_ENDED
-                savedRequestId = oldCurrent.video.requestId
-                lastPosition = if (ended) 0 else active.currentPosition.coerceAtLeast(0)
-                val duration = active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: slots.currentDurationMs
-                model.savePosition(oldCurrent.video.episodeId, lastPosition, oldCurrent.video.requestId, duration,
-                    force = true, completed = ended)
-            } else {
-                slots.gestureHold = false
-            }
-            slots.currentDurationMs = 0L
-            if (active != null) {
-                model.reportPlayerPlaying(false)
-                frameListener?.let { active.clearVideoFrameMetadataListener(it) }
-                playerListener?.let { active.removeListener(it) }
-                frameListener = null
-                playerListener = null
-                ui = ui.copy(player = null, isPlaying = false, isBuffering = false, positionMs = lastPosition)
-            }
-            if (returnToFeed && active != null && oldCurrent != null && active.playerError == null &&
-                lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
-                active.currentMediaItem?.mediaId == oldCurrent.sourceMediaId &&
-                (active.playbackState == Player.STATE_READY || active.playbackState == Player.STATE_ENDED)) {
-                if (oldQueued != null && active.mediaItemCount > 1) active.removeMediaItem(1)
-                releaseMediaSlot(oldQueued)
-                active.setWakeMode(C.WAKE_MODE_NONE)
-                return ImmersivePlaybackMedia(active, oldCurrent, slots.currentQuality, playerLoadControls[active])
-            }
-            if (active != null) model.immersivePlayback.detachSurface(active)
-            // Wake blocked readers before ExoPlayer waits for its playback thread.
-            runCatching { oldCurrent?.handle?.cancelActiveReads() }
-            runCatching { oldQueued?.handle?.cancelActiveReads() }
-            try {
-                // 同上：销毁前先静音，避免满音量硬截断。
-                active?.let { runCatching { it.volume = 0f } }
-                active?.release()
-            } finally {
-                releaseMediaSlot(oldCurrent)
-                releaseMediaSlot(oldQueued)
-            }
-            return null
+            return releasePlaybackMedia(
+                active = active,
+                returnToFeed = returnToFeed,
+                hooks = PlaybackReleaseHooks(
+                    slots = slots,
+                    model = model,
+                    lifecycle = lifecycle,
+                    onPlayIntent = { updateWantedPlaying.value(it) },
+                    onProgressSaved = { requestId, position ->
+                        savedRequestId = requestId
+                        lastPosition = position
+                    },
+                    onUiReset = {
+                        ui = ui.copy(player = null, isPlaying = false, isBuffering = false, positionMs = lastPosition)
+                    },
+                    onDetachListeners = { target ->
+                        frameListener?.let { target.clearVideoFrameMetadataListener(it) }
+                        playerListener?.let { target.removeListener(it) }
+                        frameListener = null
+                        playerListener = null
+                    },
+                    onReturnToFeed = { target, current ->
+                        ImmersivePlaybackMedia(target, current, slots.currentQuality, playerLoadControls[target])
+                    },
+                ),
+            )
         }
 
         // 断网、耳机拔掉这类“外部条件下线”造成的停播：记住当时的进度与播放意图，条件恢复后自动续上。
@@ -336,7 +178,7 @@ internal fun rememberVideoPlayback(
                 override fun run() {
                     networkRecoveryScheduled = false
                     recoveryTick = null
-                    if (player !== active || !isCurrent(active)) return
+                    if (player !== active || !slotOps.isCurrent(active)) return
                     // 只有「报错」或「缓冲真卡住」才继续重试；正常起播慢不要反复 seek 打断它。
                     val stalled = active.playbackState == Player.STATE_BUFFERING && bufferingSinceMs > 0 &&
                         SystemClock.elapsedRealtime() - bufferingSinceMs >= STALL_RECOVERY_MS
@@ -363,7 +205,7 @@ internal fun rememberVideoPlayback(
          */
         fun recoverAfterNetwork(force: Boolean = false) {
             val active = player ?: return
-            if (!isCurrent(active)) return
+            if (!slotOps.isCurrent(active)) return
             val stalledBuffering = active.playbackState == Player.STATE_BUFFERING && bufferingSinceMs > 0 &&
                 SystemClock.elapsedRealtime() - bufferingSinceMs >= STALL_RECOVERY_MS
             if (!force && active.playerError == null && active.playbackState != Player.STATE_IDLE && !stalledBuffering) return
@@ -384,7 +226,7 @@ internal fun rememberVideoPlayback(
             runCatching { active.prepare() }
             active.playWhenReady = keep
             suspendPreloadFor(active)
-            updateSnapshot(active)
+            slotOps.updateSnapshot(active)
         }
 
         /**
@@ -393,7 +235,7 @@ internal fun rememberVideoPlayback(
          */
         fun onNetworkSwitched() {
             val active = player ?: return
-            if (!isCurrent(active)) return
+            if (!slotOps.isCurrent(active)) return
             if (active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED) return
             slots.current?.let {
                 model.onPlaybackStatus(it.video.episodeId, it.video.requestId, "网络已切换，正在重连")
@@ -413,7 +255,7 @@ internal fun rememberVideoPlayback(
             val tick = object : Runnable {
                 override fun run() {
                     stallWatchdog = null
-                    if (player !== active || !isCurrent(active)) return
+                    if (player !== active || !slotOps.isCurrent(active)) return
                     if (active.playbackState != Player.STATE_BUFFERING) return
                     if (SystemClock.elapsedRealtime() - bufferingSinceMs < STALL_RECOVERY_MS) return
                     val here = active.currentPosition.coerceAtLeast(0)
@@ -464,14 +306,14 @@ internal fun rememberVideoPlayback(
                     slots.currentQuality = quality
                     // 试播播放器被接管：画面不动，前冲档位立刻切到「本集末尾」。
                     transferred.loadControl?.setForwardCapUs(DynamicLoadControl.CAP_FULL_EPISODE_US)
-                    applyForwardCap(active, active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L)
+                    slotOps.applyForwardCap(active, active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L)
                 }
                 applyPreloadBudget(active, audioOnly = false)
                 val listener = VideoFrameMetadataListener { _, _, _, _ ->
                     if (slots.frameArmed.compareAndSet(true, false)) {
                         val targetRequestId = slots.frameTargetRequestId.get()
                         mainHandler.post {
-                            if (!isCurrent(active)) return@post
+                            if (!slotOps.isCurrent(active)) return@post
                             val slot = slots.current ?: return@post
                             if (slot.video.requestId == targetRequestId) {
                                 model.onFirstFrame(slot.video.episodeId, slot.video.requestId)
@@ -483,7 +325,7 @@ internal fun rememberVideoPlayback(
                 active.setVideoFrameMetadataListener(listener)
                 val events = object : Player.Listener {
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         val mediaId = mediaItem?.mediaId ?: return
                         val queued = slots.queued
                         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
@@ -506,21 +348,21 @@ internal fun rememberVideoPlayback(
                                     nextRequestId = queued.video.requestId,
                                 )
                             }
-                            updateSnapshot(active)
+                            slotOps.updateSnapshot(active)
                         }
                     }
 
                     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                         // Publish seeks immediately so releasing the thumb never restores an old snapshot.
-                        if (isCurrent(active)) updateSnapshot(active)
+                        if (slotOps.isCurrent(active)) slotOps.updateSnapshot(active)
                     }
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         val slot = slots.current ?: return
                         val duration = active.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
                         if (duration > 0) slots.currentDurationMs = duration
-                        updateSnapshot(active)
+                        slotOps.updateSnapshot(active)
                         when (playbackState) {
                             Player.STATE_IDLE -> Unit
                             Player.STATE_BUFFERING -> {
@@ -540,10 +382,10 @@ internal fun rememberVideoPlayback(
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         model.reportPlayerPlaying(isPlaying)
                         val slot = slots.current ?: return
-                        updateSnapshot(active)
+                        slotOps.updateSnapshot(active)
                         if (slots.gestureHold) return
                         if (!isPlaying && active.playbackState != Player.STATE_ENDED)
                             model.savePosition(slot.video.episodeId, active.currentPosition, slot.video.requestId,
@@ -553,17 +395,17 @@ internal fun rememberVideoPlayback(
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         val slot = slots.current ?: return
-                        if (slots.gestureHold) { updateSnapshot(active); return }
+                        if (slots.gestureHold) { slotOps.updateSnapshot(active); return }
                         updateWantedPlaying.value(playWhenReady)
-                        updateSnapshot(active)
+                        slotOps.updateSnapshot(active)
                         model.onPlaybackStatus(slot.video.episodeId, slot.video.requestId,
                             if (!playWhenReady) "已暂停" else if (active.playbackState == Player.STATE_READY) "正在播放" else "正在缓冲")
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         val current = slots.current ?: return
                         val queued = slots.queued
                         if (isNetworkPlaybackError(error.errorCode)) {
@@ -584,7 +426,7 @@ internal fun rememberVideoPlayback(
                             model.onPlaybackStatus(current.video.episodeId, current.video.requestId, "网络中断，等待恢复")
                             // 断网期间不停止前台服务：通知留在通知栏，网络回来原地续播。
                             BackgroundPlaybackService.onNetworkWaiting(true)
-                            updateSnapshot(active)
+                            slotOps.updateSnapshot(active)
                             scheduleNetworkRecovery(active)
                             return
                         }
@@ -601,19 +443,19 @@ internal fun rememberVideoPlayback(
                             active.seekTo(0, resumeAt)
                             active.prepare()
                             active.playWhenReady = keepPlaying
-                            updateSnapshot(active)
+                            slotOps.updateSnapshot(active)
                             return
                         }
-                        updateSnapshot(active)
+                        slotOps.updateSnapshot(active)
                         model.onPlaybackError(current.video.episodeId, current.video.requestId, error.errorCode in 4000..4999)
                     }
 
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
-                        if (isCurrent(active)) updateSnapshot(active)
+                        if (slotOps.isCurrent(active)) slotOps.updateSnapshot(active)
                     }
 
                     override fun onRenderedFirstFrame() {
-                        if (!isCurrent(active)) return
+                        if (!slotOps.isCurrent(active)) return
                         val slot = slots.current ?: return
                         slots.frameArmed.set(false)
                         model.immersivePlayback.surfaceFrameRendered(active)
@@ -635,10 +477,10 @@ internal fun rememberVideoPlayback(
                     }
                     savedRequestId = video.requestId
                     lastPosition = active.currentPosition
-                    armFirstFrame(active, video.requestId)
+                    slotOps.armFirstFrame(active, video.requestId)
                     active.playWhenReady = latestWantedPlaying.value
                 }
-                updateSnapshot(active)
+                slotOps.updateSnapshot(active)
             } catch (_: Exception) {
                 player = null
                 frameListener = null
@@ -659,7 +501,7 @@ internal fun rememberVideoPlayback(
             override fun onReceive(receiverContext: Context?, intent: Intent?) {
                 if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
                 val active = player ?: return
-                if (!isCurrent(active) || !active.playWhenReady) return
+                if (!slotOps.isCurrent(active) || !active.playWhenReady) return
                 pausedByNoisy = true
                 recoverPositionMs = active.currentPosition.coerceAtLeast(0)
                 recoverPlayWhenReady = true
@@ -672,7 +514,7 @@ internal fun rememberVideoPlayback(
                 if (addedDevices.orEmpty().none { it.isSink && it.isPlaybackOutput() }) return
                 pausedByNoisy = false
                 val active = player ?: return
-                if (!isCurrent(active)) return
+                if (!slotOps.isCurrent(active)) return
                 active.playWhenReady = recoverPlayWhenReady
             }
         }
@@ -718,7 +560,7 @@ internal fun rememberVideoPlayback(
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     createPlayer()
-                    player?.let { updateSnapshot(it) }
+                    player?.let { slotOps.updateSnapshot(it) }
                 }
                 Lifecycle.Event.ON_STOP -> {
                     slots.wasInBackground = true
@@ -746,234 +588,15 @@ internal fun rememberVideoPlayback(
         }
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun bindMedia(
-        active: ExoPlayer,
-        video: PreparedVideo?,
-        queuedNextVideo: PreparedVideo?,
-        positionMs: Long,
-        playWhenReady: Boolean,
-        autoPlayNext: Boolean,
-        speed: Float = latestSpeed.value,
-    ) {
-        if (video == null) {
-            if (slots.current == null) return
-            slots.frameArmed.set(false)
-            slots.frameTargetRequestId.set(-1L)
-            val oldCurrent = slots.current
-            val oldQueued = slots.queued
-            if (oldCurrent != null) saveCurrentSlotPosition(active)
-            slots.current = null
-            slots.queued = null
-            slots.currentDurationMs = 0L
-            slots.gestureHold = false
-            active.stop()
-            active.clearMediaItems()
-            releaseMediaSlot(oldCurrent)
-            releaseMediaSlot(oldQueued)
-            updateSnapshot(active)
-            return
-        }
-        val currentSlot = slots.current
-        val queuedSlot = slots.queued
-        when {
-            currentSlot?.video?.requestId == video.requestId -> {
-                syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                updateSnapshot(active)
-            }
-            queuedSlot?.video?.requestId == video.requestId -> {
-                // Manual swipe or picker chose the already-queued next episode: jump directly inside the playlist.
-                if (currentSlot != null) saveCurrentSlotPosition(active)
-                val startPosition = if (savedRequestId == video.requestId) lastPosition else positionMs.coerceAtLeast(0)
-                savedRequestId = video.requestId
-                lastPosition = startPosition
-                slots.current = queuedSlot
-                slots.queued = null
-                slots.currentDurationMs = 0L
-                slots.gestureHold = false
-                slots.frameArmed.set(false)
-                // 切到已排队的下一集：先把旧集从 playlist 摘掉、再定位，让一次切集只发生一次 timeline 变更。
-                // 原先是“先 seekTo(1) 再 removeMediaItem(0)”，同一个播放器连吃两次播放列表变更，
-                // 每次都会丢缓冲重新加载，于是白圈要转两次。
-                if (active.mediaItemCount > 1) {
-                    active.playWhenReady = false
-                    active.removeMediaItem(0)
-                    active.seekTo(0, startPosition)
-                } else {
-                    active.seekTo(0, startPosition)
-                }
-                active.setPlaybackSpeed(speed)
-                active.playWhenReady = playWhenReady
-                armFirstFrame(active, video.requestId)
-                releaseMediaSlot(currentSlot)
-                syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                updateSnapshot(active)
-            }
-            else -> {
-                if (currentSlot != null) saveCurrentSlotPosition(active)
-                val newSlot = try {
-                    acquireMediaSlot(context, video) ?: return
-                } catch (_: Exception) {
-                    model.onPlaybackError(video.episodeId, video.requestId, false)
-                    return
-                }
-                val startPosition = if (savedRequestId == video.requestId) lastPosition else positionMs.coerceAtLeast(0)
-                savedRequestId = video.requestId
-                lastPosition = startPosition
-                slots.current = newSlot
-                slots.currentQuality = model.state.value.settings.playbackQuality
-                slots.queued = null
-                slots.currentDurationMs = 0L
-                slots.gestureHold = false
-                slots.frameArmed.set(false)
-                active.setMediaSource(newSlot.handle.mediaSource, startPosition)
-                active.setPlaybackSpeed(speed)
-                active.prepare()
-                active.playWhenReady = playWhenReady
-                armFirstFrame(active, video.requestId)
-                releaseMediaSlot(currentSlot)
-                releaseMediaSlot(queuedSlot)
-                syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                updateSnapshot(active)
-            }
-        }
-    }
-
-    LaunchedEffect(player, video?.requestId, queuedNextVideo?.requestId, autoPlayNext, lifecycle) {
-        val active = player ?: return@LaunchedEffect
-        if (!isCurrent(active) || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@LaunchedEffect
-        if (slots.boundInBackground) {
-            // After ON_START, wait for the visible pager to catch up with the source already playing.
-            val current = model.state.value
-            if (video?.requestId != current.video?.requestId ||
-                queuedNextVideo?.requestId != current.queuedNextVideo?.requestId ||
-                autoPlayNext != (current.settings.autoPlayNext && !current.settings.sleepTimer.blocksAutoAdvance)) return@LaunchedEffect
-            slots.boundInBackground = false
-        }
-        bindMedia(active, video, queuedNextVideo, initialPositionMs, latestWantedPlaying.value, autoPlayNext)
-    }
-
-    LaunchedEffect(player, model) {
-        val active = player ?: return@LaunchedEffect
-        model.state.map { it.settings.sleepTimerPauseToken }.distinctUntilChanged().collect { token ->
-            if (token != handledSleepPauseToken && isCurrent(active)) {
-                handledSleepPauseToken = token
-                slots.gestureHold = false
-                active.pause()
-            }
-        }
-    }
-
-    LaunchedEffect(player, lifecycle, model, keepAliveInBackground) {
-        val active = player ?: return@LaunchedEffect
-        if (!keepAliveInBackground) return@LaunchedEffect
-        var handoffLock: PowerManager.WakeLock? = null
-
-        fun releaseHandoffLock() {
-            handoffLock?.let { if (it.isHeld) it.release() }
-            handoffLock = null
-        }
-
-        try {
-            // The stopped window no longer collects UI state. Feed the same player directly from the model.
-            combine(lifecycle.currentStateFlow, model.state) { lifecycleState, state ->
-                if (lifecycleState == Lifecycle.State.CREATED && state.playerOpen && state.settings.backgroundPlayback) {
-                    BackgroundMediaSelection(state.video, state.queuedNextVideo, state.resumePositionMs,
-                        state.resumePlayWhenReady, state.settings.autoPlayNext && !state.settings.sleepTimer.blocksAutoAdvance,
-                        state.preparing, state.effectivePlaybackSpeed)
-                } else null
-            }.distinctUntilChanged().collect { selection ->
-                if (!isCurrent(active) || lifecycle.currentState != Lifecycle.State.CREATED || selection == null) {
-                    releaseHandoffLock()
-                    return@collect
-                }
-                if (selection.preparing && selection.playWhenReady && handoffLock == null) {
-                    // ExoPlayer's wake lock is released between the old item ending and the new source buffering.
-                    handoffLock = context.getSystemService(PowerManager::class.java)
-                        ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hongguo:episode-handoff")
-                        ?.apply {
-                            setReferenceCounted(false)
-                            acquire(60_000L)
-                        }
-                }
-                slots.boundInBackground = true
-                bindMedia(active, selection.video, selection.queued, selection.positionMs, selection.playWhenReady,
-                    selection.autoPlayNext, selection.speed)
-                if (selection.video != null && active.playbackParameters.speed != selection.speed) {
-                    active.setPlaybackSpeed(selection.speed)
-                }
-                if (!selection.preparing || !selection.playWhenReady) releaseHandoffLock()
-            }
-        } finally {
-            releaseHandoffLock()
-        }
-    }
-
-    // 回到前台：把后台听剧留下的“只解码音轨”状态彻底收拾干净。
-    // 后台禁着视频轨时预加载进来的下一集只有音轨，切过去就是“下一集只有声音没有画面”，
-    // 所以恢复画面不只是放开轨道选择，还要重建那个被污染的预加载槽位（必要时重建当前媒体源）。
-    LaunchedEffect(player, lifecycle) {
-        val active = player ?: return@LaunchedEffect
-        lifecycle.currentStateFlow.collect { state ->
-            if (!state.isAtLeast(Lifecycle.State.STARTED) || player !== active) return@collect
-            applyAudioOnlyMode(active, audioOnly = false)
-            if (!slots.wasInBackground) return@collect
-            slots.wasInBackground = false
-            mainHandler.postDelayed({
-                if (player !== active) return@postDelayed
-                refreshQueuedSlot(active)
-                ensureVideoRendering(active)
-            }, 300L)
-        }
-    }
-
-    // Updating speed must preserve the current source, position and pause intent.
-    LaunchedEffect(player, playbackSpeed) {
-        player?.setPlaybackSpeed(playbackSpeed)
-    }
-
-    LaunchedEffect(player, keepAliveInBackground) {
-        player?.setWakeMode(if (keepAliveInBackground) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
-    }
-
-    LaunchedEffect(player, enabled, keepAliveInBackground) {
-        val active = player ?: return@LaunchedEffect
-        var lastSavedAt = 0L
-        var lastBufferedAt = 0L
-        var bufferedWindowKey: Any? = null
-        var bufferedWindowStart = 0L
-        while (enabled && player === active &&
-            (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || keepAliveInBackground)) {
-            val slot = slots.current
-            if (slot != null) {
-                val currentVideo = slot.video
-                val snapshot =
-                    videoSnapshot(active, active.playWhenReady || slots.gestureHold, holdForGesture, matchesRequest)
-                if (snapshot.durationMs > 0) slots.currentDurationMs = snapshot.durationMs
-                ui = snapshot
-                val now = android.os.SystemClock.elapsedRealtime()
-                // 换集/换源后的前 6 秒必须保持 350ms 上报：下一集的预取是靠这轮回调驱动的，一旦被节流，
-                // 预取就要等上滑之后才启动，用户看到的就是转圈。稳定播放后降到 500ms：
-                // 比 1s 省电有限，但缓冲进度和进度条跟手的观感明显更好，取 500ms 折中。
-                if (bufferedWindowKey != currentVideo.episodeId) {
-                    bufferedWindowKey = currentVideo.episodeId
-                    bufferedWindowStart = now
-                }
-                val bufferedInterval = if (now - bufferedWindowStart < 6_000L) 350L else 500L
-                if (snapshot.isPlaying && now - lastBufferedAt >= bufferedInterval) {
-                    lastBufferedAt = now
-                    model.onPlaybackBuffered(currentVideo.episodeId, currentVideo.requestId,
-                        snapshot.bufferedPositionMs - snapshot.positionMs, snapshot.durationMs - snapshot.positionMs)
-                }
-                if (snapshot.isPlaying && now - lastSavedAt >= 2_000 && !snapshot.ended) {
-                    model.savePosition(currentVideo.episodeId, snapshot.positionMs, currentVideo.requestId, snapshot.durationMs,
-                        periodic = true)
-                    lastSavedAt = now
-                }
-            }
-            // 暂停、后台听剧时画面不动，1s 一醒即可；缓冲中恰恰需要高频刷新状态，不能按静止处理。
-            delay(if (ui.isPlaying || ui.isBuffering) 350L else 1_000L)
-        }
-    }
+    VideoPlaybackEffects(
+        scope = VideoPlaybackEffectScope(
+            host = PlaybackHostScope(player, slotOps, lifecycle, slots, model, context, mainHandler),
+            session = PlaybackSessionInput(
+                video, queuedNextVideo, autoPlayNext, initialPositionMs, wantedPlaying,
+                handledSleepPauseToken, { handledSleepPauseToken = it }, keepAliveInBackground, playbackSpeed, enabled,
+            ),
+            callbacks = PlaybackEffectCallbacks(uiState, holdForGesture, matchesRequest, savedRequestIdState, lastPositionState),
+        ),
+    )
     return ui
 }
