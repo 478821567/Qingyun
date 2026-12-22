@@ -20,8 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.myhongguo.android.source.PlaybackProviders
 
 /** 外观设置: 主题样式 + 外观模式 + 底栏样式. Preserves theme_screen / theme_option_* / theme_mode_* / settings_navbar_* tags. */
 @Composable
@@ -118,111 +115,6 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                 .border(1.dp, Line, cardShape),
         ) {
             DisplayModeSetting()
-        }
-    }
-}
-
-/** 播放线路右侧展示值：自动命中时显示「自动 · OOIUA」，让用户知道自动落在了哪条线路。 */
-private fun playbackSourceValue(sourceId: String): String {
-    val label = PlaybackProviders.optionLabel(sourceId)
-    if (sourceId != PlaybackProviders.AUTO) return label
-    val hit = PlaybackProviders.recentHitLabel() ?: return label
-    return "$label · $hit"
-}
-
-/** 播放线路副标题：自动模式说明排序依据，并带上本次进程最近一次命中的线路。 */
-private fun playbackSourceSubtitle(sourceId: String): String {
-    if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，失败时依次回退其余线路"
-    val hit = PlaybackProviders.recentHitLabel()
-    return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度已命中 · $hit"
-}
-
-@Composable
-internal fun PlaybackSourceCard(
-    state: HongguoUiState,
-    model: HongguoViewModel,
-    cardShape: RoundedCornerShape,
-) {
-    // 播放线路：壳层不动，只切换上游取源实现；未接入的线路灰显不可选。
-    Surface(
-        shape = cardShape,
-        color = CardSurface,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, Line, cardShape),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text("播放线路", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = playbackSourceSubtitle(state.settings.playbackSource),
-                        color = Muted,
-                        fontSize = 12.sp,
-                        lineHeight = 19.sp,
-                    )
-                }
-                Text(
-                    text = playbackSourceValue(state.settings.playbackSource),
-                    color = AccentInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PlaybackProviders.optionIds().forEach { sourceId ->
-                    val selected = state.settings.playbackSource == sourceId
-                    val usable = PlaybackProviders.isAvailable(sourceId)
-                    val chipShape = RoundedCornerShape(12.dp)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp)
-                            .clip(chipShape)
-                            .background(if (selected) SoftOrange else Canvas)
-                            .border(
-                                width = 1.dp,
-                                color = if (selected) Orange else Color.Transparent,
-                                shape = chipShape,
-                            )
-                            .selectable(
-                                selected = selected,
-                                enabled = usable,
-                                role = Role.RadioButton,
-                            ) { model.setPlaybackSource(sourceId) }
-                            .testTag("settings_source_$sourceId"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = PlaybackProviders.optionLabel(sourceId),
-                            color = when {
-                                !usable -> Muted.copy(alpha = 0.55f)
-                                selected -> AccentInk
-                                else -> Ink
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
         }
     }
 }
