@@ -3,11 +3,11 @@
 package com.hongguo.api.playback
 
 import com.hongguo.api.core.PlayerSign
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.zip.GZIPOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
 
 object MobilePlayerV5 {
     private const val MULTI_BASE = "https://api5-normal-sinfonlinea.fqnovel.com/novel/player/multi_video_model/"
@@ -152,8 +152,7 @@ object MobilePlayerV5 {
             .put("use_server_dns", false)
             .put("video_platform", 3)
         val payload = JSONObject().put("biz_param", options).put("video_id", id)
-        val request =
-            compressedRequest(SINGLE_ENDPOINT, deviceQuery(deviceId, iid, cdid, egdi, hardware), payload, now, hardware)
+        val request = compressedRequest(SINGLE_ENDPOINT, deviceQuery(deviceId, iid, cdid, egdi, hardware), payload, now, hardware)
         // PlayerSign 与压缩请求必须使用相同的最终查询串、正文及时间戳。
         val query = URI.create(request.url).rawQuery
         val headers = PlayerSign.headers(query, request.body, now, deviceId)

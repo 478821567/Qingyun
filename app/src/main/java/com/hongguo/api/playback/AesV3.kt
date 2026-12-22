@@ -18,10 +18,10 @@ internal class AesV3(key: ByteArray, timestamp: Int, private val v5: Boolean = f
         )[word]
     private val order =
         if (v5) arrayOf(
-            intArrayOf(0, 9, 14, 15, 4, 13, 2, 7, 8, 1, 6, 3, 12, 5, 10, 11),
-            intArrayOf(0, 9, 14, 11, 4, 13, 2, 3, 8, 1, 6, 15, 12, 5, 10, 7),
-            intArrayOf(0, 9, 14, 3, 4, 13, 2, 15, 8, 1, 6, 11, 12, 5, 10, 7),
-            intArrayOf(0, 9, 14, 15, 4, 13, 2, 3, 8, 1, 6, 11, 12, 5, 10, 7),
+            intArrayOf(0,9,14,15,4,13,2,7,8,1,6,3,12,5,10,11),
+            intArrayOf(0,9,14,11,4,13,2,3,8,1,6,15,12,5,10,7),
+            intArrayOf(0,9,14,3,4,13,2,15,8,1,6,11,12,5,10,7),
+            intArrayOf(0,9,14,15,4,13,2,3,8,1,6,11,12,5,10,7),
         )[word] else arrayOf(
             intArrayOf(0, 9, 14, 11, 4, 13, 2, 7, 8, 1, 6, 15, 12, 5, 10, 3),
             intArrayOf(0, 9, 14, 15, 4, 13, 2, 7, 8, 1, 6, 3, 12, 5, 10, 11),
@@ -103,8 +103,8 @@ internal class AesV3(key: ByteArray, timestamp: Int, private val v5: Boolean = f
     fun encrypt(source: ByteArray, iv: ByteArray): ByteArray {
         require(source.size >= 248)
         val plaintext = ByteArray(32)
-        val wire = if (v5) intArrayOf(6, 5, 3, 4, 2, 7, 1, 0) else intArrayOf(5, 6, 2, 4, 3, 1, 0, 7)
-        val compact = if (v5) intArrayOf(1, 7, 3, 6, 2, 0, 4, 5) else intArrayOf(1, 6, 0, 7, 2, 4, 5, 3)
+        val wire = if (v5) intArrayOf(6,5,3,4,2,7,1,0) else intArrayOf(5,6,2,4,3,1,0,7)
+        val compact = if (v5) intArrayOf(1,7,3,6,2,0,4,5) else intArrayOf(1,6,0,7,2,4,5,3)
         for (i in 0 until 31) for (j in 0..7) {
             plaintext[i] = (plaintext[i].u() or
                 (((source[i * 8 + j].u() ushr wire[j]) and 1) shl compact[j])).toByte()
