@@ -61,7 +61,7 @@ import java.util.Locale
 @Composable
 internal fun RankEntryButton(model: HongguoViewModel, tag: String) {
     IconButton(onClick = model::openRank, modifier = Modifier.testTag(tag)) {
-        Icon(AppIcons.Leaderboard, "榜单", tint = Ink)
+        Icon(AppIconsMedia.Leaderboard, "榜单", tint = Ink)
     }
 }
 
@@ -502,7 +502,7 @@ private fun RankRow(entry: RankEntry, onOpen: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Icon(AppIcons.Fire, contentDescription = null, tint = AccentText, modifier = Modifier.size(12.dp))
+                            Icon(AppIconsMedia.Fire, contentDescription = null, tint = AccentText, modifier = Modifier.size(12.dp))
                             Text(entry.heat, color = AccentText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                     }

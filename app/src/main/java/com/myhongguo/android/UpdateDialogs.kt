@@ -464,7 +464,7 @@ internal fun UpdateDialogs(state: UpdateUiState, model: UpdateViewModel, activit
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Icon(
-                                        AppIcons.ErrorOutline,
+                                        AppIconsMedia.ErrorOutline,
                                         null,
                                         Modifier.padding(top = 1.dp).size(17.dp),
                                         tint = StatusWarn,
@@ -494,7 +494,7 @@ internal fun UpdateDialogs(state: UpdateUiState, model: UpdateViewModel, activit
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        Icon(AppIcons.ErrorOutline, null, Modifier.size(16.dp), tint = StatusWarn)
+                                        Icon(AppIconsMedia.ErrorOutline, null, Modifier.size(16.dp), tint = StatusWarn)
                                         Text(
                                             text = state.status.ifBlank { "当前线路暂时无法完成更新" },
                                             color = StatusWarn,
@@ -658,7 +658,7 @@ internal fun UpdateDialogs(state: UpdateUiState, model: UpdateViewModel, activit
                                     containerColor = StatusOk,
                                     contentColor = Color.White,
                                     tag = "update_install",
-                                    leadingIcon = AppIcons.VerifiedUser,
+                                    leadingIcon = AppIconsMedia.VerifiedUser,
                                     onClick = { model.openInstaller(activity) },
                                 )
                             }

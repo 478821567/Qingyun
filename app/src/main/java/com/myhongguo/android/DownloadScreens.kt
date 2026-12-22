@@ -374,7 +374,7 @@ internal fun DownloadEpisodePicker(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 )
                                 when (task?.state) {
-                                    DownloadState.COMPLETED -> Icon(AppIcons.DownloadDone, null, Modifier.size(11.dp), tint = StatusOk)
+                                    DownloadState.COMPLETED -> Icon(AppIconsMedia.DownloadDone, null, Modifier.size(11.dp), tint = StatusOk)
                                     DownloadState.DOWNLOADING -> Text("下载中", color = AccentInk, fontSize = 9.sp, maxLines = 1)
                                     DownloadState.QUEUED -> Text("排队中", color = AccentInk, fontSize = 9.sp, maxLines = 1)
                                     DownloadState.PAUSED -> Text("已暂停", color = if (selected) OnOrange else Muted, fontSize = 9.sp, maxLines = 1)
@@ -401,7 +401,7 @@ internal fun DownloadEpisodePicker(
                         onClick = onOpenManager,
                         modifier = Modifier.testTag("download_picker_open_manager"),
                     ) {
-                        Icon(AppIcons.Download, null, Modifier.size(16.dp), tint = Ink)
+                        Icon(AppIconsMedia.Download, null, Modifier.size(16.dp), tint = Ink)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             if (badge > 0) "查看缓存($badge)" else "缓存管理",

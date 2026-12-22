@@ -270,7 +270,7 @@ private fun FollowingRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(if (caughtUp) AppIcons.History else AppIcons.PlayFilled, null, Modifier.size(14.dp), tint = playColor)
+                        Icon(if (caughtUp) AppIconsMedia.History else AppIcons.PlayFilled, null, Modifier.size(14.dp), tint = playColor)
                         Text(entry.resumeLabel(history), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = playColor)
                     }
                     Row(
@@ -279,7 +279,7 @@ private fun FollowingRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(AppIcons.FormatListBulleted, null, modifier = Modifier.size(16.dp), tint = Muted)
+                        Icon(AppIconsMedia.FormatListBulleted, null, modifier = Modifier.size(16.dp), tint = Muted)
                         Text("选集", fontSize = 13.sp, color = Muted)
                     }
                 }

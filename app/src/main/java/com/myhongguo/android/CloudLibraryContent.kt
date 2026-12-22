@@ -94,7 +94,7 @@ internal fun CloudLibraryContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(AppIcons.Cloud, null, Modifier.size(36.dp), tint = Muted)
+                    Icon(AppIconsMedia.Cloud, null, Modifier.size(36.dp), tint = Muted)
                     Text(
                         text = when (state.sessionStatus) {
                             AccountSessionStatus.WEBSITE_ONLY -> "官网已登录，云片单待连接"

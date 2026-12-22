@@ -284,7 +284,7 @@ internal fun StorageSettingsScreen(
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Muted)
                         } else {
                             Icon(
-                                AppIcons.Delete,
+                                AppIconsMedia.Delete,
                                 null,
                                 Modifier.size(17.dp),
                                 tint = if (hasCache) OnOrange else Muted,
@@ -314,7 +314,7 @@ internal fun StorageSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(AppIcons.VerifiedUser, null, Modifier.size(16.dp), tint = StatusOk)
+                            Icon(AppIconsMedia.VerifiedUser, null, Modifier.size(16.dp), tint = StatusOk)
                             Text(message, color = StatusOk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         }
                     }
@@ -450,7 +450,7 @@ internal fun StorageSettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    AppIcons.VerifiedUser,
+                    AppIconsMedia.VerifiedUser,
                     null,
                     Modifier.padding(top = 1.dp).size(16.dp),
                     tint = StatusOk,

@@ -417,7 +417,7 @@ internal fun AccountHistorySpotlightCard(
                         .background(Orange),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.History, null, Modifier.size(18.dp), tint = OnOrange)
+                    Icon(AppIconsMedia.History, null, Modifier.size(18.dp), tint = OnOrange)
                 }
                 Text("全部", color = Color.White.copy(alpha = 0.76f), fontSize = 10.sp)
             }
@@ -429,7 +429,7 @@ internal fun AccountHistorySpotlightCard(
                     .background(Color.White.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.History, null, Modifier.size(20.dp), tint = Color(0xFFFFCEB6))
+                Icon(AppIconsMedia.History, null, Modifier.size(20.dp), tint = Color(0xFFFFCEB6))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("观看历史", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -459,7 +459,7 @@ internal fun AccountPendingProgressCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Icon(AppIcons.CloudSync, null, Modifier.size(17.dp), tint = StatusWarn)
+        Icon(AppIconsMedia.CloudSync, null, Modifier.size(17.dp), tint = StatusWarn)
         Text(
             text = "还有 $count 条观看进度待确认 · 前往账号设置查看",
             color = Ink,

@@ -237,7 +237,7 @@ internal fun AccountSettingsScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = AppIcons.CloudSync,
+                            imageVector = AppIconsMedia.CloudSync,
                             contentDescription = null,
                             modifier = Modifier.size(19.dp),
                             tint = if (signedIn && state.syncEnabled) StatusOk else Muted,
@@ -440,7 +440,7 @@ internal fun AccountSettingsScreen(
                                 .background(SoftOrange),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(AppIcons.Logout, null, Modifier.size(19.dp), tint = AccentInk)
+                            Icon(AppIconsMedia.Logout, null, Modifier.size(19.dp), tint = AccentInk)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
@@ -482,7 +482,7 @@ internal fun AccountSettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = AppIcons.VerifiedUser,
+                    imageVector = AppIconsMedia.VerifiedUser,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(top = 1.dp)

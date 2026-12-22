@@ -208,7 +208,7 @@ internal fun PortraitPlayerTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(AppIcons.Bedtime, null, tint = Orange, modifier = Modifier.size(12.dp))
+                Icon(AppIconsMedia.Bedtime, null, tint = Orange, modifier = Modifier.size(12.dp))
                 Text(sleepBadge, color = Orange, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
@@ -224,7 +224,7 @@ internal fun PortraitPlayerTopBar(
                     .clickable(onClickLabel = "后台播放已开启", onClick = onMore),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.Headphones, null, tint = Orange, modifier = Modifier.size(16.dp))
+                Icon(AppIconsMedia.Headphones, null, tint = Orange, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.width(4.dp))
         }

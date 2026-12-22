@@ -362,7 +362,7 @@ private fun MyBentoSection(
                 BentoStatTile(
                     label = "观看历史",
                     count = historyCount,
-                    icon = AppIcons.History,
+                    icon = AppIconsMedia.History,
                     iconTint = StatusBlue,
                     modifier = Modifier.weight(1f).fillMaxWidth().testTag("my_history"),
                     onClick = onHistory,
@@ -496,7 +496,7 @@ private fun MyMainMenuCard(
             MyMainMenuRow(
                 title = "软件设置",
                 subtitle = "外观 · 播放 · 账号 · 存储",
-                icon = AppIcons.Settings,
+                icon = AppIconsMedia.Settings,
                 tag = "my_settings",
                 onClick = onSettings,
             )

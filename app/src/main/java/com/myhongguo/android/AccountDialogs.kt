@@ -86,7 +86,7 @@ internal fun AccountConfirmationDialogs(
     if (logoutRequested) {
         AlertDialog(
             onDismissRequest = onDismissLogout,
-            icon = { Icon(if (localReset) AppIcons.Delete else AppIcons.Person, null, tint = AccentInk) },
+            icon = { Icon(if (localReset) AppIconsMedia.Delete else AppIcons.Person, null, tint = AccentInk) },
             title = { Text(if (localReset) "清除本机保存的登录态？" else "退出红果账号？") },
             text = {
                 Text(if (localReset) "将清除这台设备保存的红果登录信息，之后需要重新登录。未登录时的记录保留。"
@@ -103,7 +103,7 @@ internal fun AccountConfirmationDialogs(
     removeTarget?.let { entry ->
         AlertDialog(
             onDismissRequest = onDismissRemove,
-            icon = { Icon(AppIcons.Delete, null, tint = AccentInk) },
+            icon = { Icon(AppIconsMedia.Delete, null, tint = AccentInk) },
             title = { Text("取消收藏？") },
             text = { Text("将取消收藏《${entry.card.title}》。", fontSize = 14.sp) },
             confirmButton = {

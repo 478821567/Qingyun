@@ -464,7 +464,7 @@ private fun SearchTrendingSection(trending: List<DramaCard>, onOpen: (DramaCard)
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(AppIcons.Fire, contentDescription = null, tint = AccentInk, modifier = Modifier.size(16.dp))
+                Icon(AppIconsMedia.Fire, contentDescription = null, tint = AccentInk, modifier = Modifier.size(16.dp))
                 Text("热门搜剧榜", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("滑动看更多", color = Muted, fontSize = 11.sp)
             }
@@ -722,7 +722,7 @@ private fun SearchHistorySection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(AppIcons.Delete, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
+                Icon(AppIconsMedia.Delete, contentDescription = null, tint = Muted, modifier = Modifier.size(14.dp))
                 Text("清空", color = Muted, fontSize = 12.sp)
             }
         }

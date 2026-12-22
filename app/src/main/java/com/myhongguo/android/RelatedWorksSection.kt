@@ -165,7 +165,7 @@ internal fun RelatedWorksSection(
                                 ) {
                                     if (!busy) {
                                         Icon(
-                                            imageVector = if (reserved) AppIcons.Check else AppIcons.Bookmark,
+                                            imageVector = if (reserved) AppIcons.Check else AppIconsMedia.Bookmark,
                                             contentDescription = null,
                                             tint = pillContentColor,
                                             modifier = Modifier.size(12.dp),

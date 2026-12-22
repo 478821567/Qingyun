@@ -763,7 +763,7 @@ private fun LazyListScope.detailEpisodes(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(AppIcons.Download, null, Modifier.size(14.dp), tint = AccentInk)
+                Icon(AppIconsMedia.Download, null, Modifier.size(14.dp), tint = AccentInk)
                 Text(downloadLabel, color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

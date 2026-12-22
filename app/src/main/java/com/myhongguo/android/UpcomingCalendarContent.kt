@@ -460,7 +460,7 @@ private fun OfficialUpcomingRow(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
-                                Icon(AppIcons.Bookmark, contentDescription = null, tint = Muted, modifier = Modifier.size(12.dp))
+                                Icon(AppIconsMedia.Bookmark, contentDescription = null, tint = Muted, modifier = Modifier.size(12.dp))
                                 Text(entry.subscribeText, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             }
                         }

@@ -250,7 +250,7 @@ internal fun MoreMainView(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoreActionTile(
-                icon = AppIcons.Bedtime,
+                icon = AppIconsMedia.Bedtime,
                 label = state.settings.sleepTimer.badgeText ?: "定时关闭",
                 active = state.settings.sleepTimer.isActive,
                 tag = "player_more_sleep_timer",
@@ -258,7 +258,7 @@ internal fun MoreMainView(
                 onClick = onOpenTimer,
             )
             MoreActionTile(
-                icon = AppIcons.Headphones,
+                icon = AppIconsMedia.Headphones,
                 label = if (state.settings.backgroundPlayback) "后台已开" else "后台播放",
                 active = state.settings.backgroundPlayback,
                 tag = "player_more_background_playback",
@@ -266,7 +266,7 @@ internal fun MoreMainView(
                 onClick = onToggleBackgroundPlayback,
             )
             MoreActionTile(
-                icon = AppIcons.Repeat,
+                icon = AppIconsMedia.Repeat,
                 label = if (state.settings.autoPlayNext) "自动连播" else "连播已关",
                 active = state.settings.autoPlayNext,
                 tag = "player_more_auto_next",
@@ -276,7 +276,7 @@ internal fun MoreMainView(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoreActionTile(
-                icon = AppIcons.Subtitles,
+                icon = AppIconsMedia.Subtitles,
                 label = "弹幕设置",
                 active = false,
                 tag = "player_more_danmaku_settings",
@@ -284,7 +284,7 @@ internal fun MoreMainView(
                 onClick = onOpenDanmaku,
             )
             MoreActionTile(
-                icon = AppIcons.OpenInFull,
+                icon = AppIconsMedia.OpenInFull,
                 // 竖屏：按钮显示当前时长设置，点开时长弹层；横屏：仍然是清屏播放。
                 label = if (isPortrait) "竖屏沉浸 ${PortraitImmersiveRules.badge(state.settings.portraitImmersiveIdleSeconds)}" else "清屏播放",
                 active = if (isPortrait) PortraitImmersiveRules.isEnabled(state.settings.portraitImmersiveIdleSeconds) else portraitImmersive,

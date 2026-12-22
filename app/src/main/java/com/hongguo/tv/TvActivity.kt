@@ -72,7 +72,7 @@ private val sections = listOf(
     Destination(AppTab.HOME, "首页", AppIcons.Home),
     Destination(AppTab.CATEGORY, "发现", AppIcons.Explore),
     Destination(AppTab.SEARCH, "搜索", AppIcons.Search),
-    Destination(AppTab.HISTORY, "片单", AppIcons.Bookmarks),
+    Destination(AppTab.HISTORY, "片单", AppIconsMedia.Bookmarks),
     Destination(AppTab.MINE, "我的", AppIcons.Person),
 )
 

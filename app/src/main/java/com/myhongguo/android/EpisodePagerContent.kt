@@ -921,7 +921,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
                 )
                 if (!state.offlinePlayback) PlayerRailAction(
                     text = formatRailCount(currentEpisodeCommentCount, "评论"),
-                    icon = AppIcons.Comment,
+                    icon = AppIconsMedia.Comment,
                     label = "本集评论",
                     tag = "player_episode_comments",
                     enabled = active && !sheetOpen && !pager.isScrollInProgress && visibleIndex == selected,
@@ -1132,7 +1132,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Icon(AppIcons.FormatListBulleted, null, tint = Orange, modifier = Modifier.size(16.dp))
+                                Icon(AppIconsMedia.FormatListBulleted, null, tint = Orange, modifier = Modifier.size(16.dp))
                                 Text("选集 · ${detail.episodeCountLabel()}", color = Color.White, fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }

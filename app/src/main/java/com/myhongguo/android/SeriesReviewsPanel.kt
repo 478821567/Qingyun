@@ -95,7 +95,7 @@ internal fun SeriesReviewStats(
             ) {
                 if (heatValue.isNotBlank()) {
                     DetailMetricCard(
-                        icon = AppIcons.Fire,
+                        icon = AppIconsMedia.Fire,
                         iconTint = AccentInk,
                         label = "热度",
                         value = heatValue,
@@ -139,7 +139,7 @@ internal fun SeriesReviewStats(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(AppIcons.Comment, contentDescription = null, tint = AccentInk, modifier = Modifier.size(14.dp))
+                    Icon(AppIconsMedia.Comment, contentDescription = null, tint = AccentInk, modifier = Modifier.size(14.dp))
                     Text(
                         text = reviewLabel,
                         color = AccentInk,

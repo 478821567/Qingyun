@@ -202,7 +202,7 @@ private fun DiscoverSharedHeader(
             DiscoverQuickEntryCard(
                 title = "上新日历",
                 subtitle = "今日新剧 · 预约排期",
-                icon = AppIcons.CalendarMonth,
+                icon = AppIconsMedia.CalendarMonth,
                 gradient = calGradient,
                 tint = calTint,
                 tag = entryPrefix + "calendar",
@@ -211,7 +211,7 @@ private fun DiscoverSharedHeader(
             DiscoverQuickEntryCard(
                 title = "热门榜单",
                 subtitle = "热播 · 漫剧 · 演员榜",
-                icon = AppIcons.Leaderboard,
+                icon = AppIconsMedia.Leaderboard,
                 gradient = rankGradient,
                 tint = rankTint,
                 tag = entryPrefix + "rank",

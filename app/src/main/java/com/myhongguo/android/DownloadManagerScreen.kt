@@ -204,7 +204,7 @@ internal fun DownloadManagerScreen(
                         .testTag("downloads_open_settings"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.Settings, contentDescription = "下载设置", tint = Ink, modifier = Modifier.size(18.dp))
+                    Icon(AppIconsMedia.Settings, contentDescription = "下载设置", tint = Ink, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -240,7 +240,7 @@ internal fun DownloadManagerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(AppIcons.Wifi, null, Modifier.size(18.dp), tint = AccentInk)
+                Icon(AppIconsMedia.Wifi, null, Modifier.size(18.dp), tint = AccentInk)
                 Text("当前为移动网络，已按设置暂停下载", color = Ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(
                     onClick = manager::allowCellularOnce,
@@ -257,7 +257,7 @@ internal fun DownloadManagerScreen(
                         Modifier.size(64.dp).clip(CircleShape).background(Cream),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(AppIcons.Download, null, Modifier.size(30.dp), tint = Muted)
+                        Icon(AppIconsMedia.Download, null, Modifier.size(30.dp), tint = Muted)
                     }
                     Text("暂无离线缓存", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text("在剧集详情页或播放器的「更多设置」中即可离线缓存", color = Muted, fontSize = 13.sp)
@@ -411,7 +411,7 @@ internal fun DownloadManagerScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 ViewModePill(
-                                    icon = AppIcons.FormatListBulleted,
+                                    icon = AppIconsMedia.FormatListBulleted,
                                     selected = !gridView,
                                     contentDescription = "列表视图",
                                     tag = "download_view_list",
@@ -612,7 +612,7 @@ internal fun GlobalTransferBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(AppIcons.Download, null, Modifier.size(16.dp), tint = AccentInk)
+        Icon(AppIconsMedia.Download, null, Modifier.size(16.dp), tint = AccentInk)
         Text(headline, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (summary.inProgressCount > 0) {
             TextButton(

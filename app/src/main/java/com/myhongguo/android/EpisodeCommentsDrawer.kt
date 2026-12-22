@@ -370,7 +370,7 @@ private fun EpisodeCommentsList(thread: EpisodeCommentsThread, emojiReady: Boole
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                         ) {
-                            Icon(AppIcons.Comment, contentDescription = null, tint = DrawerMuted, modifier = Modifier.size(16.dp))
+                            Icon(AppIconsMedia.Comment, contentDescription = null, tint = DrawerMuted, modifier = Modifier.size(16.dp))
                             Text("本集暂无评论", color = DrawerMuted, fontSize = 13.sp)
                         }
                     }

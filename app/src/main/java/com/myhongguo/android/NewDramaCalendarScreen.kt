@@ -76,7 +76,7 @@ import androidx.compose.runtime.setValue
 @Composable
 internal fun NewDramaCalendarEntryButton(model: HongguoViewModel, tag: String) {
     IconButton(onClick = model::openNewDramaCalendar, modifier = Modifier.testTag(tag)) {
-        Icon(AppIcons.CalendarMonth, "新剧上新日历", tint = Ink)
+        Icon(AppIconsMedia.CalendarMonth, "新剧上新日历", tint = Ink)
     }
 }
 
@@ -551,7 +551,7 @@ internal fun UpcomingScheduleList(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(AppIcons.CalendarMonth, null, tint = Muted, modifier = Modifier.size(36.dp))
+            Icon(AppIconsMedia.CalendarMonth, null, tint = Muted, modifier = Modifier.size(36.dp))
             Text("登录后查看预约上线排期", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "连接红果账号后，将自动同步你在官方和本机预约的待上线新剧及预计上线日期。",

@@ -698,7 +698,7 @@ internal fun FeedActionRail(card: DramaCard, page: Int, favorite: Boolean, previ
             tag = "immersive_favorite_$page",
         ) { model.toggleFavorite(card) }
         RailAction(
-            icon = AppIcons.Comment,
+            icon = AppIconsMedia.Comment,
             label = formatRailCount(commentCount, "评论"),
             contentDescription = "评论",
             tag = "immersive_comments_$page",

@@ -138,7 +138,7 @@ internal fun DownloadSettingsScreen(manager: OfflineDownloadManager, onBack: () 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(AppIcons.Wifi, null, Modifier.size(20.dp), tint = AccentInk)
+                Icon(AppIconsMedia.Wifi, null, Modifier.size(20.dp), tint = AccentInk)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("仅 Wi-Fi 下载", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text("使用移动网络时自动暂停任务，避免消耗流量", color = Muted, fontSize = 12.sp)
@@ -216,7 +216,7 @@ internal fun DownloadSettingsScreen(manager: OfflineDownloadManager, onBack: () 
         // Directory Card
         DownloadCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(AppIcons.Folder, null, Modifier.size(18.dp), tint = AccentInk)
+                Icon(AppIconsMedia.Folder, null, Modifier.size(18.dp), tint = AccentInk)
                 Text("保存目录", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(settings.directoryName, color = Ink, fontSize = 13.sp, modifier = Modifier.testTag("download_directory_name"))

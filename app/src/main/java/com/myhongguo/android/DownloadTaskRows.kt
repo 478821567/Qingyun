@@ -177,7 +177,7 @@ internal fun CompletedEpisodeRow(
                             .clickable(role = Role.Button, onClickLabel = "删除第 ${item.episode.index} 集", onClick = onDelete),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(AppIcons.Delete, contentDescription = "删除", tint = Muted, modifier = Modifier.size(15.dp))
+                        Icon(AppIconsMedia.Delete, contentDescription = "删除", tint = Muted, modifier = Modifier.size(15.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -368,7 +368,7 @@ internal fun ActiveDownloadTaskRow(
                                 Modifier.size(32.dp).clip(CircleShape).background(Cream)
                                     .clickable(role = Role.Button, onClickLabel = "移除", onClick = onDelete),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(AppIcons.Delete, contentDescription = "移除", tint = Muted, modifier = Modifier.size(15.dp)) }
+                            ) { Icon(AppIconsMedia.Delete, contentDescription = "移除", tint = Muted, modifier = Modifier.size(15.dp)) }
                         }
                         DownloadState.FAILED, DownloadState.CANCELLED -> {
                             Box(
@@ -380,7 +380,7 @@ internal fun ActiveDownloadTaskRow(
                                 Modifier.size(32.dp).clip(CircleShape).background(Cream)
                                     .clickable(role = Role.Button, onClickLabel = "移除", onClick = onDelete),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(AppIcons.Delete, contentDescription = "移除", tint = Muted, modifier = Modifier.size(15.dp)) }
+                            ) { Icon(AppIconsMedia.Delete, contentDescription = "移除", tint = Muted, modifier = Modifier.size(15.dp)) }
                         }
                         DownloadState.COMPLETED -> {}
                     }

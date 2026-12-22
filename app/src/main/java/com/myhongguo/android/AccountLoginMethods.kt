@@ -67,8 +67,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 private enum class LoginMethod(val label: String, val tag: String, val icon: ImageVector) {
-    PHONE("手机验证码", "account_method_sms", AppIcons.PhoneAndroid),
-    QR("扫码登录", "account_method_qr", AppIcons.QrCode),
+    PHONE("手机验证码", "account_method_sms", AppIconsMedia.PhoneAndroid),
+    QR("扫码登录", "account_method_qr", AppIconsMedia.QrCode),
 }
 
 private val MainlandMobile = Regex("1[3-9][0-9]{9}")

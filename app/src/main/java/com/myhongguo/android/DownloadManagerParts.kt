@@ -228,7 +228,7 @@ internal fun SeriesDetailHeroCard(
                         .testTag("download_series_delete"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.Delete, contentDescription = "删除整剧", tint = StatusWarn, modifier = Modifier.size(18.dp))
+                    Icon(AppIconsMedia.Delete, contentDescription = "删除整剧", tint = StatusWarn, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -322,7 +322,7 @@ internal fun StorageSummaryFooter(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(AppIcons.Storage, null, Modifier.size(14.dp), tint = Muted)
+                Icon(AppIconsMedia.Storage, null, Modifier.size(14.dp), tint = Muted)
                 Text(label, color = Muted, fontSize = 11.sp)
             }
         }

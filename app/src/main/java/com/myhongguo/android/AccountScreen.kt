@@ -592,13 +592,13 @@ internal fun AccountCinemaTopBar(
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
                             text = { Text("账号设置") },
-                            leadingIcon = { Icon(AppIcons.Settings, null, Modifier.size(18.dp)) },
+                            leadingIcon = { Icon(AppIconsMedia.Settings, null, Modifier.size(18.dp)) },
                             modifier = Modifier.testTag("account_open_settings"),
                             onClick = { menuOpen = false; onAccountSettings() },
                         )
                         DropdownMenuItem(
                             text = { Text("退出账号") },
-                            leadingIcon = { Icon(AppIcons.Logout, null, Modifier.size(18.dp)) },
+                            leadingIcon = { Icon(AppIconsMedia.Logout, null, Modifier.size(18.dp)) },
                             modifier = Modifier.testTag("account_logout"),
                             onClick = { menuOpen = false; onLogout() },
                         )

@@ -169,7 +169,7 @@ internal fun AboutSoftwareScreen(
                             .background(SoftOrange),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(AppIcons.SystemUpdate, null, Modifier.size(19.dp), tint = AccentInk)
+                        Icon(AppIconsMedia.SystemUpdate, null, Modifier.size(19.dp), tint = AccentInk)
                     }
                     val pct = updateState.downloadProgress?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
