@@ -50,25 +50,25 @@ internal class OfflineDownloadManager internal constructor(
     context: Context,
     internal val storageRoot: File = context.applicationContext.filesDir.resolve("downloads"),
     private val useSharedDownloadDirectory: Boolean = true,
-    private val enableForegroundService: Boolean = useSharedDownloadDirectory,
+    internal val enableForegroundService: Boolean = useSharedDownloadDirectory,
     private val isCellularOnlyNetwork: () -> Boolean = { isDeviceOnCellularOnly(context.applicationContext) },
     private val prepareSource: suspend (Episode, String, String, File, (String, Long, Long) -> Unit) -> Unit =
         DramaRepository()::prepareOfflineSource,
 ) {
-    private val appContext = context.applicationContext
+    internal val appContext = context.applicationContext
     internal val resolver = appContext.contentResolver
     internal val sharedStorage = SharedDownloadStorage(appContext)
     internal val stateDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val transferDispatcher = Dispatchers.IO
-    private val scope = CoroutineScope(SupervisorJob() + stateDispatcher)
-    private val index = AtomicFile(File(storageRoot, "index.json"))
+    internal val scope = CoroutineScope(SupervisorJob() + stateDispatcher)
+    internal val index = AtomicFile(File(storageRoot, "index.json"))
     private val staging = File(storageRoot, "pending")
 
     private val mutableSettings = MutableStateFlow(DownloadSettings())
     val settings = mutableSettings.asStateFlow()
-    private val mutableDownloads = MutableStateFlow<List<OfflineDownload>>(emptyList())
+    internal val mutableDownloads = MutableStateFlow<List<OfflineDownload>>(emptyList())
     val downloads = mutableDownloads.asStateFlow()
-    private val mutableSummary = MutableStateFlow(DownloadSummary())
+    internal val mutableSummary = MutableStateFlow(DownloadSummary())
     val summary = mutableSummary.asStateFlow()
     private val mutableErrorNotice = MutableStateFlow<String?>(null)
     val errorNotice = mutableErrorNotice.asStateFlow()
@@ -77,8 +77,8 @@ internal class OfflineDownloadManager internal constructor(
     private var playbackId: String? = null
     private val deleting = mutableSetOf<String>()
 
-    private val activeJobs = linkedMapOf<String, Job>()
-    private val transferMetrics = ConcurrentHashMap<String, TransferMetric>()
+    internal val activeJobs = linkedMapOf<String, Job>()
+    internal val transferMetrics = ConcurrentHashMap<String, TransferMetric>()
     private var cellularAllowedOnce = false
     private var indexError: String? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -88,7 +88,7 @@ internal class OfflineDownloadManager internal constructor(
         override fun onCancelAllFromNotification() { cancelAll() }
     }
 
-    private val ready = scope.launch {
+    internal val ready = scope.launch {
         if (enableForegroundService) {
             OfflineDownloadService.attachController(serviceController)
             registerNetworkCallback()
@@ -451,7 +451,7 @@ internal class OfflineDownloadManager internal constructor(
         }
     }
 
-    private fun find(id: String) = downloads.value.firstOrNull { it.id == id }
+    internal fun find(id: String) = downloads.value.firstOrNull { it.id == id }
 
     private fun pauseSingle(id: String) {
         val record = find(id)?.takeIf { it.state == DownloadState.QUEUED || it.state == DownloadState.DOWNLOADING } ?: return
@@ -479,7 +479,7 @@ internal class OfflineDownloadManager internal constructor(
         activeJobs[id]?.cancel()
     }
 
-    private fun isBlockedByWifiGate(): Boolean {
+    internal fun isBlockedByWifiGate(): Boolean {
         if (!settings.value.wifiOnly || cellularAllowedOnce) return false
         return runCatching { isCellularOnlyNetwork() }.getOrDefault(false)
     }
@@ -636,119 +636,6 @@ internal class OfflineDownloadManager internal constructor(
         }
     }
 
-    private fun updateProgress(id: String, stage: String, done: Long, total: Long) {
-        val now = SystemClock.elapsedRealtime()
-        val metric = transferMetrics.computeIfAbsent(id) { TransferMetric(lastSampleMs = now) }
-        val progress = when {
-            stage == "processing" || stage == "ready" || stage == "cached" -> 0.94f
-            total > 0 -> (done.toDouble() / total).coerceIn(0.0, 1.0).toFloat() * 0.92f
-            else -> null
-        }
-        val stageText = when (stage) {
-            "resolving", "waiting" -> "解析片源"
-            "processing" -> "正在解密处理"
-            "cached" -> "读取本地缓存"
-            "ready" -> "准备保存"
-            else -> "下载中"
-        }
-
-        val isByteTransfer = stage !in setOf("processing", "resolving", "waiting")
-        val nextDownloaded = if (isByteTransfer && done > 0L) done else null
-        val nextTotal = if (isByteTransfer && total > 0L) total else null
-
-        val shouldEmit: Boolean
-        val speed: Long
-        synchronized(metric) {
-            if (isByteTransfer && done > 0L) {
-                val dt = now - metric.lastSampleMs
-                if (dt >= SPEED_WINDOW_MS) {
-                    val deltaBytes = (done - metric.lastSampleBytes).coerceAtLeast(0L)
-                    val instant = (deltaBytes * 1000L) / dt.coerceAtLeast(1L)
-                    metric.speedBytesPerSec = if (metric.speedBytesPerSec == 0L) instant
-                    else ((metric.speedBytesPerSec * 3L + instant * 2L) / 5L)
-                    metric.lastSampleMs = now
-                    metric.lastSampleBytes = done
-                }
-            }
-            speed = if (!isByteTransfer || stage == "ready") 0L else metric.speedBytesPerSec
-            val stageChanged = metric.lastStage != stageText
-            val elapsed = now - metric.lastEmitMs
-            shouldEmit = stageChanged || elapsed >= PROGRESS_THROTTLE_MS || (progress != null && progress >= 0.94f)
-            if (shouldEmit) {
-                metric.lastEmitMs = now
-                metric.lastStage = stageText
-            }
-        }
-        if (!shouldEmit) return
-
-        scope.launch {
-            val record = find(id)?.takeIf { it.state == DownloadState.DOWNLOADING && activeJobs.containsKey(id) } ?: return@launch
-            val finalDownloaded = nextDownloaded ?: record.downloadedBytes
-            val finalTotal = nextTotal ?: record.totalBytes
-            val changed = record.progress != progress || record.downloadedBytes != finalDownloaded ||
-                record.totalBytes != finalTotal || record.speedBytesPerSec != speed || record.stage != stageText
-            if (changed) {
-                mutableDownloads.value = downloads.value.map {
-                    if (it.id == id) it.copy(
-                        progress = progress,
-                        downloadedBytes = finalDownloaded,
-                        totalBytes = finalTotal,
-                        speedBytesPerSec = speed,
-                        stage = stageText,
-                    ) else it
-                }
-                refreshSummaryAndService()
-            }
-        }
-    }
-
-    private fun reportStageProgress(id: String, stageText: String, progress: Float?, done: Long = 0L, total: Long = 0L) {
-        scope.launch {
-            val record = find(id)?.takeIf { it.state == DownloadState.DOWNLOADING && activeJobs.containsKey(id) } ?: return@launch
-            mutableDownloads.value = downloads.value.map {
-                if (it.id == id) it.copy(
-                    progress = progress,
-                    downloadedBytes = if (done > 0L) done else it.downloadedBytes,
-                    totalBytes = if (total > 0L) total else it.totalBytes,
-                    speedBytesPerSec = 0L,
-                    stage = stageText,
-                ) else it
-            }
-            refreshSummaryAndService()
-        }
-    }
-
-    private fun refreshSummaryAndService() {
-        val rows = downloads.value
-        val active = rows.filter { it.state == DownloadState.DOWNLOADING }
-        val queued = rows.count { it.state == DownloadState.QUEUED }
-        val paused = rows.count { it.state == DownloadState.PAUSED }
-        val failed = rows.count { it.state == DownloadState.FAILED }
-        val completed = rows.filter { it.state == DownloadState.COMPLETED }
-        val speed = active.sumOf { it.speedBytesPerSec }
-        val totalCompletedBytes = completed.sumOf { it.bytes }
-        val waitingWifi = queued > 0 && active.isEmpty() && isBlockedByWifiGate()
-
-        val nextSummary = DownloadSummary(
-            activeCount = active.size,
-            queuedCount = queued,
-            pausedCount = paused,
-            failedCount = failed,
-            completedCount = completed.size,
-            totalSpeedBytesPerSec = speed,
-            totalCompletedBytes = totalCompletedBytes,
-            waitingForWifi = waitingWifi,
-        )
-        mutableSummary.value = nextSummary
-
-        if (!enableForegroundService) return
-        if (active.isNotEmpty()) {
-            OfflineDownloadService.sync(appContext, OfflineDownloadService.buildState(active, queued, speed))
-        } else {
-            OfflineDownloadService.stop()
-        }
-    }
-
     private fun registerNetworkCallback() {
         val cm = appContext.getSystemService(ConnectivityManager::class.java) ?: return
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -858,21 +745,13 @@ internal class OfflineDownloadManager internal constructor(
         scope.coroutineContext[Job]?.cancelAndJoin()
     }
 
-    private class TransferMetric(
-        var lastSampleMs: Long = 0L,
-        var lastSampleBytes: Long = 0L,
-        var speedBytesPerSec: Long = 0L,
-        var lastEmitMs: Long = 0L,
-        var lastStage: String = "",
-    )
-
     companion object {
         private const val TAG = "OfflineDownloads"
         internal const val TREE_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         internal const val PROGRESS_THROTTLE_MS = 250L
-        private const val SPEED_WINDOW_MS = 450L
-        private const val TRANSIENT_RETRY_LIMIT = 1
-        private const val TRANSIENT_RETRY_DELAY_MS = 1_500L
+        internal const val SPEED_WINDOW_MS = 450L
+        internal const val TRANSIENT_RETRY_LIMIT = 1
+        internal const val TRANSIENT_RETRY_DELAY_MS = 1_500L
         private val UNSAFE_NAME = Regex("[\\p{Cc}/\\\\:*?\"<>|]")
         @Volatile private var instance: OfflineDownloadManager? = null
 
@@ -904,8 +783,3 @@ internal class OfflineDownloadManager internal constructor(
         internal fun treeDocument(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
     }
 }
-
-/**
- * Deduplicates series metadata by series ID so index.json stays compact even when dozens of episodes
- * are added over time with slightly changing comment counts or newly released episodes.
- */
