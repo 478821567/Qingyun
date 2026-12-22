@@ -231,7 +231,7 @@ internal fun EpisodePlayerScreen(state: HongguoUiState, model: HongguoViewModel,
 
 internal data class PagerMovement(val scrolling: Boolean, val settled: Int, val synchronizing: Int?)
 
-private suspend fun PagerState.followLandscapeEpisodeDrag(
+internal suspend fun PagerState.followLandscapeEpisodeDrag(
     startPage: Int,
     initialTranslation: Float,
     updates: ReceiveChannel<LandscapeEpisodeDrag>,
