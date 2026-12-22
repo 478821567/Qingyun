@@ -31,6 +31,8 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     private var soundedThisItem = false
     /** 上次实际喂给 AudioSink 的音频参数；变化即代表 AudioTrack 被重建。 */
     private var sinkKey: String? = null
+    /** 遮罩正在走（音量此刻被压在 0 到 1 之间）；非遮罩态下音量必须恒为满值。 */
+    private var masking = false
 
     init {
         // 还没出声就先压住，保证 AudioTrack 头几包数据是静音。
@@ -45,7 +47,12 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         // 此时链路根本没重建、没有瞬态，压 0 只会听成换集空窗（build 1015 的教训）。
         // 是否需要遮罩统一交给链路重建判定（onAudioInputFormatChanged 比对实际 sink 参数）。
         soundedThisItem = false
-        cancelTasks()
+        // 但换集也不能只撤计时器就走：撤了计时器、音量还压在 0，而下一集是预加载好的、
+        // 切过去就是 READY 且一直在播，之后不会有任何回调把音量拉回满值，
+        // 表现正是「连播到下一集只有画面没有声音，手动拖一下进度才出声」（拖动会重新
+        // 触发 READY / flush，遮罩才被重新武装）。所以这里显式收尾并交还满音量，
+        // 新一集要不要再遮，仍由 onAudioInputFormatChanged 的链路重建判定决定。
+        endMask(restoreVolume = true)
     }
 
     // 只有"本集还没成功起播过"的信号才走短遮罩；已经放出声之后的重缓冲恢复、快播完时的
@@ -63,11 +70,26 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
 
     /** 已经在放音：保证音量没被别处压住，但不重新遮罩。 */
     private fun ensureAudible() {
-        if (hold == null && step == null) runCatching { player.volume = 1f }
+        if (masking) return
+        runCatching { player.volume = 1f }
+    }
+
+    /**
+     * 结束遮罩：撤掉定时器，按需把音量交还满值。
+     *
+     * 不变量：只要遮罩不在走，音量就必须是满值。任何「撤掉定时器却不还原音量」的
+     * 路径都会把播放器留在静音上，而下一集没有状态变化时也没人会来救——
+     * 这是连播无声的根源，所有收尾都必须走这里。
+     */
+    private fun endMask(restoreVolume: Boolean) {
+        masking = false
+        cancelTasks()
+        if (restoreVolume) runCatching { player.volume = 1f }
     }
 
     private fun begin() {
         cancelTasks()
+        masking = true
         runCatching { player.volume = 0f }
         val holder = object : Runnable {
             override fun run() {
@@ -83,6 +105,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
                 guard = null
                 if (closed) return
                 if (hold == null && step == null) {
+                    masking = false
                     soundedThisItem = true
                     runCatching { player.volume = 1f }
                 }
@@ -103,6 +126,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
                     handler.postDelayed(this, STEP_MS)
                 } else {
                     step = null
+                    masking = false
                     soundedThisItem = true
                     runCatching { player.volume = 1f }
                 }
@@ -125,7 +149,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
     fun close() {
         if (closed) return
         closed = true
-        cancelTasks()
+        endMask(restoreVolume = false)
         player.removeListener(this)
         runCatching { player.removeAnalyticsListener(this) }
         runCatching { player.volume = 0f }
@@ -163,8 +187,7 @@ internal class AudioStartMask(private val player: ExoPlayer) : Player.Listener,
         // 这里还原音量并解除"已起播"标记，等真正再出声时重新走一遍遮罩。
         soundedThisItem = false
         sinkKey = null
-        cancelTasks()
-        runCatching { player.volume = 1f }
+        endMask(restoreVolume = true)
     }
 
     private fun rearm() {
