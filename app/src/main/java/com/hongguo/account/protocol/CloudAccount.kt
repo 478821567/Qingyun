@@ -14,14 +14,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
-enum class AccountCredentialSource { WEBSITE, APP }
-
-internal val APP_DEVICE_COOKIE_NAMES = listOf("install_id", "ttreq", "store-region", "store-region-src")
-
-internal object AccountCredentialsParser {
-    fun parseHeader(value: String) = AccountCredentials(value)
-}
-
 class CloudAccountClient internal constructor(
     http: OkHttpClient,
     private val apiBase: HttpUrl,
