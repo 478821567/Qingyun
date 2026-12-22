@@ -71,16 +71,18 @@ internal fun rememberEpisodeScrubHandles(input: EpisodeScrubInput): EpisodeScrub
             player.seekTo(EpisodeScrubRules.progressPosition(value, duration))
         }
     }
+    fun commitReleasedSeek(value: Float, video: PreparedVideo) {
+        if (!playback.matchesRequest(video.requestId)) return
+        val target = EpisodeScrubRules.releasePosition(value, duration)
+        player?.seekTo(target)
+        model.savePosition(video.episodeId, target, video.requestId, duration)
+    }
     val onSeekFinished: () -> Unit = {
         val value = seekFraction.value
+        val video = activeVideo
         if (player != null && !player.isReleased && player.isScrubbingModeEnabled) {
             player.setScrubbingModeEnabled(false)
-            val seekable = activeVideo != null && value != null && duration > 0
-            if (seekable && playback.matchesRequest(activeVideo!!.requestId)) {
-                val target = EpisodeScrubRules.releasePosition(value!!, duration)
-                player.seekTo(target)
-                model.savePosition(activeVideo.episodeId, target, activeVideo.requestId, duration)
-            }
+            if (value != null && video != null && duration > 0) commitReleasedSeek(value, video)
         }
         seeking.value = false
         seekFraction.value = null
