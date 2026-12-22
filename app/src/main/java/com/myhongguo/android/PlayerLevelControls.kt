@@ -1,16 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.myhongguo.android
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.content.res.Resources
-import android.media.AudioManager
-import android.os.BatteryManager
-import android.provider.Settings
-import android.view.WindowManager
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,12 +33,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,13 +50,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -87,13 +70,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 private const val LevelButtonHoldExpandDelayMillis = 180L
 internal val LevelButtonDragSpanDp = 140.dp
@@ -351,7 +329,8 @@ internal fun PlayerLevelSideControl(
                                     trackDragging = true
                                     latestOnPressingChange(true)
                                     try {
-                                        val initial = levelFromVerticalTrackPosition(down.position.y, size.height.toFloat())
+                                        val initial =
+                                            levelFromVerticalTrackPosition(down.position.y, size.height.toFloat())
                                         latestOnLevelChange(control, initial)
                                         while (true) {
                                             val event = awaitPointerEvent()
@@ -361,7 +340,8 @@ internal fun PlayerLevelSideControl(
                                                 break
                                             }
                                             change.consume()
-                                            val next = levelFromVerticalTrackPosition(change.position.y, size.height.toFloat())
+                                            val next =
+                                                levelFromVerticalTrackPosition(change.position.y, size.height.toFloat())
                                             latestOnLevelChange(control, next)
                                         }
                                     } finally {
@@ -498,7 +478,8 @@ internal fun PlayerLevelSideControl(
                                             beginHold(change.position.y)
                                             didDrag = true
                                             if (effectiveDy != 0f) {
-                                                val next = adjustedButtonDragLevel(currentLevel, effectiveDy, dragSpanPx)
+                                                val next =
+                                                    adjustedButtonDragLevel(currentLevel, effectiveDy, dragSpanPx)
                                                 if (next != currentLevel) {
                                                     currentLevel = next
                                                     latestOnLevelChange(control, next)

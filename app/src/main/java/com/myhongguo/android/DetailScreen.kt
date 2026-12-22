@@ -41,13 +41,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -71,8 +73,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hongguo.account.AccountViewModel
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 internal fun DramaDetail.episodeCountLabel(fullPrefix: String = "共"): String =
     if (serializing == true) {
@@ -121,6 +121,7 @@ internal fun FollowSeriesButton(
         )
     }
 }
+
 /**
  * 柔焦铺底与居中完整海报详情页（全 3 套主题 × 深浅 6 色板统一适配）。
  * 底层使用柔焦海报铺满通顶（状态栏全程透明），前景居中完整展示无裁切海报并支持点击看原图；
@@ -547,7 +548,6 @@ private fun LazyListScope.detailLoadState(state: HongguoUiState, model: HongguoV
         }
     }
 }
-
 
 /**
  * 选集：范围 Tab、正序 / 倒序与 6 列网格。竖屏作为主列表的分节，横屏放进右栏列表，

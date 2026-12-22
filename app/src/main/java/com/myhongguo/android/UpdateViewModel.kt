@@ -49,7 +49,8 @@ class UpdateViewModel internal constructor(
     private val checkManifest: suspend (UpdateSource, (UpdateSource) -> Unit) -> AppUpdate,
     private val installedVersionCode: Long = BuildConfig.VERSION_CODE.toLong(),
     private val deviceSdk: Int = Build.VERSION.SDK_INT,
-    private val downloadApk: (suspend (AppUpdate, UpdateSource, (UpdateSource) -> Unit, (Long, Long) -> Unit) -> File)? = null,
+    private val downloadApk:
+        (suspend (AppUpdate, UpdateSource, (UpdateSource) -> Unit, (Long, Long) -> Unit) -> File)? = null,
     private val canInstallPackages: (() -> Boolean)? = null,
     private val createInstallerIntent: ((File) -> Intent)? = null,
     private val createPermissionIntent: (() -> Intent)? = null,
@@ -239,8 +240,7 @@ class UpdateViewModel internal constructor(
                         useBeta -> "发现 Beta 版本 ${update.versionName}"
                         else -> "发现新版本 ${update.versionName}"
                     }, error = if (newer && !supported) "新版本需要更新的 Android 系统。" else null) }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 if (version == checkVersion) mutableState.update { it.copy(visible = checkWasRequestedManually, checking = false,
                     status = "暂时无法检查更新", error = updateFailure(error)) }
             }
@@ -335,8 +335,7 @@ class UpdateViewModel internal constructor(
                         error = null,
                     )
                 }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 if (version == downloadVersion) {
                     val wasBackground = state.value.backgroundDownloading || !state.value.visible
                     mutableState.update {
@@ -422,8 +421,7 @@ class UpdateViewModel internal constructor(
                     status = "请允许安装更新，返回后继续安装",
                 )
             }
-            try { activity.startActivity(permissionIntent()) }
-            catch (_: Exception) {
+            try { activity.startActivity(permissionIntent()) } catch (_: Exception) {
                 awaitingPermission = false
                 mutableState.update { it.copy(visible = true, error = "无法打开安装权限设置，请在系统设置中允许此应用安装更新。") }
             }
@@ -447,8 +445,7 @@ class UpdateViewModel internal constructor(
                 }
                 activity.startActivity(intent)
                 mutableState.update { it.copy(status = "请在系统安装器中确认更新") }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 mutableState.update { it.copy(visible = true, status = "暂时无法安装更新", error = updateFailure(error)) }
             }
         }

@@ -1,20 +1,23 @@
 package com.myhongguo.android
 
-import com.hongguo.account.protocol.RankBoard
-import com.hongguo.account.protocol.RankEntry
-import com.hongguo.account.protocol.RelatedWork
-import com.hongguo.account.protocol.RelatedWorks
 import android.app.Application
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hongguo.account.AccountSessionStatus
+import com.hongguo.account.protocol.RankBoard
+import com.hongguo.account.protocol.RankEntry
+import com.hongguo.account.protocol.RelatedWork
+import com.hongguo.account.refresh
+import com.hongguo.account.restore
+import com.myhongguo.android.comments.SeriesReviewPage
+import com.myhongguo.android.danmaku.DanmakuPrefs
+import com.myhongguo.android.danmaku.DanmakuSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,17 +32,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import com.hongguo.account.AccountSection
-import com.hongguo.account.AccountSessionStatus
-import com.myhongguo.android.comments.EpisodeComment
-import com.myhongguo.android.comments.EpisodeCommentPage
-import com.myhongguo.android.comments.SeriesReviewApi
-import com.myhongguo.android.comments.SeriesReviewPage
-import com.myhongguo.android.danmaku.DanmakuPrefs
-import com.myhongguo.android.danmaku.DanmakuSettings
-import com.hongguo.account.refresh
-import com.hongguo.account.restore
 
 internal val mediaCleanup = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -321,7 +313,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             playbackQuality = preferences.getString("playback_quality", "").orEmpty().takeIf { it in PlaybackQualities } ?: "",
             playbackSource = preferences.getString("playback_source", com.myhongguo.android.source.PlaybackProviders.AUTO)
                 .orEmpty()
-                .takeIf { it in com.myhongguo.android.source.PlaybackProviders.optionIds() } 
+                .takeIf { it in com.myhongguo.android.source.PlaybackProviders.optionIds() }
                 ?: com.myhongguo.android.source.PlaybackProviders.AUTO,
             playerAspectMode = PlayerAspectMode.fromKey(preferences.getString("player_aspect_mode", null)),
             playbackSpeed = runCatching { preferences.getFloat("playback_speed", 1f) }.getOrDefault(1f)
@@ -403,8 +395,11 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     )
     internal var lastLibraryRefreshOwner: String? = null
     internal var lastLibraryRefreshAt = 0L
+
     @Volatile internal var searchVersion = 0
+
     @Volatile internal var detailVersion = 0
+
     @Volatile internal var mediaVersion = 0
     internal var requestCounter = 0L
     internal fun nextRequestId(): Long = ++requestCounter
@@ -618,8 +613,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 val fresh = mergePage(previous, page, continuing)
                 val merged = firstCard?.let { card -> fresh.copy(items = listOf(card) + fresh.items.filterNot { it.id == card.id }) } ?: fresh
                 if (guess) merged else merged.copy(items = deferSeen(merged.items, seenBefore))
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 previous.copy(
                 items = firstCard?.let { listOf(it) } ?: previous.items,
                 loading = false,
@@ -718,8 +712,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 val groups = repository.filters(genre)
                 if (version != filtersVersion || !currentCoroutineContext().isActive) return@launch
                 mutableState.update { it.copy(filterGroups = groups, filtersLoading = false) }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 if (version == filtersVersion) mutableState.update { it.copy(filtersLoading = false,
                     filtersError = readableFailure(error, "获取筛选条件")) }
             }
@@ -766,8 +759,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
                 val page = repository.browse(selection, if (append) previous.nextOffset else 0, previous.items.map { it.id })
                 if (version != categoryVersion || !currentCoroutineContext().isActive) return@launch
                 mutableState.update { it.copy(category = mergePage(previous, page, append)) }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) {
+            } catch (error: CancellationException) { throw error } catch (error: Exception) {
                 if (version == categoryVersion) mutableState.update { it.copy(category = previous.copy(
                 loading = false,
                 loaded = true,

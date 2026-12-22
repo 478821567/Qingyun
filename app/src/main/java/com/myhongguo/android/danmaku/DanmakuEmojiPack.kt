@@ -355,7 +355,8 @@ internal class DanmakuEmojiPackStore(
             val result = LinkedHashMap<String, String>()
             // Match only leaf <dict> blocks (those containing no nested <dict> or </dict>).
             val dictPattern = Regex("<dict>((?:(?!</?dict>).)*)</dict>", RegexOption.DOT_MATCHES_ALL)
-            val pairPattern = Regex("<key>\\s*([^<]+?)\\s*</key>\\s*<string>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
+            val pairPattern =
+                Regex("<key>\\s*([^<]+?)\\s*</key>\\s*<string>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
             for (dictMatch in dictPattern.findAll(xml)) {
                 val body = dictMatch.groupValues[1]
                 var image: String? = null

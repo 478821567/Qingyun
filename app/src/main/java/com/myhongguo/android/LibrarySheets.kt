@@ -19,9 +19,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,8 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,7 +112,8 @@ internal fun LibraryEpisodeSheet(card: DramaCard, state: HongguoUiState, model: 
                 else -> {
                     val history = state.history.firstOrNull { it.card.id == card.id }
                     val selected = history?.let { historyResume(series.episodes, it) }?.episodePosition ?: 0
-                    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+                    val windowHeight =
+                        with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
                     EpisodeChooser(series, selected, maxGridHeight = windowHeight * .48f,
                         following = entry != null, onToggleFollowing = { model.toggleFollowing(series) },
                         newAfter = entry?.baseline) { index ->

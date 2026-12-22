@@ -3,7 +3,6 @@
 // and ContentRepository.kt at f22bb3f (2026-11-03). Only the page's serialized data is read; no script runs.
 package com.hongguo.account.protocol
 
-import java.util.UUID
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -11,6 +10,7 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.util.UUID
 
 enum class RankBoard(val label: String, val route: String) {
     ALL("综合", "hot-drama"), REAL("真人剧", "hot-real-drama"), COMIC("漫剧", "hot-comic-drama"), AI("AI 剧", "hot-ai-drama");

@@ -11,8 +11,6 @@ import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.util.Crypto
 import com.hongguo.api.util.Json
-import java.security.MessageDigest
-import java.util.UUID
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,6 +19,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.UUID
 
 /** 官方推荐卡片的曝光统计元数据，仅在内存用于向推荐服务回报曝光过滤信号，不落盘。 */
 data class GuessImpression(
@@ -230,8 +230,7 @@ class GuessFeedClient internal constructor(
                 }
                 else -> {
                     val discovered = cellFlowWire(wireReply)
-                    if (discovered != null) { cursor.flow = discovered; cursor.offset = 0 }
-                    else cursor.offset += maxOf(1, batch.served)
+                    if (discovered != null) { cursor.flow = discovered; cursor.offset = 0 } else cursor.offset += maxOf(1, batch.served)
                 }
             }
             cursor.session = batch.session.ifBlank { cursor.session }
@@ -509,7 +508,8 @@ class GuessFeedClient internal constructor(
                             .ifBlank { Json.optStr(row["book_name"]).trim() }
                             .ifBlank { Json.optStr(row["title"]).trim() }
                         if (!id.matches(SERIES_ID) || title.isBlank() || !seenIds.add(id)) continue
-                        val cover = cleanUrl(Json.optStr(row["series_cover"]).trim().ifBlank { Json.optStr(row["cover"]).trim() })
+                        val cover =
+                            cleanUrl(Json.optStr(row["series_cover"]).trim().ifBlank { Json.optStr(row["cover"]).trim() })
                         val intro = Json.optStr(row["series_intro"]).trim().ifBlank { Json.optStr(row["video_desc"]).trim() }
                         val episodeCount = Json.optInt(row["episode_cnt"], 0).coerceAtLeast(0)
                         val firstVid = extractFirstEpisodeVid(videoObj, detail)

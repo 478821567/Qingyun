@@ -34,9 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -63,8 +65,6 @@ import androidx.compose.ui.unit.sp
 import com.hongguo.account.AccountState
 import com.hongguo.account.AccountViewModel
 import com.hongguo.account.PhoneStep
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 private enum class LoginMethod(val label: String, val tag: String, val icon: ImageVector) {
     PHONE("手机验证码", "account_method_sms", AppIconsMedia.PhoneAndroid),

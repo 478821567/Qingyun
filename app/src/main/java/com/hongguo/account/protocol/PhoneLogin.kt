@@ -69,6 +69,7 @@ internal class AppPhoneLogin(http: OkHttpClient, private val registeredDevice: D
     private var ticket = ""
     private var sent = false
     private var nextSmsAt = 0L
+
     @Volatile private var cancelled = false
 
     fun cancel() {

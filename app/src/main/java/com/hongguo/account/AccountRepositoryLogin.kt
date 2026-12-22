@@ -1,7 +1,13 @@
 package com.hongguo.account
 
-import com.hongguo.account.protocol.AccountCredentials
+import com.hongguo.account.AccountRepository.Companion.backfilled
+import com.hongguo.account.AccountRepository.Companion.favoriteEntry
+import com.hongguo.account.AccountRepository.Companion.historyEntry
+import com.hongguo.account.AccountRepository.Companion.likeEntry
+import com.hongguo.account.AccountRepository.Companion.normalizeFavorites
+import com.hongguo.account.AccountRepository.Companion.normalizeHistory
 import com.hongguo.account.protocol.AccountCredentialSource
+import com.hongguo.account.protocol.AccountCredentials
 import com.hongguo.account.protocol.AccountProtocolException
 import com.hongguo.account.protocol.AccountVerificationStage
 import com.hongguo.account.protocol.PhoneLogin
@@ -13,16 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
-import com.hongguo.account.AccountRepository.Companion.favoriteEntry
-import com.hongguo.account.AccountRepository.Companion.backfilled
-import com.hongguo.account.AccountRepository.Companion.normalizeHistory
-import com.hongguo.account.AccountRepository.Companion.historyEntry
-import com.hongguo.account.AccountRepository.Companion.normalizeFavorites
-import com.hongguo.account.AccountRepository.Companion.likeEntry
-import com.hongguo.account.AccountRepository.Companion.card
-import com.hongguo.account.AccountRepository.Companion.cloudProgress
-import com.hongguo.account.AccountRepository.Companion.reservationEntry
-import com.hongguo.account.AccountRepository.Companion.releaseTexts
 
 internal fun AccountRepository.cancelLogin() = synchronized(lock) {
     // Leaving the account screen after success must not invalidate an active player's owner.
@@ -59,8 +55,7 @@ internal fun AccountRepository.startQrLogin() {
                 }
             }
             if (current(g)) state { it.copy(qrBytes = null, qrRemainingSeconds = 0, message = "二维码已过期，请手动重新获取") }
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { handleLoginFailure(g, error, "扫码登录未完成，请重新获取二维码后再试") }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "扫码登录未完成，请重新获取二维码后再试") }
     }
 }
 
@@ -91,8 +86,7 @@ internal fun AccountRepository.sendSms(phone: String) {
                 mutableState.value = mutableState.value.copy(busy = false, phoneStep = PhoneStep.CODE_SENT,
                     phoneMasked = sent.maskedMobile)
             }
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { handleLoginFailure(g, error, "验证码发送未获确认，请稍后重新获取") }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "验证码发送未获确认，请稍后重新获取") }
     }
 }
 
@@ -106,9 +100,7 @@ internal fun AccountRepository.verifySms(code: String) {
         generation to login
     }
     loginJob = scope.launch(io) {
-        try { finishLogin(pair.first, runInterruptible(io) { pair.second.verify(value) }) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
+        try { finishLogin(pair.first, runInterruptible(io) { pair.second.verify(value) }) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
             if (error is PhoneLogin.Failure && error.canRetryCode) {
                 if (current(pair.first)) state { it.copy(busy = false, phoneStep = PhoneStep.CODE_SENT, message = error.message) }
             } else handleLoginFailure(pair.first, error, "本次验证未完成，请稍后重新获取验证码")
@@ -132,9 +124,7 @@ internal fun AccountRepository.completeImportedLogin(cookie: String, source: Acc
     }
     val (g, _) = beginLogin()
     loginJob = scope.launch(io) {
-        try { finishLogin(g, AccountCredentials(clean, source = source)) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { handleLoginFailure(g, error, "账号验证请求未完成，请检查网络后重试") }
+        try { finishLogin(g, AccountCredentials(clean, source = source)) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "账号验证请求未完成，请检查网络后重试") }
     }
 }
 
@@ -145,9 +135,7 @@ internal fun AccountRepository.retryWebsiteAccount() {
         beginLogin().first to credentials
     }
     loginJob = scope.launch(io) {
-        try { finishLogin(g, saved) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) { handleLoginFailure(g, error, "账号资料读取未完成，请稍后重试", saved) }
+        try { finishLogin(g, saved) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "账号资料读取未完成，请稍后重试", saved) }
     }
 }
 
@@ -156,9 +144,7 @@ internal suspend fun AccountRepository.finishLogin(g: Long, web: AccountCredenti
     val credentials = runInterruptible(io) { gateway.prepareCredentials(web) }
     if (!current(g)) return
     var website: WebsiteProfile? = null
-    val profile = try { runInterruptible(io) { gateway.profile(credentials) { website = it } } }
-    catch (cancelled: CancellationException) { throw cancelled }
-    catch (error: Exception) {
+    val profile = try { runInterruptible(io) { gateway.profile(credentials) { website = it } } } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
         // PROFILE is reached only after the website has proved its session. Keep that proof
         // separate from an active cloud owner; retry never requests another SMS or QR.
         if (credentials.source == AccountCredentialSource.WEBSITE && error is AccountProtocolException &&
@@ -208,8 +194,7 @@ internal fun AccountRepository.restore() {
             }
             refreshLists(g, credentials)
             scheduleProgress(false)
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
+        } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
             if (!current(g)) return@launch
             if (requiresLogin(error)) invalidate(g)
             else state { it.copy(sessionStatus = AccountSessionStatus.NEEDS_VERIFICATION, busy = false,
@@ -244,9 +229,7 @@ internal suspend fun AccountRepository.refreshLists(g: Long, credentials: Accoun
                 AccountSection.HISTORY -> {
                     val progress = runInterruptible(io) { gateway.history(credentials) }
                     // Watch records add works the progress list leaves out; a failure there keeps the progress list.
-                    val records = try { runInterruptible(io) { gateway.readHistory(credentials) } }
-                        catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { emptyList() }
+                    val records = try { runInterruptible(io) { gateway.readHistory(credentials) } } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { emptyList() }
                     val rows = (progress + records).map(::historyEntry)
                     cacheChange(g) { cache ->
                         // Preserve a newer local observation and any queued update while reads are in flight.
@@ -284,8 +267,7 @@ internal suspend fun AccountRepository.refreshLists(g: Long, credentials: Accoun
                 }
             }
             anySuccess = true
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
+        } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
             if (!current(g)) return
             if (requiresLogin(error)) { invalidate(g); return }
             state { current -> when (section) {
@@ -296,9 +278,7 @@ internal suspend fun AccountRepository.refreshLists(g: Long, credentials: Accoun
             } }
         }
     }
-    val stats = try { runInterruptible(io) { gateway.stats(credentials) } }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { null }
+    val stats = try { runInterruptible(io) { gateway.stats(credentials) } } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
     if (current(g)) {
         if (stats != null) state { it.copy(stats = stats) }
         if (anySuccess) cacheChange(g) { it.copy(lastSyncAt = now()) }

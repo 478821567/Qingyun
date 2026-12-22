@@ -28,7 +28,8 @@ internal object EpisodeCommentProtocol {
     const val HOST = "api5-normal-sinfonlinea.fqnovel.com"
     const val SEND_PATH = "/novel/commentapi/comment/add/v1/"
     const val MAX_TEXT_LENGTH = 200
-    private val avatarKeys = listOf("expand_user_avatar", "user_avatar", "avatar", "avatar_url", "avatar_large_url", "avatar_large", "avatar_medium", "avatar_thumb")
+    private val avatarKeys =
+        listOf("expand_user_avatar", "user_avatar", "avatar", "avatar_url", "avatar_large_url", "avatar_large", "avatar_medium", "avatar_thumb")
     private enum class ReadScope { Exact, Unreported, Conflict }
 
     fun listPath(episodeId: String): String = "/novel/commentapi/comment/list/$episodeId/v1/"

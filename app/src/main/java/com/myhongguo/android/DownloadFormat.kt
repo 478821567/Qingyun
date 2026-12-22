@@ -6,11 +6,11 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
-import kotlinx.coroutines.CancellationException
 
 internal enum class DownloadFormat(val extension: String, val mimeType: String, val label: String) {
     MP4("mp4", "video/mp4", "MP4"),

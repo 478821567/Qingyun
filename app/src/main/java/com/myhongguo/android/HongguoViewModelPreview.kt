@@ -1,44 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.myhongguo.android
 
-import android.app.Application
 import androidx.core.content.edit
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.hongguo.account.AccountSection
-import com.hongguo.account.AccountSessionStatus
-import com.hongguo.account.protocol.RankBoard
-import com.hongguo.account.protocol.RankEntry
-import com.hongguo.account.protocol.RelatedWork
-import com.hongguo.account.protocol.RelatedWorks
-import com.myhongguo.android.comments.EpisodeComment
-import com.myhongguo.android.comments.EpisodeCommentPage
-import com.myhongguo.android.comments.SeriesReviewApi
-import com.myhongguo.android.comments.SeriesReviewPage
-import com.myhongguo.android.danmaku.DanmakuPrefs
-import com.myhongguo.android.danmaku.DanmakuSettings
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** 最近观看预览、睡眠定时与下载播放相关的 ViewModel 行为。 */
 internal fun HongguoViewModel.rememberRecentFeedPreview(
@@ -138,7 +106,7 @@ internal fun HongguoViewModel.setSleepTimerPresetMinutes(minutes: Int) {
     val deadline = now + minutes.coerceAtLeast(1) * 60_000L
     startSleepCountdown(deadline, "${minutes}分钟", minutes, now)
     val tail = if (state.value.settings.sleepTimer.finishCurrentEpisodeAfterCountdown) "播完当前集暂停" else "自动暂停"
-    showPlayerNotice("已开启：${minutes} 分钟后$tail")
+    showPlayerNotice("已开启：$minutes 分钟后$tail")
 }
 
 internal fun HongguoViewModel.setSleepTimerCustomDuration(hours: Int, minutes: Int) {
@@ -334,4 +302,3 @@ internal fun HongguoViewModel.playDownload(download: OfflineDownload) {
     val selected = detail.episodes.indexOfFirst { it.id == download.episode.id }
     if (selected >= 0) openPreparedDrama(cardFor(detail), detail, selected, downloadId = download.id)
 }
-

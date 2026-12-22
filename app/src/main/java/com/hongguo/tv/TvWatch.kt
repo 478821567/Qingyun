@@ -181,8 +181,7 @@ private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account:
     fun openPanel(name: String) { lastAction = name; panel = name }
     fun toggle() {
         val player = playback.player ?: return
-        if (playback.ended) { player.seekTo(0); player.play() }
-        else if (player.playWhenReady) player.pause() else player.play()
+        if (playback.ended) { player.seekTo(0); player.play() } else if (player.playWhenReady) player.pause() else player.play()
     }
     fun seek(delta: Long) {
         val player = playback.player ?: return

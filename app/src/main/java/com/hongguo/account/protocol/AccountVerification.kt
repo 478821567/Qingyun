@@ -1,8 +1,8 @@
 package com.hongguo.account.protocol
 
-import java.util.concurrent.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.CancellationException
 
 /** Safe local stages, never provider response bodies or credential values. */
 enum class AccountVerificationStage(val label: String) {

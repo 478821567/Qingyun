@@ -144,7 +144,7 @@ class RecommendationHistoryTest {
     @Test
     fun `首页缓存丢弃空标题作品并限制条数`() {
         val store = history()
-        store.rememberHomeCards("owner", listOf(card("11", ""), card("12")) )
+        store.rememberHomeCards("owner", listOf(card("11", ""), card("12")))
         assertEquals(listOf("12"), store.recentHomeCards("owner").map { it.id })
     }
 

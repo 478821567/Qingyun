@@ -14,16 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,12 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
-
 
 @Composable
 internal fun MoreImmersiveView(
@@ -115,7 +105,7 @@ internal fun MoreImmersiveView(
                     fontWeight = if (customActive) FontWeight.SemiBold else FontWeight.Medium,
                 )
                 Text(
-                    if (customActive) "当前：${idleSeconds} 秒无操作后进入沉浸" else "自己填秒数，最长 ${PortraitImmersiveRules.MAX_SECONDS} 秒",
+                    if (customActive) "当前：$idleSeconds 秒无操作后进入沉浸" else "自己填秒数，最长 ${PortraitImmersiveRules.MAX_SECONDS} 秒",
                     color = if (customActive) MoreSheetAccent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.48f),
                     fontSize = 11.sp,
                     maxLines = 1,
@@ -240,7 +230,7 @@ internal fun MoreImmersiveCustomView(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "确认（${seconds} 秒无操作后进入沉浸）",
+            "确认（$seconds 秒无操作后进入沉浸）",
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,

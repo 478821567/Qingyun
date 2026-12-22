@@ -74,8 +74,7 @@ internal class RecommendationHistory(
                 }
             }))
             Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: Exception) { /* Optional cache: continue recommending if storage is unavailable. */ }
-        finally { temporary?.delete() }
+        } catch (_: Exception) { /* Optional cache: continue recommending if storage is unavailable. */ } finally { temporary?.delete() }
     }
 
     /**
@@ -105,8 +104,7 @@ internal class RecommendationHistory(
                 mapOf("ids" to row.ids, "updated_at" to row.updatedAt, "next_offset" to row.nextOffset)
             }))
             Files.move(temporary.toPath(), feedSeenFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: Exception) { /* Optional cache: keep showing the feed if storage is unavailable. */ }
-        finally { temporary?.delete() }
+        } catch (_: Exception) { /* Optional cache: keep showing the feed if storage is unavailable. */ } finally { temporary?.delete() }
     }
 
     /** 偏移已经探到内容池外面时归零，保证首页不会因为越界而空白。 */
@@ -156,8 +154,7 @@ internal class RecommendationHistory(
                 )
             }))
             Files.move(temporary.toPath(), homeCacheFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: Exception) { /* Optional startup cache: ignore IO failures. */ }
-        finally { temporary?.delete() }
+        } catch (_: Exception) { /* Optional startup cache: ignore IO failures. */ } finally { temporary?.delete() }
     }
 
     private fun loadHomeCache(): MutableMap<String, HomeCacheRecord> {

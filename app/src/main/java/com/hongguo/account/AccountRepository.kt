@@ -2,28 +2,26 @@ package com.hongguo.account
 
 import android.content.Context
 import com.hongguo.account.protocol.AccountCredentials
-import com.hongguo.account.protocol.AccountCredentialSource
 import com.hongguo.account.protocol.AccountProtocolException
 import com.hongguo.account.protocol.AccountVerificationStage
+import com.hongguo.account.protocol.AppPhoneLogin
 import com.hongguo.account.protocol.CloudAccountClient
 import com.hongguo.account.protocol.CloudFavorite
 import com.hongguo.account.protocol.CloudLike
-import com.hongguo.account.protocol.CloudStats
 import com.hongguo.account.protocol.CloudProfile
 import com.hongguo.account.protocol.CloudProgress
 import com.hongguo.account.protocol.CloudReservation
+import com.hongguo.account.protocol.CloudStats
 import com.hongguo.account.protocol.GuessBatch
 import com.hongguo.account.protocol.GuessCursor
 import com.hongguo.account.protocol.GuessFeedClient
 import com.hongguo.account.protocol.GuessImpression
-import com.hongguo.account.protocol.AppPhoneLogin
 import com.hongguo.account.protocol.PhoneLogin
 import com.hongguo.account.protocol.RelatedWork
 import com.hongguo.account.protocol.ReservationOrigin
 import com.hongguo.account.protocol.Series
 import com.hongguo.account.protocol.WebLogin
 import com.hongguo.account.protocol.WebsiteProfile
-import com.hongguo.account.protocol.validBusinessAccountId
 import com.myhongguo.android.DramaCard
 import com.myhongguo.android.LibraryCodec
 import com.myhongguo.android.LibraryEntry
@@ -118,7 +116,9 @@ private class LiveAccountGateway(http: OkHttpClient) : AccountGateway {
 
 private class LiveAccountLogin(private val http: OkHttpClient, private val smsDevice: SmsDeviceRegistration) : AccountLogin {
     internal val login = WebLogin(http)
+
     @Volatile private var cancelled = false
+
     @Volatile private var phone: AppPhoneLogin? = null
     override fun qr() = login.qr()
     override fun poll() = login.poll()
@@ -167,7 +167,8 @@ class AccountRepository internal constructor(
     )
 
     internal val lock = Any()
-    internal val mutableState = MutableStateFlow(AccountState(sessionStatus = AccountSessionStatus.RESTORING, busy = true))
+    internal val mutableState =
+        MutableStateFlow(AccountState(sessionStatus = AccountSessionStatus.RESTORING, busy = true))
     val state: StateFlow<AccountState> = mutableState.asStateFlow()
     internal var disk = AccountDisk()
     internal var generation = 0L
@@ -287,8 +288,7 @@ class AccountRepository internal constructor(
                 }
                 startCountdown()
                 if (loaded.profile != null) restore()
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { synchronized(lock) { if (generation == 0L) mutableState.value = AccountState(message = "本机账号资料无法读取，请退出账号后重新登录") } }
+            } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { synchronized(lock) { if (generation == 0L) mutableState.value = AccountState(message = "本机账号资料无法读取，请退出账号后重新登录") } }
         }
     }
 
@@ -401,8 +401,7 @@ class AccountRepository internal constructor(
                     cacheChange(g) { it.copy(favorites = normalizeFavorites(after, it.favorites, card)) }
                     state { it.copy(message = "云端未确认本次收藏变化，请点击「核对」刷新状态；不会自动重试") }
                 }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
+            } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 if (current(g)) {
                     if (requiresLogin(error)) {
                         invalidate(g)
@@ -579,8 +578,7 @@ class AccountRepository internal constructor(
                 val added = rows.any { it.card.id == seriesId }
                 cacheChange(pair.first) { it.copy(favorites = normalizeFavorites(rows, it.favorites), favoriteAttempts = it.favoriteAttempts - seriesId) }
                 state { it.copy(message = if (added) "已核对：云端当前已收藏" else "已核对：云端当前未收藏，可重新点击收藏") }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
+            } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 if (current(pair.first)) {
                     if (requiresLogin(error)) invalidate(pair.first)
                     else state { it.copy(message = "云端收藏仍未能核对，已保留待确认状态") }
@@ -682,8 +680,7 @@ class AccountRepository internal constructor(
                         cacheChange(g) { cache -> if (cache.pending[pending.entry.card.id]?.revision == pending.revision)
                             cache.copy(pending = cache.pending - pending.entry.card.id) else cache }
                     }
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) {
+                } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                     failed = true
                     if (current(g)) {
                         // 静默同步：上报失败只保留本地待同步记录，不再弹提示打断观看，后续播放/刷新时自动重试。

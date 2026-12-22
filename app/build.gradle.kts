@@ -211,3 +211,11 @@ detekt {
 dependencies {
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }
+
+// 静态门禁接线：让 lint 任务连带跑 detekt。CI 与本地都执行 :app:lintDebug，
+// 因此 detekt（含 ktlint 格式规则、baseline 之外的 0 容忍）无需单独 workflow 步骤即可阻断。
+afterEvaluate {
+    tasks.matching { it.name == "lintDebug" || it.name == "lintRelease" }.configureEach {
+        dependsOn(tasks.matching { it.name == "detekt" })
+    }
+}

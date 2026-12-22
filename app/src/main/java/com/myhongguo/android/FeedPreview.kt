@@ -4,10 +4,12 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -23,8 +25,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 /** What the 沉浸暗场 page showing [cardId] needs from the feed preview. */
 internal class FeedPreviewUi(
@@ -206,9 +206,7 @@ internal fun rememberFeedPreview(
             val returned = model.immersivePlayback.takeForFeed(key, ownerId, quality)
             fun loadDetailForControls() {
                 detailJob = scope.launch {
-                    val loaded = try { model.previewCommentsDetail(card) }
-                        catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { null }
+                    val loaded = try { model.previewCommentsDetail(card) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
                     if (loaded?.id == key) detail = loaded
                 }
             }
@@ -220,9 +218,7 @@ internal fun rememberFeedPreview(
                 scope.launch {
                     val recent = model.recentFeedPreviews.take(card, ownerId, quality, historyAtStart)
                     if (recent != null) {
-                        val slot = try { acquireMediaSlot(context, recent.video) }
-                            catch (_: Exception) { null }
-                            finally { recent.release() }
+                        val slot = try { acquireMediaSlot(context, recent.video) } catch (_: Exception) { null } finally { recent.release() }
                         if (slot != null) {
                             try {
                                 detail = recent.detail
@@ -231,8 +227,7 @@ internal fun rememberFeedPreview(
                                 if (BuildConfig.DEBUG) bytesBeforeReturn = recent.video.session?.receivedBytes() ?: 0L
                                 playFromSlot(slot, recent.positionMs)
                                 return@launch
-                            } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) {
+                            } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
                                 owner.detach()?.let(model.immersivePlayback::releaseMedia)
                                 player = null
                                 rendered = false
@@ -280,8 +275,7 @@ internal fun rememberFeedPreview(
                         }?.positionMs ?: 0L
                         val feedPosition = model.recentFeedPreviews.checkpointPosition(key, ownerId, prepared.episodeId, latest)
                         val startAt = retryPosition?.takeIf { it.first == prepared.episodeId }?.second ?: feedPosition ?: savedPosition
-                        val slot = try { acquireMediaSlot(context, prepared) }
-                            finally { releaseSessionAsync(prepared.session) }
+                        val slot = try { acquireMediaSlot(context, prepared) } finally { releaseSessionAsync(prepared.session) }
                         if (slot == null) {
                             attempt++
                             continue
@@ -291,8 +285,7 @@ internal fun rememberFeedPreview(
                         }
                         playFromSlot(slot, startAt)
                         break
-                    } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (_: Exception) {
+                    } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
                         attempt++
                         owner.detach()?.let(model.immersivePlayback::releaseMedia)
                         player = null
@@ -353,8 +346,7 @@ internal fun rememberFeedPreview(
         },
         hold = { wanted ->
             if (current != null) {
-                if (wanted && current.isPlaying && !ended && !holding) { current.setPlaybackSpeed(3f); holding = true }
-                else if (!wanted && holding) { current.setPlaybackSpeed(1f); holding = false }
+                if (wanted && current.isPlaying && !ended && !holding) { current.setPlaybackSpeed(3f); holding = true } else if (!wanted && holding) { current.setPlaybackSpeed(1f); holding = false }
             }
         },
         positionMs = { current?.currentPosition?.coerceAtLeast(0) ?: 0 },

@@ -11,8 +11,8 @@ import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.util.Config
 import com.myhongguo.android.source.MainlineState
 import com.myhongguo.android.source.myline.MylineSource
-import com.myhongguo.android.source.myline.playback.AndroidPlaybackProfile as MylinePlaybackProfile
 import java.security.SecureRandom
+import com.myhongguo.android.source.myline.playback.AndroidPlaybackProfile as MylinePlaybackProfile
 
 class HongguoApplication : Application() {
     /** The media and account requesters share lifecycle, never credentials or device identity. */

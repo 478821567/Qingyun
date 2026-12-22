@@ -6,19 +6,18 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 // SPDX-License-Identifier: GPL-3.0-only
-
 
     internal fun OfflineDownloadManager.folderName(tree: Uri): String {
         val document = OfflineDownloadManager.treeDocument(tree)
@@ -185,7 +184,8 @@ import kotlinx.coroutines.withContext
     internal fun OfflineDownloadManager.removeInterruptedDocuments(tree: Uri, row: OfflineDownload) {
         val documentId = DocumentsContract.getTreeDocumentId(tree)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId)
-        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val columns =
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
         val tempName = "._${row.id}.${row.format.extension}"
         val interrupted = resolver.query(children, columns, null, null, null)?.use { cursor ->
             buildList {

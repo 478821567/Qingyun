@@ -1,90 +1,38 @@
 package com.myhongguo.android
 
-import com.myhongguo.android.source.PlaybackProviders
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.myhongguo.android.danmaku.DanmakuEmojiPack
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import com.hongguo.account.AccountSection
-import com.hongguo.account.AccountState
-import com.hongguo.tv.DisplayMode
-import com.hongguo.tv.TvMode
-import com.hongguo.tv.findActivity
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
+import com.myhongguo.android.source.PlaybackProviders
 
 /** 外观设置: 主题样式 + 外观模式 + 底栏样式. Preserves theme_screen / theme_option_* / theme_mode_* / settings_navbar_* tags. */
 @Composable
@@ -174,7 +122,6 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
     }
 }
 
-
 /** 播放线路右侧展示值：自动命中时显示「自动 · OOIUA」，让用户知道自动落在了哪条线路。 */
 private fun playbackSourceValue(sourceId: String): String {
     val label = PlaybackProviders.optionLabel(sourceId)
@@ -183,16 +130,12 @@ private fun playbackSourceValue(sourceId: String): String {
     return "$label · $hit"
 }
 
-
 /** 播放线路副标题：自动模式说明排序依据，并带上本次进程最近一次命中的线路。 */
 private fun playbackSourceSubtitle(sourceId: String): String {
     if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，失败时依次回退其余线路"
     val hit = PlaybackProviders.recentHitLabel()
     return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度已命中 · $hit"
 }
-
-
-
 
 @Composable
 internal fun PlaybackSourceCard(
@@ -283,7 +226,6 @@ internal fun PlaybackSourceCard(
         }
     }
 }
-
 
 @Composable
 internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -> Unit) {

@@ -71,7 +71,9 @@ class ProgressiveVideoDataSource private constructor(
     class Factory(private val session: ProgressiveMedia.Session) : DataSource.Factory {
         private val guard = Any()
         private val sources = mutableSetOf<ProgressiveVideoDataSource>()
+
         @Volatile private var cancelled = false
+
         @Volatile var failed: Boolean = false
             private set
 

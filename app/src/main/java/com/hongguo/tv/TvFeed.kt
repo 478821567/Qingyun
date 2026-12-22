@@ -36,13 +36,14 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.hongguo.account.AccountSessionStatus
-import com.myhongguo.android.*
 import com.hongguo.api.service.Stream
+import com.myhongguo.android.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 
-private val channels = listOf(HomeFeed.GUESS to "推荐", HomeFeed.RECOMMEND to "热度", HomeFeed.LATEST to "最新", HomeFeed.COMIC to "漫剧")
+private val channels =
+    listOf(HomeFeed.GUESS to "推荐", HomeFeed.RECOMMEND to "热度", HomeFeed.LATEST to "最新", HomeFeed.COMIC to "漫剧")
 
 private class TvPreview {
     var player by mutableStateOf<ExoPlayer?>(null)
@@ -165,8 +166,7 @@ private fun HomeChannel(state: HongguoUiState, model: HongguoViewModel, entryFoc
     }
     fun step(by: Int) {
         val next = current + by
-        if (next in ordered.indices) { index = next; cursor = ordered[next].id }
-        else if (by > 0 && feed.hasMore && !feed.loadingMore) model.loadMoreHome()
+        if (next in ordered.indices) { index = next; cursor = ordered[next].id } else if (by > 0 && feed.hasMore && !feed.loadingMore) model.loadMoreHome()
     }
     val play = {
         if (card != null) {
@@ -213,9 +213,7 @@ private fun HomeChannel(state: HongguoUiState, model: HongguoViewModel, entryFoc
                         if (preview.player != null) {
                             val player = preview.player
                             TvButton(when { preview.ended -> "重播试看"; preview.paused -> "继续试看"; else -> "暂停试看" }, {
-                                if (preview.ended) { player?.seekTo(0); player?.play(); preview.paused = false }
-                                else if (preview.paused) { player?.play(); preview.paused = false }
-                                else { player?.pause(); preview.paused = true }
+                                if (preview.ended) { player?.seekTo(0); player?.play(); preview.paused = false } else if (preview.paused) { player?.play(); preview.paused = false } else { player?.pause(); preview.paused = true }
                             })
                             TvButton(if (preview.muted) "开启声音" else "静音", {
                                 preview.muted = !preview.muted
@@ -226,7 +224,7 @@ private fun HomeChannel(state: HongguoUiState, model: HongguoViewModel, entryFoc
                 }
                 Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     val count = card.episodeCount
-                    Text(if (count > 0) "全 ${count} 集" else "短剧", fontSize = 15.sp, color = Color(0xFFD2BBB3))
+                    Text(if (count > 0) "全 $count 集" else "短剧", fontSize = 15.sp, color = Color(0xFFD2BBB3))
                     Text(card.title, color = Color.White, fontSize = 29.sp, lineHeight = 35.sp,
                         fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (card.summary.isNotBlank()) Text(card.summary, fontSize = 15.sp, lineHeight = 22.sp,

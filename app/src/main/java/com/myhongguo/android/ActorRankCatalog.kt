@@ -7,8 +7,8 @@ import com.hongguo.account.protocol.objects
 import com.hongguo.account.protocol.str
 import com.hongguo.account.protocol.validIdentifier
 import com.hongguo.api.service.Client
-import java.io.IOException
 import org.json.JSONObject
+import java.io.IOException
 
 data class ActorRankEntry(
     val id: String,

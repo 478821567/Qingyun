@@ -1,11 +1,11 @@
 package com.myhongguo.android
 
-import java.util.Calendar
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
 
 /** 定时暂停的时间换算全是纯逻辑，任何回退都只会在用户睡着后才暴露，必须锁死行为。 */
 class SleepTimerRulesTest {

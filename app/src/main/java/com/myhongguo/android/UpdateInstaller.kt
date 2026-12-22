@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.os.Build
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
@@ -86,8 +86,7 @@ class UpdateInstaller(context: Context) {
         checkCancelled: () -> Unit,
     ): File {
         UpdateArtifactChecks.validateMetadata(update.sizeBytes, update.sha256)
-        val routes = try { UpdateSources.rankedRoutes(update.apkUrl, source) }
-        catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }
+        val routes = try { UpdateSources.rankedRoutes(update.apkUrl, source) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }
         validateUpdateVersion(update)
         val directory = updatesDirectory()
         val final = File(directory, "update-${update.versionCode}-${update.sha256.lowercase(Locale.ROOT)}.apk")
@@ -238,8 +237,7 @@ internal object UpdateArtifactChecks {
     const val MAX_APK_BYTES = UpdateManifestCodec.MAX_APK_BYTES
 
     fun checkedUrl(raw: String): URI {
-        return try { UpdateSources.checkedTransportUri(raw) }
-        catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址不受支持，已停止下载") }
+        return try { UpdateSources.checkedTransportUri(raw) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址不受支持，已停止下载") }
     }
 
     fun validateMetadata(size: Long, sha256: String) {

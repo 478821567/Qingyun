@@ -54,7 +54,6 @@ internal object CommentProtocol {
     ).distinct()
 }
 
-
 /**
  * Pulls the platform's official time-anchored comments (弹幕) for one episode, one 30-second
  * window per request. All requests are serialized and throttled because the endpoint is
@@ -89,7 +88,6 @@ internal class DanmakuRepository(
 
     /** 当前使用的主机；成功后保持不变，失败或空正文时换下一个。 */
     private var hostIndex = 0
-
 
     /** 每个进程只做一次身份比较，避免反复抽奖。 */
     private var identityChecked = false
@@ -138,9 +136,9 @@ internal class DanmakuRepository(
         val provider = identityCandidates ?: return page
         if (identityChecked) return page
         val current = page.comments.size
-        if (current <= 0) return page          // 这集没人发弹幕，留到下一个有弹幕的窗口再判断
+        if (current <= 0) return page // 这集没人发弹幕，留到下一个有弹幕的窗口再判断
         if (current > IDENTITY_COMPARE_MAX) {
-            identityChecked = true             // 已经够密，不再比较
+            identityChecked = true // 已经够密，不再比较
             return page
         }
         identityChecked = true

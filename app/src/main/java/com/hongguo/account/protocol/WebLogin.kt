@@ -2,7 +2,6 @@
 // Adapted from tsukiyo-zero/hongguoTV at 34c793055fa897075d9061dc7d62ee84031ef855.
 package com.hongguo.account.protocol
 
-import java.io.InterruptedIOException
 import okhttp3.Cookie
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -10,12 +9,14 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.InterruptedIOException
 
 /** One official website authorization session. Never forwards cookies across origins. */
 class WebLogin internal constructor(http: OkHttpClient, private val base: HttpUrl) {
     constructor(http: OkHttpClient) : this(http, BASE.toHttpUrl())
     private val transport = ProtocolTransport(http)
     private val cookies = mutableListOf<Cookie>()
+
     @Volatile private var cancelled = false
     private var token = ""
     private var mobile = ""
@@ -102,7 +103,8 @@ class WebLogin internal constructor(http: OkHttpClient, private val base: HttpUr
 
     fun poll(): Boolean {
         check(token.isNotBlank()) { "请先获取二维码" }
-        val data = checked(call("/passport/web/check_qrconnect/", params = mapOf("next" to base.toString(), "token" to token)))
+        val data =
+            checked(call("/passport/web/check_qrconnect/", params = mapOf("next" to base.toString(), "token" to token)))
         val status = data.str("status")
         when (status) {
             "5", "expired" -> throw AccountProtocolException("二维码已过期，请重新获取")
@@ -115,7 +117,8 @@ class WebLogin internal constructor(http: OkHttpClient, private val base: HttpUr
         var url = base.resolve(value) ?: throw AccountProtocolException("登录确认地址无效")
         repeat(5) {
             if (!sameOrigin(url)) throw AccountProtocolException("登录确认跳转到不支持的站点")
-            val result = execute(Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Referer", base.toString()).build())
+            val result =
+                execute(Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Referer", base.toString()).build())
             val next = result.second ?: return
             url = next
         }
@@ -128,7 +131,8 @@ class WebLogin internal constructor(http: OkHttpClient, private val base: HttpUr
         sent = false
         submittedCodes.clear()
         if (cookies.none { it.name == "passport_csrf_token" && it.expiresAt > System.currentTimeMillis() }) qr()
-        val data = checked(call("/passport/web/send_code/", mapOf("mobile" to mix(mobile), "type" to mix("24"), "mix_mode" to "1", "fixed_mix_mode" to "1")))
+        val data =
+            checked(call("/passport/web/send_code/", mapOf("mobile" to mix(mobile), "type" to mix("24"), "mix_mode" to "1", "fixed_mix_mode" to "1")))
         val retry = data.optInt("retry_time", 60).coerceIn(1, 3600)
         nextSmsAt = System.currentTimeMillis() + retry * 1000L
         sent = true

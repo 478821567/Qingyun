@@ -214,6 +214,7 @@ class OfflineDownloadService : Service() {
         private const val NOTIFY_THROTTLE_MS = 1_000L
 
         private val mainHandler = Handler(Looper.getMainLooper())
+
         @Volatile private var controller: DownloadServiceController? = null
         private var requestedState: DownloadNotificationState? = null
         private var pendingStart: DownloadNotificationState? = null

@@ -28,18 +28,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,12 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.hongguo.account.AccountViewModel
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @Composable
 internal fun DetailActions(
@@ -141,6 +141,7 @@ internal fun DetailActions(
         }
     }
 }
+
 /** 简介：三行折叠，超过 68 字给「展开 / 收起」。 */
 @Composable
 internal fun DetailSummary(
@@ -180,6 +181,7 @@ internal fun DetailSummary(
         )
     }
 }
+
 @Composable
 internal fun DetailPosterLightbox(url: String, title: String, wide: Boolean, onDismiss: () -> Unit) {
     // 旋转时按横竖屏重建 Dialog，否则 window 的 decorFitsSystemWindows 不会跟着变。
@@ -261,6 +263,7 @@ internal fun DetailPosterLightbox(url: String, title: String, wide: Boolean, onD
         }
     }
 }
+
 /** 演员表: 横向头像行，点击演员展开简介；上游未返回数据时隐藏。 */
 @Composable
 internal fun CastSection(cast: List<CastMember>) {

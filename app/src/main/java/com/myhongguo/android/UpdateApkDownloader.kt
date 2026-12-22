@@ -99,8 +99,7 @@ internal class UpdateApkDownloader(
                     if (redirects == MAX_REDIRECTS) throw UpdateInstallException("更新下载重定向次数过多，请稍后重试")
                     val location = connection.getHeaderField("Location")
                         ?: throw UpdateInstallException("更新下载地址暂不可用")
-                    current = try { UpdateSources.resolveRedirect(current, location) }
-                    catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }
+                    current = try { UpdateSources.resolveRedirect(current, location) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }
                     continue
                 }
 
@@ -178,6 +177,7 @@ internal class UpdateApkDownloader(
     private companion object {
         const val MAX_REDIRECTS = 5
         val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
-        val LOCAL_WRITE_FAILURE = Regex("ENOSPC|no space|EACCES|permission denied|EROFS|read-only file system", RegexOption.IGNORE_CASE)
+        val LOCAL_WRITE_FAILURE =
+            Regex("ENOSPC|no space|EACCES|permission denied|EROFS|read-only file system", RegexOption.IGNORE_CASE)
     }
 }

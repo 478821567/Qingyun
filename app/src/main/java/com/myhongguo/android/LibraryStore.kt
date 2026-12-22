@@ -21,6 +21,7 @@ class LibraryStore internal constructor(
     private val mutableState: MutableStateFlow<LibrarySnapshot>
     val state: StateFlow<LibrarySnapshot>
     private val accountStores = mutableMapOf<String, LibraryStore>()
+
     @Volatile private var loaded = false
 
     init {
@@ -35,8 +36,7 @@ class LibraryStore internal constructor(
     fun reload() = synchronized(LOCK) { reloadLocked() }
 
     private fun reloadLocked() {
-        try { mutableState.value = LibraryCodec.decodeChecked(preferences.getString(snapshotKey, null)) }
-        catch (_: Exception) {
+        try { mutableState.value = LibraryCodec.decodeChecked(preferences.getString(snapshotKey, null)) } catch (_: Exception) {
             mutableState.value = mutableState.value.copy(storageError = "本机片单读取失败，原数据已保留，已暂停写入。请稍后重试读取。")
         } finally {
             loaded = true

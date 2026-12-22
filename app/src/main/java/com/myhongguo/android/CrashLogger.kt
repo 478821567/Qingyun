@@ -21,12 +21,19 @@ internal object CrashLogger {
     private const val DIR_NAME = "crash"
 
     @Volatile private var stage: String? = null
+
     @Volatile private var providerId: String? = null
+
     @Volatile private var quality: String? = null
+
     @Volatile private var videoId: String? = null
+
     @Volatile private var seriesId: String? = null
+
     @Volatile private var url: String? = null
+
     @Volatile private var extra: String? = null
+
     @Volatile private var updatedAt: Long = 0L
 
     fun install(context: Context) {

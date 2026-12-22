@@ -70,8 +70,10 @@ internal fun DanmakuGlyph(
             drawPath(hex, color = tint, style = Stroke(width = hair * 0.85f))
             repeat(6) { index ->
                 val angle = Math.toRadians((-90 + index * 60).toDouble())
-                val from = Offset(badge.x + (hexRadius * cos(angle)).toFloat(), badge.y + (hexRadius * sin(angle)).toFloat())
-                val to = Offset(badge.x + (side * 0.185f * cos(angle)).toFloat(), badge.y + (side * 0.185f * sin(angle)).toFloat())
+                val from =
+                    Offset(badge.x + (hexRadius * cos(angle)).toFloat(), badge.y + (hexRadius * sin(angle)).toFloat())
+                val to =
+                    Offset(badge.x + (side * 0.185f * cos(angle)).toFloat(), badge.y + (side * 0.185f * sin(angle)).toFloat())
                 drawLine(color = tint, start = from, end = to, strokeWidth = hair * 0.85f, cap = StrokeCap.Round)
             }
             drawCircle(color = tint, radius = side * 0.045f, center = badge)

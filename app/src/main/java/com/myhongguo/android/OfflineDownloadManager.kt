@@ -8,36 +8,26 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
-import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.util.AtomicFile
 import androidx.core.net.toUri
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Application-scoped concurrent offline download manager.
@@ -442,9 +432,7 @@ internal class OfflineDownloadManager internal constructor(
     private fun command(action: suspend () -> Unit) {
         scope.launch {
             ready.join()
-            try { action() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) {
+            try { action() } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                 mutableErrorNotice.value = indexError ?: "无法保存下载状态，请检查可用存储空间后重试。"
                 android.util.Log.w(TAG, "Offline download state could not be updated", error)
             }
@@ -498,8 +486,7 @@ internal class OfflineDownloadManager internal constructor(
 
     private fun restore() {
         try {
-            val decoded = try { JSONObject(index.openRead().bufferedReader().use { it.readText() }) }
-                catch (_: FileNotFoundException) { JSONObject() }
+            val decoded = try { JSONObject(index.openRead().bufferedReader().use { it.readText() }) } catch (_: FileNotFoundException) { JSONObject() }
             val restoredSettings = DownloadIndex.settings(decoded)
             val rows = DownloadIndex.downloads(decoded)
             mutableSettings.value = restoredSettings
@@ -538,8 +525,7 @@ internal class OfflineDownloadManager internal constructor(
     internal fun persist(rows: List<OfflineDownload>, options: DownloadSettings = settings.value) {
         checkWritableIndex()
         val bytes = DownloadIndex.encode(rows, options).toString().toByteArray(Charsets.UTF_8)
-        val stream = try { index.startWrite() }
-            catch (error: IOException) { throw IOException("无法保存下载状态，请检查可用存储空间。", error) }
+        val stream = try { index.startWrite() } catch (error: IOException) { throw IOException("无法保存下载状态，请检查可用存储空间。", error) }
         try {
             stream.write(bytes)
             index.finishWrite(stream)
@@ -570,6 +556,7 @@ internal class OfflineDownloadManager internal constructor(
         internal const val TRANSIENT_RETRY_LIMIT = 1
         internal const val TRANSIENT_RETRY_DELAY_MS = 1_500L
         private val UNSAFE_NAME = Regex("[\\p{Cc}/\\\\:*?\"<>|]")
+
         @Volatile private var instance: OfflineDownloadManager? = null
 
         fun get(context: Context): OfflineDownloadManager = instance ?: synchronized(this) {

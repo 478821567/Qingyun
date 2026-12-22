@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -21,7 +22,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import androidx.compose.runtime.getValue
 
 /** How many grid items may remain below the viewport before the next page is requested. */
 internal const val LoadAheadItems = 12

@@ -9,10 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.getValue
 
 /** Tells the window whether a detail page's picture is behind the status bar, which decides the icons' color. */
 internal val LocalDetailPictureUnderBar = compositionLocalOf<(Boolean) -> Unit> { {} }

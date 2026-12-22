@@ -1,18 +1,13 @@
 package com.myhongguo.android
 
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -25,21 +20,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toDrawable
-import androidx.compose.runtime.getValue
-
 
 /** Whether the interface is light or dark, independent of the layout. */
 enum class ThemeMode(val key: String, val label: String) {
@@ -201,36 +200,94 @@ internal fun themePalette(dark: Boolean = true): HongguoPalette =
 internal val LocalHongguoPalette = staticCompositionLocalOf { ImmersivePalette }
 
 // Named colors used across the screens. They follow the active theme.
-internal val Orange: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accent
-internal val OnOrange: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.onAccent
+internal val Orange: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accent
+internal val OnOrange: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.onAccent
 /** Accent for text and icons: the brand red on light themes, a lighter red on dark so small text stays readable. */
-internal val AccentInk: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.let { if (it.isDark) it.accentText else it.accent }
-internal val AccentText: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accentText
-internal val AccentBorder: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accentBorder
-internal val Ink: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.ink
-internal val Muted: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.muted
-internal val Canvas: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.canvas
-internal val Cream: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.cream
-internal val Line: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.line
-internal val SoftOrange: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.softAccent
-internal val CardSurface: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.card
-internal val NavMuted: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.navMuted
-internal val NavDivider: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.navDivider
-internal val NoticeBackground: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.noticeBackground
-internal val NoticeText: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.noticeText
-internal val AccountCardStart: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountCardStart
-internal val AccountCardEnd: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountCardEnd
-internal val AccountCardBorder: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountCardBorder
-internal val AccountCardGlow: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountCardGlow
-internal val AccountHeroStart: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountHeroStart
-internal val AccountHeroEnd: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountHeroEnd
-internal val AccountHeroGlow: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.accountHeroGlow
-internal val StatusOk: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusOk
-internal val StatusOkSoft: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusOkSoft
-internal val StatusWarn: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusWarn
-internal val StatusWarnSoft: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusWarnSoft
-internal val StatusBlue: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusBlue
-internal val StatusBlueSoft: Color @Composable @ReadOnlyComposable get() = LocalHongguoPalette.current.statusBlueSoft
+internal val AccentInk: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.let { if (it.isDark) it.accentText else it.accent }
+internal val AccentText: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accentText
+internal val AccentBorder: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accentBorder
+internal val Ink: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.ink
+internal val Muted: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.muted
+internal val Canvas: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.canvas
+internal val Cream: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.cream
+internal val Line: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.line
+internal val SoftOrange: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.softAccent
+internal val CardSurface: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.card
+internal val NavMuted: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.navMuted
+internal val NavDivider: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.navDivider
+internal val NoticeBackground: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.noticeBackground
+internal val NoticeText: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.noticeText
+internal val AccountCardStart: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountCardStart
+internal val AccountCardEnd: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountCardEnd
+internal val AccountCardBorder: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountCardBorder
+internal val AccountCardGlow: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountCardGlow
+internal val AccountHeroStart: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountHeroStart
+internal val AccountHeroEnd: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountHeroEnd
+internal val AccountHeroGlow: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.accountHeroGlow
+internal val StatusOk: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusOk
+internal val StatusOkSoft: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusOkSoft
+internal val StatusWarn: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusWarn
+internal val StatusWarnSoft: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusWarnSoft
+internal val StatusBlue: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusBlue
+internal val StatusBlueSoft: Color
+@Composable @ReadOnlyComposable
+get() = LocalHongguoPalette.current.statusBlueSoft
 
 private val LightNavigationScrim = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
 private val DarkNavigationScrim = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)

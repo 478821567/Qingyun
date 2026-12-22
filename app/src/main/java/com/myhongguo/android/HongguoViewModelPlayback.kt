@@ -2,6 +2,10 @@ package com.myhongguo.android
 
 import androidx.core.content.edit
 import androidx.lifecycle.viewModelScope
+import com.myhongguo.android.comments.EpisodeComment
+import com.myhongguo.android.comments.EpisodeCommentPage
+import com.myhongguo.android.comments.SeriesReviewApi
+import com.myhongguo.android.comments.SeriesReviewPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
@@ -10,11 +14,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import com.myhongguo.android.comments.EpisodeComment
-import com.myhongguo.android.comments.EpisodeCommentPage
-import com.myhongguo.android.comments.SeriesReviewApi
-import com.myhongguo.android.comments.SeriesReviewPage
-
 
 internal fun HongguoViewModel.openPreparedDrama(
     card: DramaCard,
@@ -74,17 +73,13 @@ internal fun HongguoViewModel.loadRelatedWorks(seriesId: String, version: Int) {
     relatedJob?.cancel()
     relatedJob = viewModelScope.launch {
         // Secondary content: a failure leaves the section out without affecting the drama itself.
-        val works = try { repository.related(seriesId) }
-            catch (error: CancellationException) { throw error }
-            catch (_: Exception) { return@launch }
+        val works = try { repository.related(seriesId) } catch (error: CancellationException) { throw error } catch (_: Exception) { return@launch }
         if (version == detailVersion) mutableState.update { it.copy(
                                                                   series = it.series.copy(related = works),
                                                               ) }
         // The related plan carries no release date; look up the few upcoming works one by one.
         for (work in works.filter { it.upcoming }.take(3)) {
-            val text = try { repository.upcomingRelease(work) }
-                catch (error: CancellationException) { throw error }
-                catch (_: Exception) { "" }
+            val text = try { repository.upcomingRelease(work) } catch (error: CancellationException) { throw error } catch (_: Exception) { "" }
             if (text.isEmpty() || version != detailVersion) continue
             mutableState.update { state -> state.copy(
                                                     series = state.series.copy(related = state.series.related.map {
@@ -509,7 +504,6 @@ internal fun HongguoViewModel.onPlayerForeground(active: Boolean) {
         playEpisode(state.value.episodePosition, resumeOverrideMs = currentResumePositionMs(state.value), playWhenReady = state.value.resumePlayWhenReady)
     } else if (state.value.firstFrameRendered) prefetchNext()
 }
-
 
 /**
  * 一部剧全部播完后接档的下一部：取首页推荐流里“当前剧的下一个”；

@@ -129,8 +129,7 @@ class UpdateRepository internal constructor(private val connectionFactory: (URI)
                     fields?.get("name") == "update.json" && fields["state"] == "uploaded"
                 }) return@mapNotNull null
             val publishedAt = release["published_at"] as? String ?: return@mapNotNull null
-            val published = try { Instant.parse(publishedAt) }
-            catch (_: DateTimeParseException) { return@mapNotNull null }
+            val published = try { Instant.parse(publishedAt) } catch (_: DateTimeParseException) { return@mapNotNull null }
             published to tag
         }.maxByOrNull { it.first }?.second
     }
@@ -150,15 +149,10 @@ class UpdateRepository internal constructor(private val connectionFactory: (URI)
         val deadline = System.nanoTime() + budgetMillis * 1_000_000L
         repeat(6) { redirects ->
             ensureNotCancelled()
-            val connection = try { connectionFactory(uri) }
-            catch (error: CancellationException) { throw error }
-            catch (error: SocketTimeoutException) { ensureNotCancelled(); throw IOException("UPDATE_CHECK_TIMEOUT") }
-            catch (error: InterruptedIOException) { throw InterruptedIOException("UPDATE_CHECK_CANCELLED") }
-            catch (error: InterruptedException) {
+            val connection = try { connectionFactory(uri) } catch (error: CancellationException) { throw error } catch (error: SocketTimeoutException) { ensureNotCancelled(); throw IOException("UPDATE_CHECK_TIMEOUT") } catch (error: InterruptedIOException) { throw InterruptedIOException("UPDATE_CHECK_CANCELLED") } catch (error: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw InterruptedIOException("UPDATE_CHECK_CANCELLED")
-            }
-            catch (error: Exception) { ensureNotCancelled(); throw safeFailure(error) }
+            } catch (error: Exception) { ensureNotCancelled(); throw safeFailure(error) }
             try {
                 connection.requestMethod = "GET"
                 connection.instanceFollowRedirects = false
@@ -179,8 +173,7 @@ class UpdateRepository internal constructor(private val connectionFactory: (URI)
                     if (!followRedirects) throw IOException("UPDATE_CHECK_REDIRECT_INVALID")
                     if (redirects == 5) throw IOException("UPDATE_CHECK_REDIRECT_LIMIT")
                     val location = connection.getHeaderField("Location") ?: throw IOException("UPDATE_CHECK_REDIRECT_INVALID")
-                    uri = try { UpdateSources.resolveRedirect(uri, location) }
-                    catch (_: Exception) { throw IOException("UPDATE_CHECK_URL_INVALID") }
+                    uri = try { UpdateSources.resolveRedirect(uri, location) } catch (_: Exception) { throw IOException("UPDATE_CHECK_URL_INVALID") }
                     return@repeat
                 }
                 if (status != HttpURLConnection.HTTP_OK) throw IOException("UPDATE_CHECK_HTTP_$status")
@@ -223,8 +216,7 @@ class UpdateRepository internal constructor(private val connectionFactory: (URI)
         throw IOException("UPDATE_CHECK_REDIRECT_LIMIT")
     }
 
-    private fun transportUri(value: String): URI = try { UpdateSources.checkedTransportUri(value) }
-    catch (_: IllegalArgumentException) { throw IOException("UPDATE_CHECK_URL_INVALID") }
+    private fun transportUri(value: String): URI = try { UpdateSources.checkedTransportUri(value) } catch (_: IllegalArgumentException) { throw IOException("UPDATE_CHECK_URL_INVALID") }
 
     private fun safeFailure(error: Exception): IOException {
         val code = error.message.orEmpty()

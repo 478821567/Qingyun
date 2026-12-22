@@ -2,9 +2,9 @@
 // Models adapted from tsukiyo-zero/hongguoTV at 34c793055fa897075d9061dc7d62ee84031ef855.
 package com.hongguo.account.protocol
 
-import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 
 data class Series(val id: String, val title: String, val cover: String = "", val description: String = "", val badge: String = "", val tags: String = "") {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("cover", cover)
@@ -67,8 +67,7 @@ internal fun preserveLargeIntegers(text: String): String {
     return out.toString()
 }
 
-internal fun parseObject(text: String): JSONObject = try { JSONObject(preserveLargeIntegers(text)) }
-catch (_: Exception) { throw AccountProtocolException("账号接口返回格式异常") }
+internal fun parseObject(text: String): JSONObject = try { JSONObject(preserveLargeIntegers(text)) } catch (_: Exception) { throw AccountProtocolException("账号接口返回格式异常") }
 
 internal fun checkCookie(value: String) {
     require(value.length <= 65536 && value.none { it == '\r' || it == '\n' || it.code < 32 || it.code == 127 }) { "账号凭据格式无效" }

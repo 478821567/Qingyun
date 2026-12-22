@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
 internal class EpisodePreload(val episodeId: String, private val release: (PreparedVideo) -> Unit) {
     private val source = Channel<PreparedVideo>(1, onUndeliveredElement = release)
     private var job: Job? = null
+
     @Volatile private var warmAllowed = true
+
     @Volatile private var reader: ProgressiveMedia.Reader? = null
 
     fun start(

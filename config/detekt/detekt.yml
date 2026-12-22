@@ -5,7 +5,28 @@ build:
 # wrapping and spacing are handled by the IDE/ktlint on save. detekt keeps only
 # logic-level rules so refactors (file splits) do not fail on pure whitespace.
 formatting:
-  active: false
+  # ktlint 规则集：启用可机械判定的格式规则；换行/缩进/长行类与既有 Compose 排版风格冲突，暂不参与阻断。
+  active: true
+  ArgumentListWrapping:
+    active: false
+  ParameterListWrapping:
+    active: false
+  Wrapping:
+    active: false
+  Indentation:
+    active: false
+  MaximumLineLength:
+    active: false
+  SpacingBetweenDeclarationsWithComments:
+    active: false
+  MultiLineIfElse:
+    active: false
+  # 仓库内 Java 互操作代码大量使用 java.util.* / org.json.* 通配导入，保持既有风格。
+  NoWildcardImports:
+    active: false
+  # 部分文件按功能命名（如 FeedPreview.kt 内含 FeedPreviewUi），不强制与单一声明名一致。
+  Filename:
+    active: false
 
 complexity:
   LongMethod:

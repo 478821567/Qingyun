@@ -51,6 +51,6 @@ internal object PortraitImmersiveRules {
 
     private fun minutesRest(seconds: Int): String {
         val rest = clamp(seconds) % 60
-        return if (rest == 0) "" else " ${rest} 秒"
+        return if (rest == 0) "" else " $rest 秒"
     }
 }

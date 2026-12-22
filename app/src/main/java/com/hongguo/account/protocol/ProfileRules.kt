@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.hongguo.account.protocol
 
-import java.net.URI
 import org.json.JSONObject
+import java.net.URI
 
 /** Name and avatar shown for a website session; neither grants an account identity. */
 data class WebsiteProfile(val nickname: String? = null, val avatarUrl: String? = null)
 
 /** Same rules as iOS AccountRules.avatarURL / displayName / safeImageURL. */
 internal object ProfileRules {
-    private val avatarKeys = listOf("avatar_url", "avatar_large_url", "avatar_large", "avatar_medium", "avatar_thumb", "avatar")
+    private val avatarKeys =
+        listOf("avatar_url", "avatar_large_url", "avatar_large", "avatar_medium", "avatar_thumb", "avatar")
     private val nameKeys = listOf("screen_name", "nickname", "user_name", "name")
 
     private fun nodes(data: JSONObject) = listOfNotNull(data, data.optJSONObject("user"), data.optJSONObject("user_info"))

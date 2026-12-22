@@ -125,7 +125,8 @@ object UpdateSources {
         UpdateManifestCodec.validatedRepository(repository)
         val url = "https://api.github.com/repos/$repository/releases?per_page=10"
         val direct = UpdateRoute(UpdateSource.DIRECT, url)
-        val proxy = UpdateRoute(UpdateSource.PROXY_PRIMARY, "https://${proxyHosts.getValue(UpdateSource.PROXY_PRIMARY)}/$url")
+        val proxy =
+            UpdateRoute(UpdateSource.PROXY_PRIMARY, "https://${proxyHosts.getValue(UpdateSource.PROXY_PRIMARY)}/$url")
         return when (source) {
             UpdateSource.DIRECT -> listOf(direct)
             UpdateSource.PROXY_PRIMARY -> listOf(proxy)
@@ -170,10 +171,10 @@ object UpdateSources {
         val path = uri.path.orEmpty()
         require(path.startsWith('/') && path.none { it.isISOControl() || it == '\\' }) { "UPDATE_SOURCE_URL_INVALID" }
         val parts = path.removePrefix("/").split('/')
-        require(parts.size == 6 && parts.none { it.isBlank() || it == "." || it == ".." }
-            && parts[0].matches(Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}"))
-            && parts[1].matches(Regex("[A-Za-z0-9_.-]{1,100}")) && parts[2] == "releases"
-            && ((parts[3] == "latest" && parts[4] == "download") || parts[3] == "download")) {
+        require(parts.size == 6 && parts.none { it.isBlank() || it == "." || it == ".." } &&
+            parts[0].matches(Regex("[A-Za-z0-9][A-Za-z0-9-]{0,38}")) &&
+            parts[1].matches(Regex("[A-Za-z0-9_.-]{1,100}")) && parts[2] == "releases" &&
+            ((parts[3] == "latest" && parts[4] == "download") || parts[3] == "download")) {
             "UPDATE_SOURCE_URL_INVALID"
         }
         // Encoded slashes/dots cannot alter the interpretation of the nested GitHub URL.
@@ -183,8 +184,8 @@ object UpdateSources {
 
     private fun secureUri(raw: String): URI {
         val uri = try { URI(raw) } catch (_: Exception) { throw IllegalArgumentException("UPDATE_SOURCE_URL_INVALID") }
-        require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
-            && uri.rawFragment == null && !uri.isOpaque && (uri.port == -1 || uri.port == 443)) {
+        require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.rawUserInfo == null &&
+            uri.rawFragment == null && !uri.isOpaque && (uri.port == -1 || uri.port == 443)) {
             "UPDATE_SOURCE_URL_INVALID"
         }
         return uri

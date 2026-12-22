@@ -69,7 +69,8 @@ internal fun RankEntryButton(model: HongguoViewModel, tag: String) {
 @Composable
 internal fun RankScreen(state: HongguoUiState, model: HongguoViewModel) {
     BackHandler(enabled = LocalPageActive.current, onBack = model::closeRank)
-    val listState = key(state.rank.actorRankSelected, state.rank.rankBoard, state.rank.actorRankBoard) { rememberLazyListState() }
+    val listState =
+        key(state.rank.actorRankSelected, state.rank.rankBoard, state.rank.actorRankBoard) { rememberLazyListState() }
     Column(Modifier.fillMaxSize().background(Canvas).testTag("rank_screen")) {
         RankHeroHeader(state, model)
         Box(

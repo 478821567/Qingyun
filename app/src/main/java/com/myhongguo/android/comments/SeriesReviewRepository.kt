@@ -2,12 +2,12 @@
 package com.myhongguo.android.comments
 
 import com.hongguo.api.service.Client
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 /** The counter on the detail screen and the open panel share the same first page. */
 internal class SeriesReviewRepository(

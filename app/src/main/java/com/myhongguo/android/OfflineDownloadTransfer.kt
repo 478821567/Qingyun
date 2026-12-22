@@ -1,43 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.myhongguo.android
 
-import android.content.ContentResolver
-import android.content.Context
-import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.Uri
-import android.os.SystemClock
-import android.provider.DocumentsContract
-import android.util.AtomicFile
-import androidx.core.net.toUri
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import java.io.File
+import java.io.IOException
     internal fun OfflineDownloadManager.pauseSingle(id: String) {
         val record = find(id)?.takeIf { it.state == DownloadState.QUEUED || it.state == DownloadState.DOWNLOADING } ?: return
         replace(record.copy(state = DownloadState.PAUSED, progress = null, speedBytesPerSec = 0, stage = ""))
@@ -132,8 +107,7 @@ import org.json.JSONObject
                     runInterruptible(Dispatchers.IO) {
                         remuxForDownload(source, converted, initial.format) { taskContext.ensureActive() }
                     }
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: IOException) { throw DownloadFailure(error.message ?: "无法生成所选格式。", error) }
+                } catch (cancelled: CancellationException) { throw cancelled } catch (error: IOException) { throw DownloadFailure(error.message ?: "无法生成所选格式。", error) }
                 converted
             }
             val bytes = output.length()
@@ -223,4 +197,3 @@ import org.json.JSONObject
             }
         }
     }
-

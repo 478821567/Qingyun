@@ -34,8 +34,7 @@ object UpdateManifestCodec {
         require(json.toByteArray(StandardCharsets.UTF_8).size <= MAX_MANIFEST_BYTES) { "UPDATE_MANIFEST_TOO_LARGE" }
         val text = json.trim().removePrefix("\uFEFF")
         validateDepth(text)
-        val root = try { Json.parseObject(text) }
-        catch (_: RuntimeException) { throw IllegalArgumentException("UPDATE_MANIFEST_INVALID_JSON") }
+        val root = try { Json.parseObject(text) } catch (_: RuntimeException) { throw IllegalArgumentException("UPDATE_MANIFEST_INVALID_JSON") }
         require(integer(root, "schemaVersion", 1, 1) == 1L) { "UPDATE_SCHEMA_UNSUPPORTED" }
         require(root["applicationId"] == APPLICATION_ID) { "UPDATE_APPLICATION_MISMATCH" }
         val code = integer(root, "versionCode", 1, Long.MAX_VALUE)
@@ -62,12 +61,11 @@ object UpdateManifestCodec {
     }
 
     private fun validateApkUrl(value: String, repository: String) {
-        val uri = try { URI(value) }
-        catch (_: Exception) { throw IllegalArgumentException("UPDATE_APK_URL_INVALID") }
+        val uri = try { URI(value) } catch (_: Exception) { throw IllegalArgumentException("UPDATE_APK_URL_INVALID") }
         val prefix = "/$repository/releases/download/"
-        require(uri.scheme.equals("https", ignoreCase = true) && uri.host.equals("github.com", ignoreCase = true)
-            && (uri.port == -1 || uri.port == 443) && uri.rawUserInfo == null
-            && uri.rawQuery == null && uri.rawFragment == null && !uri.isOpaque) { "UPDATE_APK_URL_INVALID" }
+        require(uri.scheme.equals("https", ignoreCase = true) && uri.host.equals("github.com", ignoreCase = true) &&
+            (uri.port == -1 || uri.port == 443) && uri.rawUserInfo == null &&
+            uri.rawQuery == null && uri.rawFragment == null && !uri.isOpaque) { "UPDATE_APK_URL_INVALID" }
         val rawPath = uri.rawPath.orEmpty()
         val path = uri.path.orEmpty()
         require(rawPath.startsWith(prefix, ignoreCase = true) && path.startsWith(prefix, ignoreCase = true)) {
@@ -78,8 +76,8 @@ object UpdateManifestCodec {
             "UPDATE_APK_URL_INVALID"
         }
         val suffix = path.substring(prefix.length).split('/')
-        require(suffix.size == 2 && suffix.all { it.isNotBlank() }
-            && suffix.last().endsWith(".apk", ignoreCase = true)) { "UPDATE_APK_URL_INVALID" }
+        require(suffix.size == 2 && suffix.all { it.isNotBlank() } &&
+            suffix.last().endsWith(".apk", ignoreCase = true)) { "UPDATE_APK_URL_INVALID" }
     }
 
     private fun integer(root: Map<String, Any?>, key: String, minimum: Long, maximum: Long): Long {

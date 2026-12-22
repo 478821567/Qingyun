@@ -82,6 +82,7 @@ internal object TvMode {
         val uiModeTelevision =
             uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || configTelevision
         val pm = context.packageManager
+
         @Suppress("DEPRECATION")
         val televisionFeature = pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
         return DeviceCapabilities(

@@ -132,7 +132,8 @@ private fun Ranking(state: HongguoUiState, model: HongguoViewModel, entry: Focus
         }
         key(state.rank.rankBoard) {
             val cards = remember(state.rank.rankEntries) { state.rank.rankEntries.map { it.toCard() } }
-            val ranks = remember(state.rank.rankEntries) { state.rank.rankEntries.associate { it.series.id to it.rank } }
+            val ranks =
+                remember(state.rank.rankEntries) { state.rank.rankEntries.associate { it.series.id to it.rank } }
             CatalogGrid(cards, model::openDrama, state.rank.rankLoading, state.rank.rankError, model::retryRank,
                 state.rank.rankPage < state.rank.rankTotalPages, model::loadMoreRank, "暂无榜单内容", ranks)
         }

@@ -5,11 +5,11 @@ import com.hongguo.account.protocol.GuessCard
 import com.hongguo.account.protocol.GuessCheckpoint
 import com.hongguo.account.protocol.GuessCursor
 import com.hongguo.account.protocol.GuessImpression
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * One browse round of 猜你喜欢 for one owner (null = anonymous). The server cursor stays in memory only

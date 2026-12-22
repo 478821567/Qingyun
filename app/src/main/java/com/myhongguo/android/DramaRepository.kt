@@ -3,30 +3,30 @@ package com.myhongguo.android
 import com.hongguo.account.protocol.RankBoard
 import com.hongguo.account.protocol.RankPage
 import com.hongguo.account.protocol.RelatedWork
+import com.hongguo.account.protocol.RelatedWorksClient
 import com.hongguo.account.protocol.UpcomingRankPage
 import com.hongguo.account.protocol.WebsiteCatalogClient
-import com.hongguo.account.protocol.RelatedWorksClient
 import com.hongguo.api.core.Safeguards
-import java.util.concurrent.TimeUnit
-import okhttp3.OkHttpClient
-import com.hongguo.api.service.Client
 import com.hongguo.api.service.AppSource
+import com.hongguo.api.service.Client
 import com.hongguo.api.service.PlaybackDevice
+import com.hongguo.api.service.ProgressiveMedia
 import com.hongguo.api.service.PublicEpisodeSource
 import com.hongguo.api.service.Stream
-import com.hongguo.api.service.ProgressiveMedia
-import com.myhongguo.android.source.PlaybackProviders
 import com.hongguo.api.util.Json
+import com.myhongguo.android.source.PlaybackProviders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 
 data class DramaCard(
@@ -393,8 +393,7 @@ class DramaRepository {
                     allocated = ProgressiveMedia.open(track, listener)
                     opening = false
                     PreparedVideo(episode.id, "", session = allocated, qualityLabel = qualityLabel, providerLabel = providerLabel)
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (unsupported: ProgressiveMedia.UnsupportedException) {
+                } catch (cancelled: CancellationException) { throw cancelled } catch (unsupported: ProgressiveMedia.UnsupportedException) {
                     if (!allowFallback) throw unsupported
                     progress("compatibility", 0, -1)
                     val path = Stream.prepare(episode.id, quality, track, object : Stream.Progress {

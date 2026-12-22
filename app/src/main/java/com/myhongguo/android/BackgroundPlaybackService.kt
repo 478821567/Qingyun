@@ -29,6 +29,7 @@ internal object BackgroundPlaybackBridge {
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
     @Volatile private var listener: Listener? = null
 
     fun attach(next: Listener?) {
@@ -302,9 +303,12 @@ class BackgroundPlaybackService : Service() {
         private var requestedNotification: PlaybackNotification? = null
         private var pendingStart: PlaybackNotification? = null
         private var running: BackgroundPlaybackService? = null
+
         // Shared progress so lock screen / HyperOS 超级岛 can render a real timeline instead of 00:00.
         @Volatile private var progressPositionMs = 0L
+
         @Volatile private var progressDurationMs = 0L
+
         @Volatile private var progressSpeed = 1f
 
         fun sync(
@@ -352,10 +356,15 @@ class BackgroundPlaybackService : Service() {
         private val stopRunnable = Runnable {
             if (SystemClock.elapsedRealtime() - lastSyncAtMs >= 3_000L) stop()
         }
+
         @Volatile private var lastSyncAtMs = 0L
+
         @Volatile private var networkWaiting = false
+
         @Volatile private var waitingTitle: String? = null
+
         @Volatile private var waitingHasPrev = false
+
         @Volatile private var waitingHasNext = false
         private const val WAITING_SUBTITLE = "等待网络恢复"
 
