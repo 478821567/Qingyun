@@ -40,85 +40,85 @@ internal fun bindPlaybackMedia(
     val slots = target.host.slots
     val slotOps = target.host.slotOps
     val model = target.host.model
-        if (video == null) {
-            if (slots.current == null) return
-            slots.frameArmed.set(false)
-            slots.frameTargetRequestId.set(-1L)
-            val oldCurrent = slots.current
-            val oldQueued = slots.queued
-            if (oldCurrent != null) slotOps.saveCurrentSlotPosition(active)
-            slots.current = null
+    if (video == null) {
+        if (slots.current == null) return
+        slots.frameArmed.set(false)
+        slots.frameTargetRequestId.set(-1L)
+        val oldCurrent = slots.current
+        val oldQueued = slots.queued
+        if (oldCurrent != null) slotOps.saveCurrentSlotPosition(active)
+        slots.current = null
+        slots.queued = null
+        slots.currentDurationMs = 0L
+        slots.gestureHold = false
+        active.stop()
+        active.clearMediaItems()
+        releaseMediaSlot(oldCurrent)
+        releaseMediaSlot(oldQueued)
+        slotOps.updateSnapshot(active)
+        return
+    }
+    val currentSlot = slots.current
+    val queuedSlot = slots.queued
+    when {
+        currentSlot?.video?.requestId == video.requestId -> {
+            slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
+            slotOps.updateSnapshot(active)
+        }
+        queuedSlot?.video?.requestId == video.requestId -> {
+            // Manual swipe or picker chose the already-queued next episode: jump directly inside the playlist.
+            if (currentSlot != null) slotOps.saveCurrentSlotPosition(active)
+            val startPosition = if (target.savedRequestId == video.requestId) target.lastPosition else positionMs.coerceAtLeast(0)
+            onRequestIdSaved(video.requestId)
+            onPositionSaved(startPosition)
+            slots.current = queuedSlot
             slots.queued = null
             slots.currentDurationMs = 0L
             slots.gestureHold = false
-            active.stop()
-            active.clearMediaItems()
-            releaseMediaSlot(oldCurrent)
-            releaseMediaSlot(oldQueued)
+            slots.frameArmed.set(false)
+            // 切到已排队的下一集：先把旧集从 playlist 摘掉、再定位，让一次切集只发生一次 timeline 变更。
+            // 原先是“先 seekTo(1) 再 removeMediaItem(0)”，同一个播放器连吃两次播放列表变更，
+            // 每次都会丢缓冲重新加载，于是白圈要转两次。
+            if (active.mediaItemCount > 1) {
+                active.playWhenReady = false
+                active.removeMediaItem(0)
+                active.seekTo(0, startPosition)
+            } else {
+                active.seekTo(0, startPosition)
+            }
+            active.setPlaybackSpeed(speed)
+            active.playWhenReady = playWhenReady
+            slotOps.armFirstFrame(active, video.requestId)
+            releaseMediaSlot(currentSlot)
+            slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
             slotOps.updateSnapshot(active)
-            return
         }
-        val currentSlot = slots.current
-        val queuedSlot = slots.queued
-        when {
-            currentSlot?.video?.requestId == video.requestId -> {
-                slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                slotOps.updateSnapshot(active)
+        else -> {
+            if (currentSlot != null) slotOps.saveCurrentSlotPosition(active)
+            val newSlot = try {
+                acquireMediaSlot(context, video) ?: return
+            } catch (_: Exception) {
+                model.onPlaybackError(video.episodeId, video.requestId, false)
+                return
             }
-            queuedSlot?.video?.requestId == video.requestId -> {
-                // Manual swipe or picker chose the already-queued next episode: jump directly inside the playlist.
-                if (currentSlot != null) slotOps.saveCurrentSlotPosition(active)
-                val startPosition = if (target.savedRequestId == video.requestId) target.lastPosition else positionMs.coerceAtLeast(0)
-                onRequestIdSaved(video.requestId)
-                onPositionSaved(startPosition)
-                slots.current = queuedSlot
-                slots.queued = null
-                slots.currentDurationMs = 0L
-                slots.gestureHold = false
-                slots.frameArmed.set(false)
-                // 切到已排队的下一集：先把旧集从 playlist 摘掉、再定位，让一次切集只发生一次 timeline 变更。
-                // 原先是“先 seekTo(1) 再 removeMediaItem(0)”，同一个播放器连吃两次播放列表变更，
-                // 每次都会丢缓冲重新加载，于是白圈要转两次。
-                if (active.mediaItemCount > 1) {
-                    active.playWhenReady = false
-                    active.removeMediaItem(0)
-                    active.seekTo(0, startPosition)
-                } else {
-                    active.seekTo(0, startPosition)
-                }
-                active.setPlaybackSpeed(speed)
-                active.playWhenReady = playWhenReady
-                slotOps.armFirstFrame(active, video.requestId)
-                releaseMediaSlot(currentSlot)
-                slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                slotOps.updateSnapshot(active)
-            }
-            else -> {
-                if (currentSlot != null) slotOps.saveCurrentSlotPosition(active)
-                val newSlot = try {
-                    acquireMediaSlot(context, video) ?: return
-                } catch (_: Exception) {
-                    model.onPlaybackError(video.episodeId, video.requestId, false)
-                    return
-                }
-                val startPosition = if (target.savedRequestId == video.requestId) target.lastPosition else positionMs.coerceAtLeast(0)
-                onRequestIdSaved(video.requestId)
-                onPositionSaved(startPosition)
-                slots.current = newSlot
-                slots.currentQuality = model.state.value.settings.playbackQuality
-                slots.queued = null
-                slots.currentDurationMs = 0L
-                slots.gestureHold = false
-                slots.frameArmed.set(false)
-                active.setMediaSource(newSlot.handle.mediaSource, startPosition)
-                active.setPlaybackSpeed(speed)
-                active.prepare()
-                active.playWhenReady = playWhenReady
-                slotOps.armFirstFrame(active, video.requestId)
-                releaseMediaSlot(currentSlot)
-                releaseMediaSlot(queuedSlot)
-                slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
-                slotOps.updateSnapshot(active)
-            }
+            val startPosition = if (target.savedRequestId == video.requestId) target.lastPosition else positionMs.coerceAtLeast(0)
+            onRequestIdSaved(video.requestId)
+            onPositionSaved(startPosition)
+            slots.current = newSlot
+            slots.currentQuality = model.state.value.settings.playbackQuality
+            slots.queued = null
+            slots.currentDurationMs = 0L
+            slots.gestureHold = false
+            slots.frameArmed.set(false)
+            active.setMediaSource(newSlot.handle.mediaSource, startPosition)
+            active.setPlaybackSpeed(speed)
+            active.prepare()
+            active.playWhenReady = playWhenReady
+            slotOps.armFirstFrame(active, video.requestId)
+            releaseMediaSlot(currentSlot)
+            releaseMediaSlot(queuedSlot)
+            slotOps.syncQueuedSlot(active, queuedNextVideo, autoPlayNext)
+            slotOps.updateSnapshot(active)
         }
+    }
 }

@@ -185,129 +185,129 @@ internal fun BoxScope.EpisodePlayerPanels(
     var levelPressCount by levelPressCountState
     var lockRequested by lockRequestedState
 
-        if (showSpeed && !chromeHidden) speedAnchor?.let { anchor ->
-            PlaybackOptionPicker(state.effectivePlaybackSpeed, PlaybackSpeeds.asReversed(), anchor, playerOrigin,
-                tag = "player_speed", optionName = "倍速", label = ::playbackSpeedLabel,
-                onSelect = { model.setPlaybackSpeed(it); showSpeed = false }, onDismiss = { showSpeed = false },
-                itemMinHeight = 40.dp)
-        }
-        if (showQuality && !chromeHidden) qualityAnchor?.let { anchor ->
-            PlaybackOptionPicker(state.settings.playbackQuality, PlaybackQualities, anchor, playerOrigin,
-                tag = "player_quality", optionName = "清晰度", label = ::playbackQualityLabel,
-                onSelect = { quality ->
-                    applyQualitySelection(quality)
-                    showQuality = false
-                }, onDismiss = { showQuality = false }, itemMinHeight = 48.dp)
-        }
+    if (showSpeed && !chromeHidden) speedAnchor?.let { anchor ->
+        PlaybackOptionPicker(state.effectivePlaybackSpeed, PlaybackSpeeds.asReversed(), anchor, playerOrigin,
+            tag = "player_speed", optionName = "倍速", label = ::playbackSpeedLabel,
+            onSelect = { model.setPlaybackSpeed(it); showSpeed = false }, onDismiss = { showSpeed = false },
+            itemMinHeight = 40.dp)
+    }
+    if (showQuality && !chromeHidden) qualityAnchor?.let { anchor ->
+        PlaybackOptionPicker(state.settings.playbackQuality, PlaybackQualities, anchor, playerOrigin,
+            tag = "player_quality", optionName = "清晰度", label = ::playbackQualityLabel,
+            onSelect = { quality ->
+                applyQualitySelection(quality)
+                showQuality = false
+            }, onDismiss = { showQuality = false }, itemMinHeight = 48.dp)
+    }
 
-        PlayerSidePanel(visible = landscape && showEpisodes, onDismiss = { showEpisodes = false }, tag = "player_episode_panel") {
-            EpisodeChooser(detail, selected, Modifier.weight(1f), downloadedEpisodeIds = downloadedEpisodeIds,
-                following = following != null, onToggleFollowing = toggleFollowing,
-                newAfter = following?.baseline) { index ->
-                showEpisodes = false
-                model.playEpisode(index)
-            }
+    PlayerSidePanel(visible = landscape && showEpisodes, onDismiss = { showEpisodes = false }, tag = "player_episode_panel") {
+        EpisodeChooser(detail, selected, Modifier.weight(1f), downloadedEpisodeIds = downloadedEpisodeIds,
+            following = following != null, onToggleFollowing = toggleFollowing,
+            newAfter = following?.baseline) { index ->
+            showEpisodes = false
+            model.playEpisode(index)
         }
-        PlayerSidePanel(visible = landscape && showInfo, onDismiss = { showInfo = false }, tag = "player_info_panel", fromStart = true) {
-            DramaInfo(detail, selected, Modifier.weight(1f), onEpisodes = { showInfo = false; showEpisodes = true })
-        }
-        // 弹幕设置：右侧面板不压暗画面，改参数时还能看清弹幕本身的变化。
-        PlayerSidePanel(visible = landscape && showDanmaku, onDismiss = { showDanmaku = false },
-            tag = "player_danmaku_side", dim = false) {
-            DanmakuSettingsPanel(state.settings.danmaku, model::setDanmaku)
-        }
-        PlayerSidePanel(visible = landscape && showMore, onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
-            tag = "player_more_side") {
-            PlayerMoreContent(
-                state = state,
-                holdSpeed = holdSpeed,
-                pipSupported = pip.supported && activeVideo != null,
-                portraitImmersive = false,
-                isPortrait = false,
-                subview = moreSubview,
-                onSubviewChange = { moreSubview = it },
-                onSelectAspectMode = model::setPlayerAspectMode,
-                onSelectQuality = applyQualitySelection,
-                onSelectSpeed = model::setPlaybackSpeed,
-                onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.settings.backgroundPlayback) },
-                onToggleAutoPlayNext = { model.setAutoPlayNext(!state.settings.autoPlayNext) },
-                onEnterPiP = {
-                    if (!pip.enter()) Toast.makeText(context, "系统未允许小窗播放，可在系统设置中为本应用开启画中画", Toast.LENGTH_LONG).show()
-                },
-                onCleanScreen = { cleanScreen = true },
-                onSleepTimerOff = { model.setSleepTimerOff() },
-                onSleepTimerEndOfEpisode = { model.setSleepTimerEndOfEpisode() },
-                onSleepTimerPreset = { model.setSleepTimerPresetMinutes(it) },
-                onSleepTimerCustomDuration = { h, m -> model.setSleepTimerCustomDuration(h, m) },
-                onSleepTimerCustomClock = { h, m -> model.setSleepTimerCustomClock(h, m) },
-                onSleepTimerFinishEpisodeChange = { model.setSleepTimerFinishCurrentEpisode(it) },
-                onChangeDanmaku = model::setDanmaku,
-                downloadedCount = downloadedEpisodeIds.size,
-                onOpenDownload = { showDownloadPicker = true },
-                onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
-            )
-        }
+    }
+    PlayerSidePanel(visible = landscape && showInfo, onDismiss = { showInfo = false }, tag = "player_info_panel", fromStart = true) {
+        DramaInfo(detail, selected, Modifier.weight(1f), onEpisodes = { showInfo = false; showEpisodes = true })
+    }
+    // 弹幕设置：右侧面板不压暗画面，改参数时还能看清弹幕本身的变化。
+    PlayerSidePanel(visible = landscape && showDanmaku, onDismiss = { showDanmaku = false },
+        tag = "player_danmaku_side", dim = false) {
+        DanmakuSettingsPanel(state.settings.danmaku, model::setDanmaku)
+    }
+    PlayerSidePanel(visible = landscape && showMore, onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
+        tag = "player_more_side") {
+        PlayerMoreContent(
+            state = state,
+            holdSpeed = holdSpeed,
+            pipSupported = pip.supported && activeVideo != null,
+            portraitImmersive = false,
+            isPortrait = false,
+            subview = moreSubview,
+            onSubviewChange = { moreSubview = it },
+            onSelectAspectMode = model::setPlayerAspectMode,
+            onSelectQuality = applyQualitySelection,
+            onSelectSpeed = model::setPlaybackSpeed,
+            onToggleBackgroundPlayback = { model.setBackgroundPlayback(!state.settings.backgroundPlayback) },
+            onToggleAutoPlayNext = { model.setAutoPlayNext(!state.settings.autoPlayNext) },
+            onEnterPiP = {
+                if (!pip.enter()) Toast.makeText(context, "系统未允许小窗播放，可在系统设置中为本应用开启画中画", Toast.LENGTH_LONG).show()
+            },
+            onCleanScreen = { cleanScreen = true },
+            onSleepTimerOff = { model.setSleepTimerOff() },
+            onSleepTimerEndOfEpisode = { model.setSleepTimerEndOfEpisode() },
+            onSleepTimerPreset = { model.setSleepTimerPresetMinutes(it) },
+            onSleepTimerCustomDuration = { h, m -> model.setSleepTimerCustomDuration(h, m) },
+            onSleepTimerCustomClock = { h, m -> model.setSleepTimerCustomClock(h, m) },
+            onSleepTimerFinishEpisodeChange = { model.setSleepTimerFinishCurrentEpisode(it) },
+            onChangeDanmaku = model::setDanmaku,
+            downloadedCount = downloadedEpisodeIds.size,
+            onOpenDownload = { showDownloadPicker = true },
+            onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
+        )
+    }
 
-        if (active && landscape && !inPip && touchLocked && !sheetOpen) {
-            LockedPlayerOverlay(controlsTimeout, onUnlock = {
-                lockRequested = false
-                cleanScreen = false
-            })
+    if (active && landscape && !inPip && touchLocked && !sheetOpen) {
+        LockedPlayerOverlay(controlsTimeout, onUnlock = {
+            lockRequested = false
+            cleanScreen = false
+        })
+    }
+    if (active && landscape) {
+        if (levelControlsVisible && levelControl != null) {
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { levelControl = null } })
         }
-        if (active && landscape) {
-            if (levelControlsVisible && levelControl != null) {
-                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { levelControl = null } })
-            }
-            AnimatedVisibility(
-                visible = levelControlsVisible,
-                modifier = Modifier.align(Alignment.Center),
-                enter = fadeIn(tween(180)),
-                exit = fadeOut(tween(180)),
-            ) {
-                PlayerLevelControls(
-                    openControl = levelControl,
-                    level = controlLevel,
-                    holdingControl = holdingLevelControl,
-                    onToggle = { control ->
-                        holdingLevelControl = null
-                        if (levelControl == control) {
-                            levelControl = null
-                        } else {
-                            controlLevel = when (control) {
-                                PlayerLevelControl.BRIGHTNESS -> brightnessController.readLevel()
-                                PlayerLevelControl.VOLUME -> volumeController.readLevel()
-                            }
-                            levelControl = control
-                        }
-                    },
-                    onHoldStart = { control ->
-                        val initial = when (control) {
+        AnimatedVisibility(
+            visible = levelControlsVisible,
+            modifier = Modifier.align(Alignment.Center),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(180)),
+        ) {
+            PlayerLevelControls(
+                openControl = levelControl,
+                level = controlLevel,
+                holdingControl = holdingLevelControl,
+                onToggle = { control ->
+                    holdingLevelControl = null
+                    if (levelControl == control) {
+                        levelControl = null
+                    } else {
+                        controlLevel = when (control) {
                             PlayerLevelControl.BRIGHTNESS -> brightnessController.readLevel()
                             PlayerLevelControl.VOLUME -> volumeController.readLevel()
                         }
-                        controlLevel = initial
                         levelControl = control
-                        holdingLevelControl = control
-                        initial
-                    },
-                    onLevelChange = { control, level ->
-                        controlLevel = when (control) {
-                            PlayerLevelControl.BRIGHTNESS -> brightnessController.applyLevel(level)
-                            PlayerLevelControl.VOLUME -> volumeController.applyLevel(level)
-                        }
-                    },
-                    onHoldEnd = { control, didDrag, wasOpenAtDown ->
-                        if (holdingLevelControl == control) holdingLevelControl = null
-                        if (didDrag) {
-                            if (levelControl == control) levelControl = null
-                        } else if (wasOpenAtDown && levelControl == control) {
-                            levelControl = null
-                        }
-                    },
-                    onPressingChange = { pressed ->
-                        levelPressCount = (levelPressCount + if (pressed) 1 else -1).coerceAtLeast(0)
-                    },
-                )
-            }
+                    }
+                },
+                onHoldStart = { control ->
+                    val initial = when (control) {
+                        PlayerLevelControl.BRIGHTNESS -> brightnessController.readLevel()
+                        PlayerLevelControl.VOLUME -> volumeController.readLevel()
+                    }
+                    controlLevel = initial
+                    levelControl = control
+                    holdingLevelControl = control
+                    initial
+                },
+                onLevelChange = { control, level ->
+                    controlLevel = when (control) {
+                        PlayerLevelControl.BRIGHTNESS -> brightnessController.applyLevel(level)
+                        PlayerLevelControl.VOLUME -> volumeController.applyLevel(level)
+                    }
+                },
+                onHoldEnd = { control, didDrag, wasOpenAtDown ->
+                    if (holdingLevelControl == control) holdingLevelControl = null
+                    if (didDrag) {
+                        if (levelControl == control) levelControl = null
+                    } else if (wasOpenAtDown && levelControl == control) {
+                        levelControl = null
+                    }
+                },
+                onPressingChange = { pressed ->
+                    levelPressCount = (levelPressCount + if (pressed) 1 else -1).coerceAtLeast(0)
+                },
+            )
         }
+    }
 }
