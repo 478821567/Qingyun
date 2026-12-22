@@ -1,5 +1,7 @@
 package com.myhongguo.android
 
+import com.hongguo.account.loadEpisodeComments
+import com.hongguo.account.sendEpisodeComment
 import com.myhongguo.android.comments.EpisodeComment
 import com.myhongguo.android.comments.EpisodeCommentPage
 import com.myhongguo.android.comments.SeriesReviewApi

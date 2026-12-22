@@ -13,28 +13,19 @@ import com.hongguo.account.protocol.GuessBatch
 import com.hongguo.account.protocol.GuessCursor
 import com.hongguo.account.protocol.GuessImpression
 import com.hongguo.account.protocol.PhoneLogin
-import com.hongguo.account.protocol.RelatedWork
-import com.hongguo.account.protocol.ReservationOrigin
 import com.hongguo.account.protocol.Series
 import com.myhongguo.android.DramaCard
 import com.myhongguo.android.LibraryCodec
 import com.myhongguo.android.LibraryEntry
 import com.myhongguo.android.LibrarySnapshot
-import com.myhongguo.android.comments.EpisodeComment
 import com.myhongguo.android.comments.EpisodeCommentClient
-import com.myhongguo.android.comments.EpisodeCommentPage
-import okhttp3.OkHttpClient
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,7 +33,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import okhttp3.OkHttpClient
+import java.util.concurrent.atomic.AtomicLong
 
 /** Application-owned session. Every async result is fenced by the active session generation. */
 class AccountRepository internal constructor(
@@ -52,7 +44,7 @@ class AccountRepository internal constructor(
     internal val scope: CoroutineScope,
     internal val io: CoroutineDispatcher = Dispatchers.IO,
     internal val now: () -> Long = System::currentTimeMillis,
-    private val episodeComments: EpisodeCommentClient = EpisodeCommentClient(accountHttp()),
+    internal val episodeComments: EpisodeCommentClient = EpisodeCommentClient(accountHttp()),
 ) {
     constructor(context: Context) : this(AccountStore(context), accountHttp())
 
@@ -76,7 +68,7 @@ class AccountRepository internal constructor(
     private var forceProgressThroughSequence = -1L
     internal var favoriteRevision = 0L
     internal var reservationRevision = 0L
-    private val reservationWrites = Mutex()
+    internal val reservationWrites = Mutex()
     internal var activeLogin: AccountLogin? = null
     internal var loginJob: Job? = null
     internal var refreshJob: Job? = null
@@ -84,7 +76,7 @@ class AccountRepository internal constructor(
     private var progressWriting = false
     private var progressTaskId = 0L
     private var countdownJob: Job? = null
-    private val favoriteJobs = mutableMapOf<String, Job>()
+    internal val favoriteJobs = mutableMapOf<String, Job>()
     internal val lastUploaded = mutableMapOf<String, PendingProgress>()
     internal var lastProgressUploadAt = 0L
 
@@ -125,42 +117,6 @@ class AccountRepository internal constructor(
             throw cancelled
         } catch (_: Exception) {
             // 曝光上报仅用于辅助服务端去重，失败不影响推荐浏览。
-        }
-    }
-
-    internal suspend fun loadEpisodeComments(seriesId: String, episodeId: String, cursor: String?, expectedOwner: String?): EpisodeCommentPage =
-        withEpisodeCommentSession(expectedOwner, sending = false) { credentials, checkSession ->
-            episodeComments.page(seriesId, episodeId, cursor, credentials, checkSession)
-        }
-
-    internal suspend fun sendEpisodeComment(seriesId: String, episodeId: String, text: String, expectedOwner: String?): EpisodeComment? =
-        withEpisodeCommentSession(expectedOwner, sending = true) { credentials, checkSession ->
-            episodeComments.send(seriesId, episodeId, text, checkNotNull(credentials), checkSession)
-        }
-
-    private suspend fun <T> withEpisodeCommentSession(expectedOwner: String?, sending: Boolean,
-                                                       operation: (AccountCredentials?, () -> Unit) -> T): T {
-        val (ticket, credentials) = synchronized(lock) {
-            if (expectedOwner != ownerKey) throw CancellationException("评论账号已切换。")
-            val credentials = if (expectedOwner == null) null else
-                disk.credentials ?: throw CancellationException("评论账号已切换。")
-            if (sending && credentials == null) throw AccountProtocolException("请先登录红果账号再发表评论。")
-            generation to credentials
-        }
-        fun checkSession() = synchronized(lock) {
-            if (ticket != generation || expectedOwner != ownerKey) throw CancellationException("评论账号已切换。")
-        }
-
-        return try {
-            val result = runInterruptible(io) { checkSession(); operation(credentials, ::checkSession) }
-            currentCoroutineContext().ensureActive()
-            checkSession()
-            result
-        } catch (error: Exception) {
-            currentCoroutineContext().ensureActive()
-            checkSession()
-            if (credentials != null && requiresLogin(error)) invalidate(ticket)
-            throw error
         }
     }
 
@@ -236,11 +192,6 @@ class AccountRepository internal constructor(
 
     fun consumeReservationResult(result: ReservationResult) = state {
         if (it.reservationResult === result) it.copy(reservationResult = null) else it
-    }
-
-    private fun reservationResult(g: Long, id: String, title: String, message: String) = synchronized(lock) {
-        if (generation == g) mutableState.value = mutableState.value.copy(message = message,
-            reservationResult = ReservationResult(id, title, message))
     }
 
     fun setSyncEnabled(enabled: Boolean) {
@@ -329,138 +280,6 @@ class AccountRepository internal constructor(
     }
 
     /** The write is followed by a separate read, because code 0 only acknowledges it. A failure is never retried. */
-    fun reserve(work: RelatedWork, expectedOwner: String? = ownerKey) {
-        if (!work.upcoming) return
-        changeReservation(work.series.id, work.series.title, expectedOwner, work)
-    }
-
-    fun cancelReservation(card: DramaCard, expectedOwner: String? = ownerKey, origin: ReservationOrigin = ReservationOrigin.DEFAULT) {
-        changeReservation(card.id, card.title, expectedOwner, workToReserve = null, cancelOrigin = origin)
-    }
-
-    private fun changeReservation(displayId: String, title: String, expectedOwner: String?, workToReserve: RelatedWork?,
-                                  cancelOrigin: ReservationOrigin = ReservationOrigin.DEFAULT) {
-        val id = displayId.removePrefix("reservation:")
-        val action = if (workToReserve == null) "取消预约" else "预约"
-        val key = "reserve:$id"
-        val job = synchronized(lock) {
-            if (expectedOwner == null || expectedOwner != ownerKey) {
-                state { it.copy(message = "账号已变化，请重新确认$action") }
-                return
-            }
-            if (!validContentId(id) || id in mutableState.value.reservationBusyIds) return
-            val g = generation
-            val credentials = disk.credentials ?: return
-            val itemIdHint = mutableState.value.reservationItemIds[displayId]
-            reservationRevision++
-            mutableState.value = mutableState.value.copy(reservationBusyIds = mutableState.value.reservationBusyIds + id)
-            scope.launch(io, start = CoroutineStart.LAZY) {
-                try {
-                    reservationWrites.withLock {
-                        if (current(g)) updateReservation(g, credentials, displayId, title, itemIdHint, workToReserve, cancelOrigin)
-                    }
-                } finally {
-                    synchronized(lock) {
-                        if (generation == g) {
-                            reservationRevision++
-                            mutableState.value = mutableState.value.copy(reservationBusyIds = mutableState.value.reservationBusyIds - id)
-                            favoriteJobs.remove(key)
-                        }
-                    }
-                }
-            }.also { favoriteJobs[key] = it }
-        }
-        job.start()
-    }
-
-    private suspend fun updateReservation(
-        g: Long,
-        credentials: AccountCredentials,
-        displayId: String,
-        title: String,
-        itemIdHint: String?,
-        workToReserve: RelatedWork?,
-        cancelOrigin: ReservationOrigin,
-    ) {
-        val id = displayId.removePrefix("reservation:")
-        val cancelling = workToReserve == null
-        val action = if (cancelling) "取消预约" else "预约"
-        var submitted = false
-        var acknowledged = false
-        try {
-            val currentRows = readReservations(g, credentials, requireComplete = cancelling)
-            val matchingRows = currentRows.filter { it.itemId == itemIdHint }
-                .ifEmpty { currentRows.filter { it.series.id == displayId } }
-                .ifEmpty { currentRows.filter { it.series.id.removePrefix("reservation:") == id || it.itemId == id } }
-            val existing = matchingRows.firstOrNull()
-            if (if (cancelling) existing == null else existing != null) {
-                reservationResult(g, id, title, if (cancelling) "云端已没有此预约" else "已在云端预约")
-                return
-            }
-            if (cancelling) {
-                if (matchingRows.map { it.itemId to it.online }.distinct().size > 1) {
-                    reservationResult(g, id, title, "红果返回多项匹配的预约，请刷新后重试")
-                    return
-                }
-                if (cancelOrigin == ReservationOrigin.DRAMA_CALENDAR && existing?.itemId != (itemIdHint ?: id)) {
-                    reservationResult(g, id, title, "这项预约的编号已变化，请刷新后重新确认")
-                    return
-                }
-                if (existing?.itemId.isNullOrBlank()) {
-                    reservationResult(g, id, title, "红果未返回这项预约的编号，请刷新后重试")
-                    return
-                }
-            }
-            if (!current(g)) return
-            submitted = true
-            runInterruptible(io) {
-                if (workToReserve != null) gateway.reserve(credentials, workToReserve)
-                else gateway.cancelReservation(credentials, checkNotNull(existing), cancelOrigin)
-            }
-            acknowledged = true
-            if (!current(g)) return
-            val reserved = readReservations(g, credentials, requireComplete = cancelling)
-                .any { row ->
-                    row.series.id.removePrefix("reservation:") == id || row.itemId == id ||
-                        (cancelling && (row.itemId == existing?.itemId || row.series.id == existing?.series?.id))
-                }
-            reservationResult(g, id, title, if (reserved != cancelling) "已确认云端${action}成功"
-                else "云端未确认本次$action，请稍后刷新核对；不会自动重试")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            if (requiresLogin(error)) synchronized(lock) {
-                if (generation == g) {
-                    invalidate(g)
-                    reservationResult(generation, id, title, mutableState.value.message.orEmpty() +
-                        if (acknowledged) "；${action}结果不确定，请在官方 App 核对" else "；本次${action}未完成，请重新登录后核对")
-                }
-            } else reservationResult(g, id, title, reserveFailure(error, submitted, acknowledged, action))
-        }
-    }
-
-    private suspend fun readReservations(g: Long, credentials: AccountCredentials, requireComplete: Boolean): List<CloudReservation> {
-        val (upcoming, online) = runInterruptible(io) {
-            if (requireComplete) gateway.reservationsForConfirmation(credentials, false) to gateway.reservationsForConfirmation(credentials, true)
-            else gateway.reservations(credentials, false) to gateway.reservations(credentials, true)
-        }
-        synchronized(lock) {
-            if (generation == g) {
-                if (!saveReservations(g, upcoming, online)) throw java.io.IOException("本机预约列表保存失败")
-                state { it.copy(reservationsError = null) }
-            }
-        }
-        return upcoming + online
-    }
-
-    internal fun saveReservations(g: Long, upcoming: List<CloudReservation>, online: List<CloudReservation>): Boolean {
-        val rows = (upcoming + online).distinctBy { it.series.id }
-        if (!cacheChange(g) { it.copy(reservations = rows.map(::reservationEntry),
-            reservationOnlineIds = online.map { row -> row.series.id }.toSet(), reservationReleaseTexts = releaseTexts(upcoming)) }) return false
-        state { it.copy(reservationItemIds = rows.filter { row -> row.itemId.isNotBlank() }.associate { row -> row.series.id to row.itemId }) }
-        return true
-    }
-
     /** Read only. Clearing the guard permits a new explicit user action, never an automatic replay. */
     fun resolveFavorite(seriesId: String) {
         val pair = synchronized(lock) {

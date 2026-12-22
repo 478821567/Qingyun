@@ -1,9 +1,9 @@
 package com.myhongguo.android
 
+import kotlinx.coroutines.CancellationException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
-import kotlinx.coroutines.CancellationException
 
 internal suspend fun <T> updateCheckResult(check: suspend () -> T): Result<T> = try {
     Result.success(check())
