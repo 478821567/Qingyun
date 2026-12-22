@@ -79,6 +79,7 @@ import kotlinx.coroutines.flow.map
 
 @Composable
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Suppress("LongMethod", "CyclomaticComplexMethod") // TODO(P0): split media3 player assembly
 internal fun rememberVideoPlayback(
     video: PreparedVideo?,
     initialPositionMs: Long,
@@ -464,6 +465,7 @@ internal fun rememberVideoPlayback(
         }
 
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Suppress("LongMethod", "CyclomaticComplexMethod") // TODO(P0): split media3 player assembly
         fun createPlayer() {
             if (!enabled || player != null) return
             var created: ExoPlayer? = null

@@ -288,11 +288,7 @@ internal fun DanmakuCoveragePicker(
 /** 方案 1 风格的紧凑步进滑块：支持手指平滑拖动、点按直达档位，并保留每个档位的测试标签。 */
 @Composable
 internal fun DanmakuSliderRow(
-    label: String,
-    labels: List<String>,
-    selected: Int,
-    enabled: Boolean,
-    onSelect: (Int) -> Unit,
+    label: String, labels: List<String>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit,
 ) {
     val count = labels.size.coerceAtLeast(2)
     val safeSelected = selected.coerceIn(0, count - 1)
@@ -374,65 +370,7 @@ internal fun DanmakuSliderRow(
 
             Box(Modifier.fillMaxSize().then(dragModifier), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val cy = size.height / 2f
-                    val startX = thumbInsetPx
-                    val endX = (size.width - thumbInsetPx).coerceAtLeast(startX + 1f)
-                    val span = endX - startX
-                    val trackH = 4.dp.toPx()
-                    val trackRadius = CornerRadius(trackH / 2f, trackH / 2f)
-
-                    // 背景槽
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = .14f),
-                        topLeft = Offset(startX, cy - trackH / 2f),
-                        size = Size(span, trackH),
-                        cornerRadius = trackRadius,
-                    )
-
-                    // 橙色高亮进度条
-                    val activeX = startX + span * animatedFraction.coerceIn(0f, 1f)
-                    val activeW = (activeX - startX).coerceAtLeast(0f)
-                    if (activeW > 0.5f) {
-                        drawRoundRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(accent, DanmakuAccentGlow),
-                                startX = startX,
-                                endX = endX,
-                            ),
-                            topLeft = Offset(startX, cy - trackH / 2f),
-                            size = Size(activeW, trackH),
-                            cornerRadius = trackRadius,
-                        )
-                    }
-
-                    // 离散档位刻度点
-                    val tickRadius = 1.6.dp.toPx()
-                    for (i in 0 until count) {
-                        val tx = startX + span * (i.toFloat() / lastIndex)
-                        val passed = tx <= activeX + 0.5f
-                        drawCircle(
-                            color = if (passed) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = .24f),
-                            radius = tickRadius,
-                            center = Offset(tx, cy),
-                        )
-                    }
-
-                    // 柔和光晕 + 白色圆润拇指
-                    drawCircle(
-                        color = accent.copy(alpha = if (dragging) .34f else .22f),
-                        radius = (if (dragging) 12.5.dp else 11.dp).toPx(),
-                        center = Offset(activeX, cy),
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = (if (dragging) 7.5.dp else 6.8.dp).toPx(),
-                        center = Offset(activeX, cy),
-                    )
-                    drawCircle(
-                        color = accent.copy(alpha = .92f),
-                        radius = 2.2.dp.toPx(),
-                        center = Offset(activeX, cy),
-                    )
+                    drawDanmakuSliderTrack(thumbInsetPx, animatedFraction, count, lastIndex, dragging, accent)
                 }
 
                 // 等宽档位点按区（保证单点直达与自动化测试标签兼容）
@@ -540,4 +478,77 @@ internal fun DanmakuInlineSegment(
             }
         }
     }
+}
+
+/**
+ * 弹幕滑杆轨道绘制：背景槽、橙色进度、离散档位点与拇指光晕。
+ * 独立成 DrawScope 扩展，避免 DanmakuSliderRow 过长并便于单点调整视觉。
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDanmakuSliderTrack(
+    thumbInsetPx: Float,
+    progress: Float,
+    count: Int,
+    lastIndex: Int,
+    dragging: Boolean,
+    accent: androidx.compose.ui.graphics.Color,
+) {
+                val cy = size.height / 2f
+                val startX = thumbInsetPx
+                val endX = (size.width - thumbInsetPx).coerceAtLeast(startX + 1f)
+                val span = endX - startX
+                val trackH = 4.dp.toPx()
+                val trackRadius = CornerRadius(trackH / 2f, trackH / 2f)
+
+                // 背景槽
+                drawRoundRect(
+                    color = Color.White.copy(alpha = .14f),
+                    topLeft = Offset(startX, cy - trackH / 2f),
+                    size = Size(span, trackH),
+                    cornerRadius = trackRadius,
+                )
+
+                // 橙色高亮进度条
+                val activeX = startX + span * progress.coerceIn(0f, 1f)
+                val activeW = (activeX - startX).coerceAtLeast(0f)
+                if (activeW > 0.5f) {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(accent, DanmakuAccentGlow),
+                            startX = startX,
+                            endX = endX,
+                        ),
+                        topLeft = Offset(startX, cy - trackH / 2f),
+                        size = Size(activeW, trackH),
+                        cornerRadius = trackRadius,
+                    )
+                }
+
+                // 离散档位刻度点
+                val tickRadius = 1.6.dp.toPx()
+                for (i in 0 until count) {
+                    val tx = startX + span * (i.toFloat() / lastIndex)
+                    val passed = tx <= activeX + 0.5f
+                    drawCircle(
+                        color = if (passed) Color.White.copy(alpha = .55f) else Color.White.copy(alpha = .24f),
+                        radius = tickRadius,
+                        center = Offset(tx, cy),
+                    )
+                }
+
+                // 柔和光晕 + 白色圆润拇指
+                drawCircle(
+                    color = accent.copy(alpha = if (dragging) .34f else .22f),
+                    radius = (if (dragging) 12.5.dp else 11.dp).toPx(),
+                    center = Offset(activeX, cy),
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = (if (dragging) 7.5.dp else 6.8.dp).toPx(),
+                    center = Offset(activeX, cy),
+                )
+                drawCircle(
+                    color = accent.copy(alpha = .92f),
+                    radius = 2.2.dp.toPx(),
+                    center = Offset(activeX, cy),
+                )
 }

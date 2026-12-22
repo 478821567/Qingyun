@@ -41,6 +41,7 @@ internal fun PosterImage(url: String, modifier: Modifier, contentScale: ContentS
 }
 
 @Composable
+@Suppress("UnusedParameter") // title 仅用于调用点可读性，图片本身不带 contentDescription
 internal fun Cover(url: String, title: String, modifier: Modifier, contentScale: ContentScale = ContentScale.Crop) {
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(Cream), Alignment.Center) {
         Icon(AppIcons.Movie, null, tint = Muted.copy(alpha = .45f), modifier = Modifier.size(28.dp))

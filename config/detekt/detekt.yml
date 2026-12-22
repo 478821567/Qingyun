@@ -32,3 +32,12 @@ style:
     max: 6
   UnusedPrivateMember:
     active: true
+
+# Compose convention: @Composable factories are PascalCase (FeedTitle, Cover...),
+# and poster-ratio style constants are camelCase. Kotlin naming rules do not
+# apply here, so the naming rule set keeps only the default checks we rely on.
+naming:
+  FunctionNaming:
+    active: false
+  TopLevelPropertyNaming:
+    active: false

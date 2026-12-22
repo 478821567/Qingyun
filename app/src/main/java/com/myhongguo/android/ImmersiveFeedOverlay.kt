@@ -280,7 +280,10 @@ internal fun FeedPlayButton(card: DramaCard, page: Int, preview: FeedPreviewUi?,
         },
         shape = shape,
         color = if (ended) Orange else Color.White.copy(alpha = 0.16f),
-        border = BorderStroke(0.75.dp, if (targetEpisode != null) Color(0xFFFFC58A).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.22f)),
+        border = BorderStroke(
+            0.75.dp,
+            if (targetEpisode != null) Color(0xFFFFC58A).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.22f),
+        ),
         modifier = modifier
             .height(height)
             .graphicsLayer { scaleX = scale; scaleY = scale }
