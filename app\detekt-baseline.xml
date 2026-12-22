@@ -1,0 +1,687 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AccountIdentity.kt$point in 0xD800..0xDFFF || Character.isISOControl(point) || Character.isWhitespace(point) || Character.isSpaceChar(point) || Character.getType(point) in setOf(Character.FORMAT.toInt(), Character.LINE_SEPARATOR.toInt(), Character.PARAGRAPH_SEPARATOR.toInt())</ID>
+    <ID>ComplexCondition:AccountIdentity.kt$value.length !in 1..1024 || value.isBlank() || value.all { it == '0' } || value.equals("null", ignoreCase = true) || value.equals("undefined", ignoreCase = true)</ID>
+    <ID>ComplexCondition:AccountRepository.kt$AccountRepository$disk.profile == null &amp;&amp; websiteToClear != null &amp;&amp; disk.websiteCredentials == websiteToClear &amp;&amp; error is AccountProtocolException &amp;&amp; error.verificationStage == AccountVerificationStage.WEBSITE &amp;&amp; error.requiresLogin</ID>
+    <ID>ComplexCondition:AccountRepository.kt$AccountRepository$ownerKey != this@AccountRepository.ownerKey || !validContentId(entry.card.id) || !validContentId(entry.episodeId) || entry.episodeIndex &lt; 1</ID>
+    <ID>ComplexCondition:AccountRepository.kt$AccountRepository$submitted &amp;&amp; !acknowledged &amp;&amp; error is AccountProtocolException &amp;&amp; error.businessRefusal</ID>
+    <ID>ComplexCondition:AccountRepositoryLogin.kt$clean.length !in 1..65_536 || clean.any { it == '\r' || it == '\n' || it == '\u0000' } || clean.split(';').none { part -&gt; part.substringBefore('=').trim() in setOf("sessionid", "sessionid_ss") &amp;&amp; part.substringAfter('=', "").trim().isNotBlank() }</ID>
+    <ID>ComplexCondition:AccountScreen.kt$state.sessionStatus == AccountSessionStatus.SIGNED_OUT &amp;&amp; state.message?.let { "本机账号资料无法读取" in it || "本机清除保存失败" in it || "账号资料保存失败" in it } == true</ID>
+    <ID>ComplexCondition:AccountSettingsScreen.kt$state.sessionStatus == AccountSessionStatus.SIGNED_OUT &amp;&amp; state.message?.let { "本机账号资料无法读取" in it || "本机清除保存失败" in it || "账号资料保存失败" in it } == true</ID>
+    <ID>ComplexCondition:ActorRankCatalog.kt$ActorRankCatalog$(selected != null &amp;&amp; selected.str("selector_item_id") != ACTORS) || (selectedBoard != null &amp;&amp; selectedBoard.str("selector_item_id") != board.selector)</ID>
+    <ID>ComplexCondition:CloudAccount.kt$CloudAccountClient$data.opt("biz_user_id").let { it == null || it === JSONObject.NULL || (it is String &amp;&amp; it.isBlank()) }</ID>
+    <ID>ComplexCondition:CloudAccount.kt$CloudAccountClient$id == null || id == credentials.deviceId || id == credentials.installId || (!validIdentifier(id) &amp;&amp; gatewayLogin != "1")</ID>
+    <ID>ComplexCondition:CloudAccount.kt$CloudAccountClient$origin == ReservationOrigin.DRAMA_CALENDAR &amp;&amp; !reservation.online &amp;&amp; (reservation.itemType == null || reservation.itemType == SHORT_PLAY) &amp;&amp; dramaCalendarId(reservation.itemId) != null</ID>
+    <ID>ComplexCondition:CloudAccount.kt$CloudAccountClient$requireComplete &amp;&amp; data.has("has_more") &amp;&amp; !data.isNull("has_more") &amp;&amp; hasMore == null</ID>
+    <ID>ComplexCondition:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$entry.isDirectory || name.isEmpty() || name.startsWith("__MACOSX/") || name.contains("/._") || name.startsWith("._") || name.contains("..")</ID>
+    <ID>ComplexCondition:DanmakuView.kt$DanmakuView$bmpWidth &lt;= 0 || bmpHeight &lt;= 0 || bmpWidth &gt; MAX_BITMAP_WIDTH || bmpHeight &gt; MAX_BITMAP_HEIGHT</ID>
+    <ID>ComplexCondition:DanmakuView.kt$DanmakuView$speedChanged &amp;&amp; active.isNotEmpty() &amp;&amp; width &gt; 0 &amp;&amp; oldCrossMs &gt; 0</ID>
+    <ID>ComplexCondition:DanmakuViewRender.kt$bmpWidth &lt;= 0 || bmpHeight &lt;= 0 || bmpWidth &gt; MAX_BITMAP_WIDTH || bmpHeight &gt; MAX_BITMAP_HEIGHT</ID>
+    <ID>ComplexCondition:DetailScreen.kt$state.followingReady &amp;&amp; detail != null &amp;&amp; (detail.serializing == true || following != null)</ID>
+    <ID>ComplexCondition:DetailScreen.kt$w &gt; 0f &amp;&amp; h &gt; 0f &amp;&amp; w.isFinite() &amp;&amp; h.isFinite()</ID>
+    <ID>ComplexCondition:DiscoveryScreens.kt$feed.loaded &amp;&amp; !feed.loading &amp;&amp; feed.items.isEmpty() &amp;&amp; feed.error == null</ID>
+    <ID>ComplexCondition:DownloadFormat.kt$boxSize &lt; 20 || boxSize &gt; file.length() || boxSize % 4 != 0 || file.readFourCc() != "ftyp"</ID>
+    <ID>ComplexCondition:DownloadFormat.kt$videoIndex &lt; 0 || types.size &gt; 2 || types.withIndex().any { (index, type) -&gt; index != videoIndex &amp;&amp; type !in threeGpAudio }</ID>
+    <ID>ComplexCondition:DownloadManagerParts.kt$drama.activeCount &gt; 0 || drama.queuedCount &gt; 0 || drama.pausedCount &gt; 0 || drama.failedCount &gt; 0</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$!active || !landscape || touchLocked || sheetOpen || inPip || seeking || doubleSpeedHeld || scrollSyncing != null || pager.isScrollInProgress || landscapeDragUpdates != null || pager.currentPage != selected</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$!landscape &amp;&amp; !chromeHidden &amp;&amp; state.firstFrameRendered &amp;&amp; state.playbackError == null &amp;&amp; !pager.isScrollInProgress &amp;&amp; isLandscapeVideo(playback.videoWidth, playback.videoHeight)</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$!landscape &amp;&amp; portraitImmersive &amp;&amp; (!playback.playWhenReady || endedForGood || state.playbackError != null)</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$!landscape &amp;&amp; seeking &amp;&amp; dragFrom == null &amp;&amp; playback.durationMs &gt; 0</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$!landscape || touchLocked || sheetOpen || inPip</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$(!playback.playWhenReady &amp;&amp; !keepCleanOnPause) || endedForGood || state.playbackError != null</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$active &amp;&amp; doubleSpeedHeld &amp;&amp; !sheetOpen &amp;&amp; activeVideo != null &amp;&amp; playback.player?.isPlaying == true &amp;&amp; model.state.value.video?.requestId == activeVideo.requestId</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$active &amp;&amp; landscape &amp;&amp; !inPip &amp;&amp; touchLocked &amp;&amp; !sheetOpen</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$activeVideo != null &amp;&amp; value != null &amp;&amp; duration &gt; 0 &amp;&amp; playback.matchesRequest(activeVideo.requestId)</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$activeVideo == null || !playback.playWhenReady || playback.ended || sheetOpen</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$activeVideo == null || seeking || !state.firstFrameRendered || duration &lt;= 0 || state.playbackError != null</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$isVideoPage &amp;&amp; loadingAllowed &amp;&amp; (state.preparing || playback.player == null || (playback.isBuffering &amp;&amp; playback.playWhenReady))</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$landscape &amp;&amp; !touchLocked &amp;&amp; !cleanScreen &amp;&amp; playback.isPlaying &amp;&amp; !seeking &amp;&amp; !verticalGestureActive &amp;&amp; !sheetOpen &amp;&amp; !levelButtonPressing</ID>
+    <ID>ComplexCondition:EpisodePagerContent.kt$landscape || portraitImmersive || cleanScreen || !active || sheetOpen || showComments || seeking || touchLocked || inPip || verticalGestureActive || pager.isScrollInProgress || !playback.isPlaying || endedForGood || state.playbackError != null</ID>
+    <ID>ComplexCondition:EpisodePlayerScreen.kt$stoppingForTimer || !current.settings.backgroundPlayback || !current.playerOpen || detail == null || episode == null || current.playbackError != null</ID>
+    <ID>ComplexCondition:FeedPreview.kt$&lt;no name provided&gt;$card == null || !played || !active.playWhenReady || !canAdvance(media)</ID>
+    <ID>ComplexCondition:FeedPreview.kt$card != null &amp;&amp; key != null &amp;&amp; visibleFeed == feedKey &amp;&amp; ownerId == visibleOwner &amp;&amp; quality == visibleQuality &amp;&amp; lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &amp;&amp; rendered &amp;&amp; media.player.playerError == null &amp;&amp; !media.slot.handle.failed</ID>
+    <ID>ComplexCondition:FeedPreview.kt$wanted &amp;&amp; current.isPlaying &amp;&amp; !ended &amp;&amp; !holding</ID>
+    <ID>ComplexCondition:GuessFeed.kt$GuessFeedClient$cursor.continueSessionOnly || identity == null || !error.emptyResponse || attempt == hosts.lastIndex</ID>
+    <ID>ComplexCondition:GuessFeed.kt$GuessFeedClient.Companion$!cellId.matches(NUMERIC_ID) || !planId.matches(NUMERIC_ID) || version.length &gt; 4096 || version.any { it == '\r' || it == '\n' || it.code &lt; 32 }</ID>
+    <ID>ComplexCondition:GuessFeed.kt$GuessFeedClient.Companion$session.length &gt; 4096 || session.any { it == '\r' || it == '\n' || it.code &lt; 32 }</ID>
+    <ID>ComplexCondition:GuessFeedPager.kt$GuessFeedPager$cards.isEmpty() &amp;&amp; !showedCards &amp;&amp; cursor.offset &gt; MAX_OFFSET &amp;&amp; !restartedFromResumed &amp;&amp; requests &lt; requestLimit</ID>
+    <ID>ComplexCondition:GuessFeedPager.kt$GuessFeedPager$cards.isEmpty() &amp;&amp; !showedCards &amp;&amp; fallbackOldestOnEmpty &amp;&amp; fallbackPool.isNotEmpty()</ID>
+    <ID>ComplexCondition:HongguoViewModel.kt$HongguoViewModel$append &amp;&amp; (current.category.loading || current.category.loadingMore || !current.category.hasMore)</ID>
+    <ID>ComplexCondition:HongguoViewModel.kt$HongguoViewModel$append &amp;&amp; (current.home.loading || current.home.loadingMore || !current.home.hasMore)</ID>
+    <ID>ComplexCondition:HongguoViewModel.kt$HongguoViewModel$card == null || current.tab != AppTab.HOME || current.homeFeed != HomeFeed.GUESS || current.series.selectedCard != null || current.playerOpen || owner != current.historyOwnerId || current.home.items.none { it.id == card.id }</ID>
+    <ID>ComplexCondition:HongguoViewModelAccount.kt$!cloudPage &amp;&amp; account.sessionStatus == AccountSessionStatus.LOGGED_IN &amp;&amp; !account.busy &amp;&amp; (account.profile?.id != lastLibraryRefreshOwner || now - lastLibraryRefreshAt &gt;= 60_000)</ID>
+    <ID>ComplexCondition:HongguoViewModelAccount.kt$rememberOrigin &amp;&amp; tab.isLibrary &amp;&amp; !state.value.tab.isLibrary &amp;&amp; state.value.tab != AppTab.ACCOUNT</ID>
+    <ID>ComplexCondition:HongguoViewModelHome.kt$append &amp;&amp; (current.home.loading || current.home.loadingMore || !current.home.hasMore)</ID>
+    <ID>ComplexCondition:HongguoViewModelPlayback.kt$!playback.rendered || playback.entry.card.id != cardId || playback.historyOwner != owner || !playback.hasObservedPosition</ID>
+    <ID>ComplexCondition:HongguoViewModelPlayback.kt$current.offlinePlayback || quality !in PlaybackQualities || quality == current.settings.playbackQuality || !current.playerOpen</ID>
+    <ID>ComplexCondition:HongguoViewModelPlayback.kt$id != lastRenderedRequest || !playback.rendered || entry.episodeId != episodeId || playback.historyOwner != accounts.state.value.profile?.id</ID>
+    <ID>ComplexCondition:HongguoViewModelPreview.kt$current.historyOwnerId != accounts.state.value.profile?.id || current.tab != AppTab.HOME || current.series.selectedCard != null || current.playerOpen</ID>
+    <ID>ComplexCondition:HongguoViewModelPreview.kt$current.playerOpen || current.historyOwnerId != ownerId || accounts.state.value.profile?.id != ownerId || current.settings.playbackQuality != quality || current.home.items.firstOrNull()?.id != feedKey || current.home.items.none { it.id == card.id }</ID>
+    <ID>ComplexCondition:HongguoViewModelSearch.kt$current.search.searching || current.search.loadingMore || !current.search.hasMore || current.series.selectedCard != null</ID>
+    <ID>ComplexCondition:ImmersiveFeed.kt$onVideoSurfaceVisible != null &amp;&amp; previewEnabled &amp;&amp; preview.rendered &amp;&amp; preview.player != null</ID>
+    <ID>ComplexCondition:ImmersiveScreens.kt$state.category.loaded &amp;&amp; !state.category.loading &amp;&amp; items.isEmpty() &amp;&amp; state.category.error == null</ID>
+    <ID>ComplexCondition:IosGlassNavAssets.kt$DropletEffectCache$effect == null || lastOx != originX || lastOy != originY || lastW != width || lastH != height || lastR != radius || lastRim != rimWidth || lastRef != refraction || lastHairline != hairlinePx || lastAmt != amount || lastDark != d || lastOverVideo != ov</ID>
+    <ID>ComplexCondition:IosGlassNavAssets.kt$GlassEffectCache$shellEffect == null || cachedW != width || cachedH != height || cachedPad != pad || cachedRadius != radius || cachedBevel != bevel || cachedRefraction != refraction || cachedDark != darkInt</ID>
+    <ID>ComplexCondition:IosGlassNavAssets.kt$IosGlassBrushCache$bubbleRimBrush == null || bubbleW != width || bubbleH != height || bubbleDark != d</ID>
+    <ID>ComplexCondition:IosGlassNavAssets.kt$IosGlassBrushCache$rimBrush == null || rimW != width || rimH != height || rimDark != d</ID>
+    <ID>ComplexCondition:LibraryCodec.kt$LibraryCodec$entry.card.id == cardId &amp;&amp; entry.episodeId == episode &amp;&amp; (entry.episodeIndex == index || entry.episodeIndex == 0 || index == 0)</ID>
+    <ID>ComplexCondition:LibraryCodec.kt$LibraryCodec$value.isFinite() &amp;&amp; value &gt;= 0 &amp;&amp; value &lt;= 16_777_215f &amp;&amp; value % 1f == 0f</ID>
+    <ID>ComplexCondition:LibraryCodec.kt$LibraryCodec$value.isFinite() &amp;&amp; value &gt;= 0 &amp;&amp; value &lt;= 9_007_199_254_740_991.0 &amp;&amp; value % 1.0 == 0.0</ID>
+    <ID>ComplexCondition:LibraryOverview.kt$items.watching.isEmpty() &amp;&amp; items.favorites.isEmpty() &amp;&amp; state.following.isEmpty() &amp;&amp; error == null</ID>
+    <ID>ComplexCondition:LoadAhead.kt$state.homeFeed != HomeFeed.GUESS || state.tab != AppTab.HOME || state.series.selectedCard != null || state.playerOpen || !LocalPageActive.current</ID>
+    <ID>ComplexCondition:NewDramaCalendarScreen.kt$!feed.loading &amp;&amp; feed.error == null &amp;&amp; feed.items.isEmpty() &amp;&amp; feed.loaded</ID>
+    <ID>ComplexCondition:NewDramaCalendarScreen.kt$feed.loaded &amp;&amp; feed.items.isNotEmpty() &amp;&amp; !feed.hasMore &amp;&amp; !feed.loadingMore &amp;&amp; feed.error == null</ID>
+    <ID>ComplexCondition:NewDramaCalendarScreen.kt$resumeOffset != null &amp;&amp; (feed.loading || feed.loadingMore || resumeOffset != feed.nextOffset)</ID>
+    <ID>ComplexCondition:OfficialLoginActivity.kt$OfficialLoginActivity.&lt;no name provided&gt;$!closing &amp;&amp; storageReady &amp;&amp; url != null &amp;&amp; isOfficialNavigation(Uri.parse(url))</ID>
+    <ID>ComplexCondition:OfficialLoginActivity.kt$OfficialLoginActivity.&lt;no name provided&gt;$request == null || request.url.scheme != "https" || (request.isForMainFrame &amp;&amp; !isOfficialNavigation(request.url))</ID>
+    <ID>ComplexCondition:PlayerInteractionLayer.kt$!enabled || !foreground || !hasLandscapeGestures || !windowFocused</ID>
+    <ID>ComplexCondition:PlayerInteractionLayer.kt$!enabled || !foreground || !windowFocused || (!portraitSeek &amp;&amp; onHoldSwipeDown == null)</ID>
+    <ID>ComplexCondition:PlayerInteractionLayer.kt$change == null || change.id != down.id || change.isConsumed || !currentWindowFocused || !currentEnabled || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)</ID>
+    <ID>ComplexCondition:PlayerWindowModes.kt$videoWidth &lt;= 0 || videoHeight &lt;= 0 || containerWidth &lt;= 0f || containerHeight &lt;= 0f</ID>
+    <ID>ComplexCondition:ProfileRules.kt$ProfileRules$value.isEmpty() || value.length &gt; 2048 || value.any { it.isWhitespace() || it.isISOControl() }</ID>
+    <ID>ComplexCondition:RecentFeedFrames.kt$RecentFeedFrames$!surface.isAttachedToWindow || !surface.holder.surface.isValid || view.width &lt;= 0 || view.height &lt;= 0</ID>
+    <ID>ComplexCondition:RecentFeedFrames.kt$RecentFeedFrames$activeGeneration != generation || handoff.renderedView(cardId, player) !== view || view.videoSurfaceView !== surface || player.currentMediaItem?.mediaId != mediaId || player.playerError != null</ID>
+    <ID>ComplexCondition:RecommendationHistory.kt$RecommendationHistory$session.isBlank() || session.length &gt; MAX_TOKEN_LENGTH || session.any(Char::isISOControl) || offset !in 0..GuessFeedClient.MAX_OFFSET || !FLOW_ID.matches(flow.cellId) || !FLOW_ID.matches(flow.planId) || flow.versionTag.length &gt; MAX_TOKEN_LENGTH || flow.versionTag.any(Char::isISOControl) || (deviceKey.isNotEmpty() &amp;&amp; !SHA256.matches(deviceKey)) || pendingRecFilterInfo.size &gt; MAX_FILTER_RECORDS</ID>
+    <ID>ComplexCondition:RelatedWorks.kt$RelatedWorks$!upcoming &amp;&amp; (type !in ONLINE_TYPES || row.optBoolean("disable_play") || episodes == 0)</ID>
+    <ID>ComplexCondition:SearchScreens.kt$!state.search.searching &amp;&amp; state.search.searchedQuery.isBlank() &amp;&amp; state.search.searchHistory.isNotEmpty() &amp;&amp; onPickHistory != null</ID>
+    <ID>ComplexCondition:SearchScreens.kt$state.search.results.isEmpty() &amp;&amp; !state.search.searching &amp;&amp; state.search.searchError == null &amp;&amp; (state.search.searchedQuery.isNotBlank() || state.search.searchHistory.isEmpty())</ID>
+    <ID>ComplexCondition:SearchScreens.kt$state.search.results.isEmpty() &amp;&amp; !state.search.searching &amp;&amp; state.search.searchError == null &amp;&amp; state.search.searchedQuery.isBlank() &amp;&amp; trending.isNotEmpty()</ID>
+    <ID>ComplexCondition:SharedDownloadStorage.kt$SharedDownloadStorage$!record.fileName.endsWith(extension) || record.fileName.length &lt;= extension.length || record.fileName.any { it == '/' || it == '\\' || it.isISOControl() }</ID>
+    <ID>ComplexCondition:SharedDownloadStorage.kt$SharedDownloadStorage$base.canonicalFile != base || Files.isSymbolicLink(base.toPath()) || (base.exists() &amp;&amp; !base.isDirectory)</ID>
+    <ID>ComplexCondition:SharedDownloadStorage.kt$SharedDownloadStorage$sub.isNotEmpty() &amp;&amp; (sub == "." || sub == ".." || sub.any { it == '/' || it == '\\' || it.isISOControl() })</ID>
+    <ID>ComplexCondition:TvFeed.kt$channel == HomeFeed.GUESS &amp;&amp; it.type == KeyEventType.KeyDown &amp;&amp; it.key == Key.DirectionLeft &amp;&amp; focusRail != null</ID>
+    <ID>ComplexCondition:TvWatch.kt$loadingAllowed &amp;&amp; (state.preparing || (playback.isBuffering &amp;&amp; playback.playWhenReady))</ID>
+    <ID>ComplexCondition:TvWatch.kt$state.settings.danmaku.enabled &amp;&amp; state.firstFrameRendered &amp;&amp; playback.durationMs &gt; 0 &amp;&amp; playback.player != null</ID>
+    <ID>ComplexCondition:UpcomingCalendarContent.kt$month != null &amp;&amp; month in 1..12 &amp;&amp; day != null &amp;&amp; day in 1..31</ID>
+    <ID>ComplexCondition:UpdateApkDownloader.kt$UpdateApkDownloader$(encoding != null &amp;&amp; !encoding.equals("identity", ignoreCase = true)) || (declared &gt;= 0 &amp;&amp; declared != expectedSize - start)</ID>
+    <ID>ComplexCondition:UpdateInstaller.kt$UpdateInstaller$final.canonicalFile.parentFile != directory || partial.canonicalFile != partial || Files.isSymbolicLink(partial.toPath()) || (partial.exists() &amp;&amp; !partial.isFile)</ID>
+    <ID>ComplexCondition:UpdateViewModel.kt$UpdateViewModel$state.value.automaticChecksEnabled &amp;&amp; !state.value.checking &amp;&amp; state.value.update == null &amp;&amp; !checkWasRequestedManually</ID>
+    <ID>ComplexCondition:UpstreamVideoTab.kt$UpstreamVideoTab$!number.matches(episode) || !number.matches(device) || !number.matches(install) || !client.matches(cdid)</ID>
+    <ID>ComplexCondition:UpstreamVideoTab.kt$UpstreamVideoTab$query["video_id"] != episode || query["device_id"] != device || query["iid"] != install || query["cdid"] != cdid</ID>
+    <ID>ComplexCondition:UpstreamVideoTab.kt$UpstreamVideoTab$value !is String || value.isBlank() || value.length &gt; 8192 || value.any { it.code !in 32..126 }</ID>
+    <ID>ComplexCondition:VideoPlaybackRuntime.kt$ImmersivePlaybackHandoff$quality == media.quality &amp;&amp; video.episodeId == offered.episodeId &amp;&amp; video.path == offered.path &amp;&amp; video.session === offered.session &amp;&amp; media.player.playerError == null &amp;&amp; media.player.currentMediaItem?.mediaId == media.slot.sourceMediaId</ID>
+    <ID>ComplexCondition:VideoPlayer.kt$!force &amp;&amp; active.playerError == null &amp;&amp; active.playbackState != Player.STATE_IDLE &amp;&amp; !stalledBuffering</ID>
+    <ID>ComplexCondition:VideoPlayer.kt$&lt;no name provided&gt;$queued != null &amp;&amp; active.currentMediaItemIndex == 0 &amp;&amp; active.currentMediaItem?.mediaId == current.sourceMediaId &amp;&amp; queued.handle.failed &amp;&amp; !current.handle.failed</ID>
+    <ID>ComplexCondition:VideoPlayer.kt$enabled &amp;&amp; player === active &amp;&amp; (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || keepAliveInBackground)</ID>
+    <ID>ComplexCondition:VideoPlayer.kt$returnToFeed &amp;&amp; active != null &amp;&amp; oldCurrent != null &amp;&amp; active.playerError == null &amp;&amp; lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &amp;&amp; active.currentMediaItem?.mediaId == oldCurrent.sourceMediaId &amp;&amp; (active.playbackState == Player.STATE_READY || active.playbackState == Player.STATE_ENDED)</ID>
+    <ID>ComplexCondition:VideoPlayer.kt$video?.requestId != current.video?.requestId || queuedNextVideo?.requestId != current.queuedNextVideo?.requestId || autoPlayNext != (current.settings.autoPlayNext &amp;&amp; !current.settings.sleepTimer.blocksAutoAdvance)</ID>
+    <ID>CyclomaticComplexMethod:AccountLoginMethods.kt$@Composable private fun ColumnScope.PhoneLoginForm(state: AccountState, model: AccountViewModel)</ID>
+    <ID>CyclomaticComplexMethod:AccountRepository.kt$AccountRepository$fun setFavorite(card: DramaCard, add: Boolean, expectedOwner: String? = ownerKey)</ID>
+    <ID>CyclomaticComplexMethod:AccountRepositoryLogin.kt$internal suspend fun AccountRepository.refreshLists(g: Long, credentials: AccountCredentials)</ID>
+    <ID>CyclomaticComplexMethod:AccountScreen.kt$@Composable internal fun AccountScreen( accountModel: AccountViewModel, onBack: () -&gt; Unit, onOpenLibrary: (LibraryEntry) -&gt; Unit, onOpenHistory: () -&gt; Unit, onRemoveFavorite: ((DramaCard) -&gt; Unit)? = null, onAccountSettings: () -&gt; Unit = {}, accountPageVisit: Long = 0, latestHistory: LibraryEntry? = null, historyCount: Int = 0, )</ID>
+    <ID>CyclomaticComplexMethod:AccountSettingsScreen.kt$@Composable internal fun AccountSettingsScreen( accountModel: AccountViewModel, historyCount: Int, favoriteCount: Int = -1, onOpenHistory: () -&gt; Unit, onOpenAccount: () -&gt; Unit, onBack: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:AccountVerification.kt$internal fun appProfileDiagnostic(reply: JSONObject, credentials: AccountCredentials, gatewayLogin: String?): String</ID>
+    <ID>CyclomaticComplexMethod:CloudAccount.kt$CloudAccountClient$fun reservations(credentials: AccountCredentials, online: Boolean, requireComplete: Boolean = false): List&lt;CloudReservation&gt;</ID>
+    <ID>CyclomaticComplexMethod:DanmakuViewRender.kt$internal fun DanmakuView.step()</ID>
+    <ID>CyclomaticComplexMethod:DetailScreen.kt$@Composable private fun CinemaDetailContent( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel, rootTag: String, wide: Boolean, posterWidth: Dp, )</ID>
+    <ID>CyclomaticComplexMethod:DownloadFormat.kt$internal fun remuxForDownload(source: File, target: File, format: DownloadFormat, checkCancelled: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:DownloadManagerScreen.kt$@Composable internal fun DownloadManagerScreen( manager: OfflineDownloadManager, activeDownloadId: String?, onPlay: (OfflineDownload) -&gt; Unit, onBack: () -&gt; Unit, onOpenSettings: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:DownloadScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun DownloadEpisodePicker( detail: DramaDetail, quality: String, manager: OfflineDownloadManager, currentEpisodeIndex: Int = 0, onOpenManager: (() -&gt; Unit)? = null, onDismiss: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:DramaRepository.kt$fun readableFailure(error: Throwable, action: String): String</ID>
+    <ID>CyclomaticComplexMethod:EpisodePagerContent.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail: DramaDetail, accountModel: AccountViewModel?, active: Boolean, portraitImmersive: Boolean, onPortraitImmersiveChange: (Boolean) -&gt; Unit, onCommentsLogin: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:EpisodePlayerScreen.kt$@Composable internal fun SyncEpisodeBackgroundPlayback( model: HongguoViewModel, active: Boolean, playback: VideoPlaybackUi, holdingForSwipe: Boolean, onTogglePlayback: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:FeedPreview.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable internal fun rememberFeedPreview( card: DramaCard?, enabled: Boolean, ownerId: String?, quality: String, model: HongguoViewModel, feedKey: String, isPageSettled: () -&gt; Boolean, ): FeedPreviewUi</ID>
+    <ID>CyclomaticComplexMethod:GuessFeed.kt$GuessFeedClient$fun page(credentials: AccountCredentials?, cursor: GuessCursor): GuessBatch</ID>
+    <ID>CyclomaticComplexMethod:GuessFeedPager.kt$GuessFeedPager$suspend fun next(autoContinueEmpty: Boolean = false): DramaPage</ID>
+    <ID>CyclomaticComplexMethod:HongguoViewModelAccount.kt$internal fun HongguoViewModel.navigate(tab: AppTab, rememberOrigin: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:HongguoViewModelHome.kt$internal fun HongguoViewModel.requestHome(append: Boolean, retry: Boolean = false, readStartupCard: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:HongguoViewModelPlayback.kt$internal fun HongguoViewModel.savePosition(episodeId: String, positionMs: Long, requestId: Long? = null, durationMs: Long = 0, force: Boolean = false, completed: Boolean = false, periodic: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:HongguoViewModelPlayback.kt$internal fun HongguoViewModel.startEpisode( position: Int, restart: Boolean = false, resumeOverrideMs: Long? = null, automatic: Boolean = false, playWhenReady: Boolean = true, downloadId: String? = null, fromImmersiveFeed: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:HyperOsNavigation.kt$@Composable internal fun LiquidGlassNavigationBar( selected: AppTab, onSelect: (AppTab) -&gt; Unit, tabs: List&lt;AppNavTab&gt;, backdrop: GlassBackdrop, modifier: Modifier = Modifier, vertical: Boolean = false, overVideo: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:ImmersiveFeed.kt$@Composable internal fun ImmersiveFeedPage(card: DramaCard, page: Int, favorite: Boolean, watched: LibraryEntry?, model: HongguoViewModel, preview: FeedPreviewUi?, railClearance: Dp, commentsVisible: Boolean, frame: RecentFeedFrames.Frame?, pagerOriginInWindow: Offset, visible: Boolean, openingPlayer: Boolean, modifier: Modifier, onDismissComments: () -&gt; Unit, onOpenComments: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ImmersiveFeed.kt$@Composable internal fun ImmersiveHome( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel = viewModel(), railClearance: Dp = 0.dp, onVideoSurfaceVisible: ((Boolean) -&gt; Unit)? = null, onCommentsVisibilityChanged: (Boolean) -&gt; Unit = {}, onCommentsLogin: () -&gt; Unit = { model.selectTab(AppTab.ACCOUNT) }, )</ID>
+    <ID>CyclomaticComplexMethod:LibraryScreen.kt$@Composable private fun CinemaChasePage( state: HongguoUiState, model: HongguoViewModel, account: AccountState, accountModel: AccountViewModel, owner: String?, history: Boolean, managing: Boolean, columns: Int, historyById: Map&lt;String, LibraryEntry&gt;, listState: LazyListState, accountAction: Pair&lt;String, String&gt;?, onAccountAction: (Pair&lt;String, String&gt;?) -&gt; Unit, onConfirmClearFavorites: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun CinemaChaseScreen( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel, rootTag: String = "library_screen", )</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:NewDramaCalendarScreen.kt$@Composable internal fun NewDramaCalendarScreen( model: HongguoViewModel, accountModel: AccountViewModel, )</ID>
+    <ID>CyclomaticComplexMethod:OfflineDownloadProgress.kt$internal fun OfflineDownloadManager.updateProgress(id: String, stage: String, done: Long, total: Long)</ID>
+    <ID>CyclomaticComplexMethod:OfflineDownloadTransfer.kt$internal suspend fun OfflineDownloadManager.transfer(id: String)</ID>
+    <ID>CyclomaticComplexMethod:PlayerInteractionLayer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun PlayerInteractionLayer( modifier: Modifier = Modifier, enabled: Boolean = true, onTap: (Float) -&gt; Unit, onHoldSpeedChange: (Boolean) -&gt; Unit, /** 长按后继续下滑时回调，用于锁定或解除加速。 */ onHoldSwipeDown: (() -&gt; Boolean)? = null, tapLabel: String = "播放或暂停", onDoubleTap: ((Float) -&gt; Unit)? = null, /** The screen-reader click; a tap in the middle by default. */ onAccessibilityClick: (() -&gt; Unit)? = null, /** Named screen-reader actions for what only gestures do, such as skipping or the clean screen. */ accessibilityActions: List&lt;Pair&lt;String, () -&gt; Unit&gt;&gt; = emptyList(), onSeekDrag: ((SeekDragPhase, Float) -&gt; Boolean)? = null, /** Non-null in landscape full screen: enables configurable vertical zones and direct horizontal gestures. */ landscapeGestures: PlayerGestureSettings? = null, onLandscapeVerticalDrag: ((LandscapeGestureKind, LandscapeDragPhase, Float) -&gt; Boolean)? = null, onLandscapeEpisodeDrag: ((LandscapeEpisodeDrag) -&gt; Boolean)? = null, available: Boolean = true, content: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:PlayerLevelControls.kt$@Composable internal fun PlayerLevelSideControl( control: PlayerLevelControl, isStart: Boolean, expanded: Boolean, holding: Boolean, level: Float, onToggle: (PlayerLevelControl) -&gt; Unit, onHoldStart: (PlayerLevelControl) -&gt; Float, onLevelChange: (PlayerLevelControl, Float) -&gt; Unit, onHoldEnd: (PlayerLevelControl, didDrag: Boolean, wasOpenAtDown: Boolean) -&gt; Unit, onPressingChange: (Boolean) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:StorageSettingsScreen.kt$@Composable internal fun StorageSettingsScreen( updateState: UpdateUiState, updateModel: UpdateViewModel, onBack: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:TvActivity.kt$@Composable private fun TelevisionApp(activity: Activity)</ID>
+    <ID>CyclomaticComplexMethod:TvFeed.kt$@Composable private fun HomeChannel(state: HongguoUiState, model: HongguoViewModel, entryFocus: FocusRequester, focusRail: (() -&gt; Unit)?)</ID>
+    <ID>CyclomaticComplexMethod:TvUpdateDialog.kt$@Composable internal fun TvUpdateDialog(state: UpdateUiState, model: UpdateViewModel, activity: Activity)</ID>
+    <ID>CyclomaticComplexMethod:TvWatch.kt$@Composable private fun WatchPlayer(state: HongguoUiState, model: HongguoViewModel, account: AccountViewModel)</ID>
+    <ID>CyclomaticComplexMethod:UpdateApkDownloader.kt$UpdateApkDownloader$private fun transfer( route: UpdateRoute, destination: File, expectedSize: Long, offset: Long, onProgress: (Long, Long) -&gt; Unit, checkCancelled: () -&gt; Unit, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:UpdateDialogs.kt$@Composable internal fun UpdateDialogs(state: UpdateUiState, model: UpdateViewModel, activity: Activity, deferred: Boolean = false)</ID>
+    <ID>CyclomaticComplexMethod:UpstreamVideoTab.kt$UpstreamVideoTab$@JvmStatic @Throws(InterruptedIOException::class) fun request(episode: String, device: String, install: String, cdid: String, deadline: Long): MobilePlayerV5.TabRequest?</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:BackgroundPlaybackService.kt$BackgroundPlaybackService$val (title, subtitle, playing, hasPrev, hasNext) = status</ID>
+    <ID>EmptyElseBlock:CloudAccount.kt$CloudAccountClient$if (problem.requiresLogin) throw problem</ID>
+    <ID>ImportOrdering:UpdateFailureText.kt$import java.net.SocketTimeoutException import java.net.UnknownHostException import javax.net.ssl.SSLException import kotlinx.coroutines.CancellationException</ID>
+    <ID>ImportOrdering:UpdateViewModel.kt$import android.app.Activity import android.app.Application import android.content.Intent import android.content.SharedPreferences import android.os.Build import androidx.compose.runtime.getValue import androidx.lifecycle.AndroidViewModel import androidx.lifecycle.viewModelScope import java.io.File import kotlinx.coroutines.CancellationException import kotlinx.coroutines.CoroutineDispatcher import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.Job import kotlinx.coroutines.async import kotlinx.coroutines.delay import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.flow.update import kotlinx.coroutines.launch import kotlinx.coroutines.withContext</ID>
+    <ID>InstanceOfCheckForException:AccountRepository.kt$AccountRepository$error is AccountProtocolException</ID>
+    <ID>InstanceOfCheckForException:AccountRepositoryLogin.kt$error is AccountProtocolException</ID>
+    <ID>InstanceOfCheckForException:AccountRepositoryLogin.kt$error is PhoneLogin.Failure</ID>
+    <ID>InstanceOfCheckForException:DramaRepository.kt$DramaRepository$error !is Safeguards.UpstreamResponseError</ID>
+    <ID>InstanceOfCheckForException:DramaRepository.kt$DramaRepository$failure !is CancellationException</ID>
+    <ID>InstanceOfCheckForException:DramaRepository.kt$DramaRepository$failure is AppSource.PlaybackRejectedException</ID>
+    <ID>InstanceOfCheckForException:EpisodePreload.kt$EpisodePreload$failure is CancellationException</ID>
+    <ID>InstanceOfCheckForException:OfflineDownloadTransfer.kt$error !is DownloadFailure</ID>
+    <ID>InstanceOfCheckForException:OfflineDownloadTransfer.kt$error !is DownloadStorageException</ID>
+    <ID>InstanceOfCheckForException:OfflineDownloadTransfer.kt$error !is SecurityException</ID>
+    <ID>InstanceOfCheckForException:ProgressiveVideoDataSource.kt$ProgressiveVideoDataSource$error !is InterruptedIOException</ID>
+    <ID>InstanceOfCheckForException:UpdateApkDownloader.kt$UpdateApkDownloader$error !is SocketTimeoutException</ID>
+    <ID>InstanceOfCheckForException:UpdateApkDownloader.kt$UpdateApkDownloader$error is InterruptedIOException</ID>
+    <ID>InstanceOfCheckForException:UpdateApkDownloader.kt$UpdateApkDownloader$error is SocketTimeoutException</ID>
+    <ID>LongMethod:AboutSoftwareScreen.kt$@Composable internal fun AboutSoftwareScreen( state: HongguoUiState, model: HongguoViewModel, updateState: UpdateUiState, updateModel: UpdateViewModel, onBack: () -&gt; Unit, )</ID>
+    <ID>LongMethod:AccountLoginMethods.kt$@Composable private fun ColumnScope.PhoneLoginForm(state: AccountState, model: AccountViewModel)</ID>
+    <ID>LongMethod:AccountScreen.kt$@Composable internal fun AccountScreen( accountModel: AccountViewModel, onBack: () -&gt; Unit, onOpenLibrary: (LibraryEntry) -&gt; Unit, onOpenHistory: () -&gt; Unit, onRemoveFavorite: ((DramaCard) -&gt; Unit)? = null, onAccountSettings: () -&gt; Unit = {}, accountPageVisit: Long = 0, latestHistory: LibraryEntry? = null, historyCount: Int = 0, )</ID>
+    <ID>LongMethod:AccountScreenSections.kt$@Composable internal fun AccountSignedInHero( state: AccountState, onAccountSettings: () -&gt; Unit, )</ID>
+    <ID>LongMethod:AccountSettingsScreen.kt$@Composable internal fun AccountSettingsScreen( accountModel: AccountViewModel, historyCount: Int, favoriteCount: Int = -1, onOpenHistory: () -&gt; Unit, onOpenAccount: () -&gt; Unit, onBack: () -&gt; Unit, )</ID>
+    <ID>LongMethod:DanmakuPanels.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun DanmakuBlocklistTab( words: List&lt;String&gt;, enabled: Boolean, onChange: (List&lt;String&gt;) -&gt; Unit, )</ID>
+    <ID>LongMethod:DetailScreen.kt$@Composable private fun CinemaDetailContent( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel, rootTag: String, wide: Boolean, posterWidth: Dp, )</ID>
+    <ID>LongMethod:DiscoverEditorialComponents.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun DiscoverSharedHeader( state: HongguoUiState, model: HongguoViewModel, genreIndex: Int, genrePosition: () -&gt; Float, stacked: Boolean, onOpenFilters: () -&gt; Unit, )</ID>
+    <ID>LongMethod:DownloadManagerScreen.kt$@Composable internal fun DownloadManagerScreen( manager: OfflineDownloadManager, activeDownloadId: String?, onPlay: (OfflineDownload) -&gt; Unit, onBack: () -&gt; Unit, onOpenSettings: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:DownloadScreens.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun DownloadEpisodePicker( detail: DramaDetail, quality: String, manager: OfflineDownloadManager, currentEpisodeIndex: Int = 0, onOpenManager: (() -&gt; Unit)? = null, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongMethod:DownloadSettingsScreen.kt$@Composable internal fun DownloadSettingsScreen(manager: OfflineDownloadManager, onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:EpisodePagerContent.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail: DramaDetail, accountModel: AccountViewModel?, active: Boolean, portraitImmersive: Boolean, onPortraitImmersiveChange: (Boolean) -&gt; Unit, onCommentsLogin: () -&gt; Unit)</ID>
+    <ID>LongMethod:FeedPreview.kt$@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class) @Composable internal fun rememberFeedPreview( card: DramaCard?, enabled: Boolean, ownerId: String?, quality: String, model: HongguoViewModel, feedKey: String, isPageSettled: () -&gt; Boolean, ): FeedPreviewUi</ID>
+    <ID>LongMethod:HyperOsNavigation.kt$@Composable internal fun LiquidGlassNavigationBar( selected: AppTab, onSelect: (AppTab) -&gt; Unit, tabs: List&lt;AppNavTab&gt;, backdrop: GlassBackdrop, modifier: Modifier = Modifier, vertical: Boolean = false, overVideo: Boolean = false, )</ID>
+    <ID>LongMethod:ImmersiveFeed.kt$@Composable internal fun ImmersiveHome( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel = viewModel(), railClearance: Dp = 0.dp, onVideoSurfaceVisible: ((Boolean) -&gt; Unit)? = null, onCommentsVisibilityChanged: (Boolean) -&gt; Unit = {}, onCommentsLogin: () -&gt; Unit = { model.selectTab(AppTab.ACCOUNT) }, )</ID>
+    <ID>LongMethod:LibraryScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun CinemaChaseScreen( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel, rootTag: String = "library_screen", )</ID>
+    <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:NewDramaCalendarScreen.kt$@Composable internal fun NewDramaCalendarScreen( model: HongguoViewModel, accountModel: AccountViewModel, )</ID>
+    <ID>LongMethod:PlaybackSettingsScreens.kt$@Composable internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:PlayerInteractionLayer.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun PlayerInteractionLayer( modifier: Modifier = Modifier, enabled: Boolean = true, onTap: (Float) -&gt; Unit, onHoldSpeedChange: (Boolean) -&gt; Unit, /** 长按后继续下滑时回调，用于锁定或解除加速。 */ onHoldSwipeDown: (() -&gt; Boolean)? = null, tapLabel: String = "播放或暂停", onDoubleTap: ((Float) -&gt; Unit)? = null, /** The screen-reader click; a tap in the middle by default. */ onAccessibilityClick: (() -&gt; Unit)? = null, /** Named screen-reader actions for what only gestures do, such as skipping or the clean screen. */ accessibilityActions: List&lt;Pair&lt;String, () -&gt; Unit&gt;&gt; = emptyList(), onSeekDrag: ((SeekDragPhase, Float) -&gt; Boolean)? = null, /** Non-null in landscape full screen: enables configurable vertical zones and direct horizontal gestures. */ landscapeGestures: PlayerGestureSettings? = null, onLandscapeVerticalDrag: ((LandscapeGestureKind, LandscapeDragPhase, Float) -&gt; Boolean)? = null, onLandscapeEpisodeDrag: ((LandscapeEpisodeDrag) -&gt; Boolean)? = null, available: Boolean = true, content: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:PlayerLevelControls.kt$@Composable internal fun PlayerLevelSideControl( control: PlayerLevelControl, isStart: Boolean, expanded: Boolean, holding: Boolean, level: Float, onToggle: (PlayerLevelControl) -&gt; Unit, onHoldStart: (PlayerLevelControl) -&gt; Float, onLevelChange: (PlayerLevelControl, Float) -&gt; Unit, onHoldEnd: (PlayerLevelControl, didDrag: Boolean, wasOpenAtDown: Boolean) -&gt; Unit, onPressingChange: (Boolean) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:PlayerMoreExtraViews.kt$@Composable internal fun MoreTimerCustomView( onBack: () -&gt; Unit, onApplyDuration: (Int, Int) -&gt; Unit, onApplyClock: (Int, Int) -&gt; Unit, )</ID>
+    <ID>LongMethod:PlayerMoreSheet.kt$@Composable internal fun MoreMainView( state: HongguoUiState, holdSpeed: Float, pipSupported: Boolean, portraitImmersive: Boolean, isPortrait: Boolean, onOpenTimer: () -&gt; Unit, onOpenDanmaku: () -&gt; Unit, onSelectAspectMode: (PlayerAspectMode) -&gt; Unit, onSelectQuality: (String) -&gt; Unit, onSelectSpeed: (Float) -&gt; Unit, onToggleBackgroundPlayback: () -&gt; Unit, onToggleAutoPlayNext: () -&gt; Unit, onEnterPiP: () -&gt; Unit, onOpenImmersiveSetting: () -&gt; Unit, onCleanScreen: () -&gt; Unit, downloadedCount: Int, onOpenDownload: (() -&gt; Unit)?, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongMethod:RelatedWorksSection.kt$@Composable internal fun RelatedWorksSection( state: HongguoUiState, model: HongguoViewModel, accountModel: AccountViewModel, horizontalPadding: Int = 0, )</ID>
+    <ID>LongMethod:StorageSettingsScreen.kt$@Composable internal fun StorageSettingsScreen( updateState: UpdateUiState, updateModel: UpdateViewModel, onBack: () -&gt; Unit, )</ID>
+    <ID>LongMethod:TvUpdateDialog.kt$@Composable internal fun TvUpdateDialog(state: UpdateUiState, model: UpdateViewModel, activity: Activity)</ID>
+    <ID>LongMethod:UpdateDialogs.kt$@Composable internal fun UpdateDialogs(state: UpdateUiState, model: UpdateViewModel, activity: Activity, deferred: Boolean = false)</ID>
+    <ID>LongParameterList:DanmakuView.kt$DanmakuView.Active$( val danmaku: Danmaku, val text: String, val runs: List&lt;Run&gt;, val textWidth: Float, val width: Float, val badge: String?, val badgeLayout: BadgeMetrics?, var track: Int, var anchorMs: Double, var bitmap: Bitmap? = null, var padLeft: Float = 0f, var padTop: Float = 0f, var bitmapAttempted: Boolean = false, )</ID>
+    <ID>LongParameterList:DiscoveryScreens.kt$( feed: FeedState, grid: LazyGridState, tagPrefix: String, emptyTitle: String, emptyHint: String, onOpen: (DramaCard) -&gt; Unit, onRetry: () -&gt; Unit, onMore: () -&gt; Unit, canLoadMore: Boolean = true, columns: Int = 0, skipLeading: Int = 0, feedTabs: (@Composable () -&gt; Unit)? = null, header: LazyGridScope.() -&gt; Unit, )</ID>
+    <ID>LongParameterList:FeedPreview.kt$FeedPreviewUi$( val cardId: String?, val player: ExoPlayer?, val detail: DramaDetail?, val episode: Episode?, val rendered: Boolean, val failed: Boolean, val waitingForReturnedFrame: Boolean, val paused: Boolean, val ended: Boolean, val holding: Boolean, val progress: Float, val toggle: () -&gt; Unit, /** Long-press anywhere on the picture: 2× while held; ignored while paused or ended. */ val hold: (Boolean) -&gt; Unit, val positionMs: () -&gt; Long, val takeMedia: (String) -&gt; ImmersivePlaybackMedia?, )</ID>
+    <ID>LongParameterList:ImmersiveFeed.kt$(card: DramaCard, page: Int, favorite: Boolean, watched: LibraryEntry?, model: HongguoViewModel, preview: FeedPreviewUi?, railClearance: Dp, commentsVisible: Boolean, frame: RecentFeedFrames.Frame?, pagerOriginInWindow: Offset, visible: Boolean, openingPlayer: Boolean, modifier: Modifier, onDismissComments: () -&gt; Unit, onOpenComments: () -&gt; Unit)</ID>
+    <ID>LongParameterList:LibraryScreen.kt$( state: HongguoUiState, model: HongguoViewModel, account: AccountState, accountModel: AccountViewModel, owner: String?, history: Boolean, managing: Boolean, columns: Int, historyById: Map&lt;String, LibraryEntry&gt;, listState: LazyListState, accountAction: Pair&lt;String, String&gt;?, onAccountAction: (Pair&lt;String, String&gt;?) -&gt; Unit, onConfirmClearFavorites: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:PlayerChrome.kt$( episodeIndex: Int?, episodeCount: Int, onBack: () -&gt; Unit, onShowEpisodes: () -&gt; Unit, modifier: Modifier = Modifier, statusBarInsets: WindowInsets = WindowInsets.statusBarsIgnoringVisibility, cutoutInsets: WindowInsets = WindowInsets.displayCutout, /** Shown in full screen, where the drama title is otherwise out of sight. */ title: String? = null, /** 小窗播放; null where the device has no picture-in-picture. */ onPictureInPicture: (() -&gt; Unit)? = null, /** Whether the drama is in either favorites list; drives the star shown with [onFavorites]. */ favorite: Boolean = false, /** 收藏选项; only full screen passes it, portrait keeps 收藏 beside the title above the seek bar. */ onFavorites: (() -&gt; Unit)? = null, /** Opens the drama's detail page from [title]; only the title's words and chevron respond. */ onTitle: (() -&gt; Unit)? = null, /** Shows live system clock and battery in landscape full screen while the system status bar is hidden. */ showSystemStatus: Boolean = false, /** Opens the More settings side panel in landscape full screen. */ onMore: (() -&gt; Unit)? = null, episodeCountLabel: String = "共 $episodeCount 集", )</ID>
+    <ID>LongParameterList:PlayerInteractionLayer.kt$( modifier: Modifier = Modifier, enabled: Boolean = true, onTap: (Float) -&gt; Unit, onHoldSpeedChange: (Boolean) -&gt; Unit, /** 长按后继续下滑时回调，用于锁定或解除加速。 */ onHoldSwipeDown: (() -&gt; Boolean)? = null, tapLabel: String = "播放或暂停", onDoubleTap: ((Float) -&gt; Unit)? = null, /** The screen-reader click; a tap in the middle by default. */ onAccessibilityClick: (() -&gt; Unit)? = null, /** Named screen-reader actions for what only gestures do, such as skipping or the clean screen. */ accessibilityActions: List&lt;Pair&lt;String, () -&gt; Unit&gt;&gt; = emptyList(), onSeekDrag: ((SeekDragPhase, Float) -&gt; Boolean)? = null, /** Non-null in landscape full screen: enables configurable vertical zones and direct horizontal gestures. */ landscapeGestures: PlayerGestureSettings? = null, onLandscapeVerticalDrag: ((LandscapeGestureKind, LandscapeDragPhase, Float) -&gt; Boolean)? = null, onLandscapeEpisodeDrag: ((LandscapeEpisodeDrag) -&gt; Boolean)? = null, available: Boolean = true, content: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:PlayerMoreSheet.kt$( state: HongguoUiState, holdSpeed: Float, pipSupported: Boolean, portraitImmersive: Boolean = false, isPortrait: Boolean = true, subview: PlayerMoreSubview, onSubviewChange: (PlayerMoreSubview) -&gt; Unit, onSelectAspectMode: (PlayerAspectMode) -&gt; Unit, onSelectQuality: (String) -&gt; Unit, onSelectSpeed: (Float) -&gt; Unit, onToggleBackgroundPlayback: () -&gt; Unit, onToggleAutoPlayNext: () -&gt; Unit, onEnterPiP: () -&gt; Unit, /** 竖屏沉浸时长弹层的入口；横屏侧栏不传（那里只有清屏播放）。 */ onOpenImmersiveSetting: () -&gt; Unit = {}, /** 竖屏沉浸自动进入时长（秒），0 表示不开启。 */ onSelectImmersiveIdle: (Int) -&gt; Unit = {}, onCleanScreen: () -&gt; Unit, onSleepTimerOff: () -&gt; Unit, onSleepTimerEndOfEpisode: () -&gt; Unit, onSleepTimerPreset: (Int) -&gt; Unit, onSleepTimerCustomDuration: (Int, Int) -&gt; Unit, onSleepTimerCustomClock: (Int, Int) -&gt; Unit, onSleepTimerFinishEpisodeChange: (Boolean) -&gt; Unit, onChangeDanmaku: (com.myhongguo.android.danmaku.DanmakuSettings) -&gt; Unit, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier, downloadedCount: Int = 0, onOpenDownload: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:PlayerMoreSheet.kt$( state: HongguoUiState, holdSpeed: Float, pipSupported: Boolean, portraitImmersive: Boolean, isPortrait: Boolean, onOpenTimer: () -&gt; Unit, onOpenDanmaku: () -&gt; Unit, onSelectAspectMode: (PlayerAspectMode) -&gt; Unit, onSelectQuality: (String) -&gt; Unit, onSelectSpeed: (Float) -&gt; Unit, onToggleBackgroundPlayback: () -&gt; Unit, onToggleAutoPlayNext: () -&gt; Unit, onEnterPiP: () -&gt; Unit, onOpenImmersiveSetting: () -&gt; Unit, onCleanScreen: () -&gt; Unit, downloadedCount: Int, onOpenDownload: (() -&gt; Unit)?, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:UpdateViewModel.kt$UpdateViewModel$( application: Application, private val preferences: SharedPreferences, private val checkManifest: suspend (UpdateSource, (UpdateSource) -&gt; Unit) -&gt; AppUpdate, private val installedVersionCode: Long = BuildConfig.VERSION_CODE.toLong(), private val deviceSdk: Int = Build.VERSION.SDK_INT, private val downloadApk: (suspend (AppUpdate, UpdateSource, (UpdateSource) -&gt; Unit, (Long, Long) -&gt; Unit) -&gt; File)? = null, private val canInstallPackages: (() -&gt; Boolean)? = null, private val createInstallerIntent: ((File) -&gt; Intent)? = null, private val createPermissionIntent: (() -&gt; Intent)? = null, private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO, private val checkBetaManifest: suspend (UpdateSource, (UpdateSource) -&gt; Unit) -&gt; AppUpdate? = { _, _ -&gt; null }, private val autoCheckDelayMs: Long = 0L, )</ID>
+    <ID>LoopWithTooManyJumpStatements:CloudAccount.kt$CloudAccountClient$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DanmakuEmoji.kt$DanmakuEmoji$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DanmakuPrefs.kt$DanmakuPrefs$for</ID>
+    <ID>LoopWithTooManyJumpStatements:EpisodeCommentModels.kt$EpisodeCommentProtocol$for</ID>
+    <ID>LoopWithTooManyJumpStatements:EpisodePlayerScreen.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FeedPreview.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:GuessFeed.kt$GuessFeedClient.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:GuessFeedPager.kt$GuessFeedPager$while</ID>
+    <ID>LoopWithTooManyJumpStatements:HongguoViewModelPreview.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PlayerInteractionLayer.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PlayerLevelControls.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:RecentFeedFrames.kt$RecentFeedFrames$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SeriesReviewModels.kt$SeriesReviewPages$for</ID>
+    <ID>LoopWithTooManyJumpStatements:TabMotion.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:UpdateApkDownloader.kt$UpdateApkDownloader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:WebsiteCatalog.kt$WebsiteCatalog$for</ID>
+    <ID>MatchingDeclarationName:AccountVerification.kt$AccountVerificationStage</ID>
+    <ID>MatchingDeclarationName:CloudAccount.kt$CloudAccountClient</ID>
+    <ID>MatchingDeclarationName:FeedPreview.kt$FeedPreviewUi</ID>
+    <ID>MatchingDeclarationName:FollowingScreen.kt$FollowingGroup</ID>
+    <ID>MatchingDeclarationName:HyperOsNavigation.kt$SystemRom</ID>
+    <ID>MatchingDeclarationName:LibraryOverview.kt$OverviewItems</ID>
+    <ID>MatchingDeclarationName:OfflineDownloadProgress.kt$TransferMetric</ID>
+    <ID>MatchingDeclarationName:PlayerMoreSheet.kt$PlayerMoreSubview</ID>
+    <ID>MatchingDeclarationName:PortraitImmersiveSetting.kt$PortraitImmersiveRules</ID>
+    <ID>MatchingDeclarationName:TabMotion.kt$TabIndicatorState</ID>
+    <ID>MatchingDeclarationName:UpdateDialogs.kt$ReleaseNoteSection</ID>
+    <ID>MaxLineLength:AboutSoftwareScreen.kt$Text(updateSourceValue(updateState.source, updateState.activeSource), color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:AccountDialogs.kt$text = { Text("《${notice.title}》\n\n${notice.message}", modifier = Modifier.testTag("reservation_result_message"), fontSize = 14.sp) }</ID>
+    <ID>MaxLineLength:AccountIdentity.kt$Character.getType(point) in setOf(Character.FORMAT.toInt(), Character.LINE_SEPARATOR.toInt(), Character.PARAGRAPH_SEPARATOR.toInt())</ID>
+    <ID>MaxLineLength:AccountLoginMethods.kt$isError = (countryCode == "86" &amp;&amp; phone.length == 11 &amp;&amp; !valid) || (countryCode != "86" &amp;&amp; phone.isNotEmpty() &amp;&amp; phone.length &lt; 5)</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$cacheChange(g) { it.copy(favorites = normalizeFavorites(after, it.favorites, card), favoriteAttempts = it.favoriteAttempts - card.id) }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$cacheChange(pair.first) { it.copy(favorites = normalizeFavorites(rows, it.favorites), favoriteAttempts = it.favoriteAttempts - seriesId) }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$if</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$if (!cacheChange(g) { it.copy(favoriteAttempts = it.favoriteAttempts + (card.id to FavoriteAttempt(add, now()))) }) return@launch</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$if (ownerKey != this@AccountRepository.ownerKey || !validContentId(entry.card.id) || !validContentId(entry.episodeId) || entry.episodeIndex &lt; 1) return@launch</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$internal suspend</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$mutableState.value = mutableState.value.copy(phoneRemainingSeconds = ((disk.smsRetryAt - now() + 999) / 1000).coerceIn(0, 3600).toInt())</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$pending = (it.pending + (entry.card.id to pending)).entries.toList().takeLast(200).associate { row -&gt; row.toPair() }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$reservationOnlineIds = online.map { row -&gt; row.series.id }.toSet()</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$state { it.copy(reservationItemIds = rows.filter { row -&gt; row.itemId.isNotBlank() }.associate { row -&gt; row.series.id to row.itemId }) }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$websiteProfile = loaded.websiteProfile.takeIf { profile == null &amp;&amp; loaded.websiteCredentials != null }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository$}</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository.Companion$fun reservationEntry(reservation: CloudReservation)</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository.Companion$internal</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository.Companion$private</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository.Companion$progress.episodeIndex.coerceIn(0, Int.MAX_VALUE - 1) + 1</ID>
+    <ID>MaxLineLength:AccountRepository.kt$AccountRepository.Companion$row.publishText.replace(Regex("\\s+"), " ").trim().take(RELEASE_TEXT_LIMIT).takeIf { it.isNotEmpty() }?.let { row.series.id to it }</ID>
+    <ID>MaxLineLength:AccountRepository.kt$LiveAccountGateway$override fun upload(credentials: AccountCredentials, progress: CloudProgress, episodeCount: Int)</ID>
+    <ID>MaxLineLength:AccountRepositoryComments.kt$internal suspend</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$clean.split(';').none { part -&gt; part.substringBefore('=').trim() in setOf("sessionid", "sessionid_ss") &amp;&amp; part.substringAfter('=', "").trim().isNotBlank() }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$if (!validBusinessAccountId(profile.id) || profile.id != disk.profile?.id) throw AccountProtocolException("账号身份已变化", requiresLogin = true)</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$if (mutableState.value.sessionStatus in setOf(AccountSessionStatus.NEEDS_VERIFICATION, AccountSessionStatus.RESTORING)) { restore(); return }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$try</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$try { finishLogin(g, AccountCredentials(clean, source = source)) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "账号验证请求未完成，请检查网络后重试") }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$try { finishLogin(g, saved) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "账号资料读取未完成，请稍后重试", saved) }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$val</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$val records = try { runInterruptible(io) { gateway.readHistory(credentials) } } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { emptyList() }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$val stats = try { runInterruptible(io) { gateway.stats(credentials) } } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }</ID>
+    <ID>MaxLineLength:AccountRepositoryLogin.kt$}</ID>
+    <ID>MaxLineLength:AccountRepositoryReservation.kt$fun</ID>
+    <ID>MaxLineLength:AccountRepositoryReservation.kt$if</ID>
+    <ID>MaxLineLength:AccountRepositoryReservation.kt$internal suspend</ID>
+    <ID>MaxLineLength:AccountRepositoryReservation.kt$reservationOnlineIds = online.map { row -&gt; row.series.id }.toSet()</ID>
+    <ID>MaxLineLength:AccountRepositoryReservation.kt$state { it.copy(reservationItemIds = rows.filter { row -&gt; row.itemId.isNotBlank() }.associate { row -&gt; row.series.id to row.itemId }) }</ID>
+    <ID>MaxLineLength:AccountScreen.kt$.</ID>
+    <ID>MaxLineLength:AccountStore.kt$AccountDiskCodec$"pending" to cache.pending.mapValues { (_, progress) -&gt; mapOf("entry" to entry(progress.entry), "duration" to progress.durationMs, "revision" to progress.revision) }</ID>
+    <ID>MaxLineLength:AccountStore.kt$AccountDiskCodec$private fun readEntry(value: Any?): com.myhongguo.android.LibraryEntry?</ID>
+    <ID>MaxLineLength:AccountVerification.kt$return "profile-v1;source=${credentials.source.name};class=$classification;agw=${safeGatewayLogin(gatewayLogin) ?: "unavailable"};root={$roots};data={$fields};has_set_username=$flag"</ID>
+    <ID>MaxLineLength:ActorRankCatalog.kt$ActorRankCatalog$internal</ID>
+    <ID>MaxLineLength:AesV3.kt$AesV3$expanded[at + 4] = a xor expanded[at - 12]</ID>
+    <ID>MaxLineLength:AesV3.kt$AesV3$plaintext[i] = (((source[at].u() shr 4) and 2) or (source[at + 1].u() and 64) or ((source[at + 2].u() shr 2) and 1) or ((source[at + 3].u() shl 3) and 128) or ((source[at + 4].u() shr 1) and 4) or ((source[at + 5].u() shl 3) and 16) or ((source[at + 6].u() shl 5) and 32) or ((source[at + 7].u() shr 4) and 8)).toByte()</ID>
+    <ID>MaxLineLength:AppNavigation.kt$.</ID>
+    <ID>MaxLineLength:AppTheme.kt$LaunchedEffect(windowPalette, statusBarOverPicture) { (view.context as? ComponentActivity)?.applyThemeWindow(windowPalette, statusBarOverPicture) }</ID>
+    <ID>MaxLineLength:AppTheme.kt$headlineSmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)</ID>
+    <ID>MaxLineLength:AppTheme.kt$labelLarge = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:AppTheme.kt$labelMedium = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:AppTheme.kt$statusBarStyle = if (palette.isDark || statusBarOverPicture) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)</ID>
+    <ID>MaxLineLength:AppTheme.kt$titleLarge = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)</ID>
+    <ID>MaxLineLength:AppTheme.kt$titleMedium = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)</ID>
+    <ID>MaxLineLength:AppTheme.kt$titleSmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:Bytes.kt$internal fun ByteArray.i32(at: Int, little: Boolean = false)</ID>
+    <ID>MaxLineLength:Bytes.kt$internal fun ByteArray.i64(at: Int, little: Boolean = false)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$"subscribe_order_type" to "0"</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$.</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$constructor(http: OkHttpClient) : this(http, "https://api5-normal-sinfonlinea.fqnovel.com".toHttpUrl(), DeviceRegister.url().toHttpUrl(), WebLogin.BASE.toHttpUrl())</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$cover = cleanUrl(row.str("thumb_url").ifBlank { row.str("series_cover_url") }.ifBlank { row.str("series_cover") }).ifBlank { fallback.cover }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$for (key in listOf("version_code", "manifest_version_code", "update_version_code", "pv_player")) put(key, if (body != null) "73932" else "72232")</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$parseReadHistory</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$private</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$return rows.map { row -&gt; totals[row.series.id]?.takeIf { it.isNotBlank() }?.let { row.copy(series = row.series.copy(badge = it)) } ?: row }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$return try { parseFavorites(json(credentials, "/reading/bookapi/bookshelf/video/info/v1/")) } catch (problem: AccountProtocolException) { if (problem.requiresLogin) throw problem; emptyList() } catch (cancelled: java.io.InterruptedIOException) { throw cancelled } catch (_: IOException) { emptyList() }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$row.str("book_id") to Series(row.str("book_id"), row.str("book_name"), cleanUrl(row.str("thumb_url")), row.str("abstract"), episodeBadge(row))</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$val</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$val light = try { parseFavoriteList(json(credentials, "/reading/bookapi/bookshelf/video/list/v1/")) } catch (problem: AccountProtocolException) { if (problem.requiresLogin) throw problem; null } catch (cancelled: java.io.InterruptedIOException) { throw cancelled } catch (_: IOException) { null }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$val signed = Signer(device = device).sign(apiBase.resolve(path)!!.toString(), VendorConstants.queryDevice(device) + params, wireBody)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient$val website = if (credentials.source == AccountCredentialSource.WEBSITE) validateWebsite(credentials).also(onWebsite) else WebsiteProfile()</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$CloudFavorite(Series(id, title, cleanUrl(cover), row.str("series_intro").ifBlank { video.str("video_desc") }.ifBlank { row.str("abstract") }, if (count &gt; 0) "全 $count 集" else "", tags), stamp)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$CloudLike(Series(id, title, cleanUrl(cover), row.str("series_intro").ifEmpty { video.str("video_desc") }, if (count &gt; 0) "全 $count 集" else ""), at)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$Series(id, title, cleanUrl(cover), video.str("video_desc").ifBlank { row.str("abstract") }.ifBlank { row.str("item_desc") }, if (online) episodeBadge(video).ifBlank { episodeBadge(row) }.ifBlank { "已上线" } else "待上线", video.str("category"))</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$row.optLong("current_play_time").coerceAtLeast(0)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val count = video.optInt("episode_cnt").takeIf { it &gt; 0 } ?: video.optInt("episode_count").takeIf { it &gt; 0 } ?: row.optInt("episode_cnt").coerceAtLeast(0)</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val cover = row.str("series_cover_url").ifBlank { video.str("cover") }.ifBlank { video.str("cover_url") }.ifBlank { video.str("thumb_url") }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val cover = row.str("series_cover_url").ifBlank { video.str("cover") }.ifBlank { video.str("cover_url") }.ifBlank { video.str("thumb_url") }.ifBlank { row.str("thumb_url") }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val cover = row.str("series_cover_url").ifEmpty { video.str("cover") }.ifEmpty { video.str("cover_url") }.ifEmpty { video.str("thumb_url") }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val tags = runCatching { JSONArray(row.str("category_schema")).objects().map { it.str("name") }.filter(String::isNotBlank).take(5).joinToString(" · ") }.getOrDefault("").ifBlank { video.str("category") }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudAccountClient.Companion$val title = row.str("series_title").ifBlank { video.str("title") }.ifBlank { video.str("book_name") }.ifBlank { row.str("name") }</ID>
+    <ID>MaxLineLength:CloudAccount.kt$CloudProgress</ID>
+    <ID>MaxLineLength:CloudLibraryContent.kt$if (state.sessionStatus == AccountSessionStatus.RESTORING) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)</ID>
+    <ID>MaxLineLength:DetailStatusBar.kt$val underBar by remember(list, limit) { derivedStateOf { list.firstVisibleItemIndex == 0 &amp;&amp; list.firstVisibleItemScrollOffset &lt; limit } }</ID>
+    <ID>MaxLineLength:DeviceRegister.kt$DeviceRegister$hex("4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58")</ID>
+    <ID>MaxLineLength:DeviceRegister.kt$DeviceRegister$init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(derived.copyOfRange(0, 16), "AES"), javax.crypto.spec.IvParameterSpec(derived.copyOfRange(16, 32)))</ID>
+    <ID>MaxLineLength:DeviceRegister.kt$DeviceRegister$put("device_manufacturer", value("device_manufacturer", value("device_brand", "Intel")))</ID>
+    <ID>MaxLineLength:DiscoveryScreens.kt$FailurePanel(error, if (canLoadMore &amp;&amp; feed.items.isNotEmpty() &amp;&amp; feed.hasMore) onMore else onRetry, "${tagPrefix}_retry")</ID>
+    <ID>MaxLineLength:DiscoveryScreens.kt$LazyVerticalGrid</ID>
+    <ID>MaxLineLength:DiscoveryScreens.kt$Text</ID>
+    <ID>MaxLineLength:DiscoveryScreens.kt$horizontalArrangement = Arrangement.spacedBy(if (resultColumns &gt;= 3) 10.dp else 12.dp)</ID>
+    <ID>MaxLineLength:DiscoveryScreens.kt$modifier = Modifier.width(250.dp).testTag(if (entry == entries.first()) "home_continue_play" else "home_continue_${entry.card.id}")</ID>
+    <ID>MaxLineLength:DownloadManagerScreen.kt$Text(headline, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:DownloadScreens.kt$DownloadState.FAILED -&gt; Text("重下", color = if (selected) OnOrange else StatusWarn, fontSize = 9.sp, maxLines = 1)</ID>
+    <ID>MaxLineLength:DownloadScreens.kt$DownloadState.PAUSED -&gt; Text("已暂停", color = if (selected) OnOrange else Muted, fontSize = 9.sp, maxLines = 1)</ID>
+    <ID>MaxLineLength:DownloadSettingsScreen.kt$Text(label, color = if (selected) AccentInk else Muted, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)</ID>
+    <ID>MaxLineLength:DownloadTaskRows.kt$Text("第 ${item.episode.index} 集", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:EpisodeCommentModels.kt$EpisodeCommentProtocol$listOf("expand_user_avatar", "user_avatar", "avatar", "avatar_url", "avatar_large_url", "avatar_large", "avatar_medium", "avatar_thumb")</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$DanmakuControl(enabled = state.settings.danmaku.enabled, onToggle = { model.setDanmakuEnabled(!state.settings.danmaku.enabled) })</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$Icon</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$LaunchedEffect</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$Row</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$Text("倍速 ${playbackSpeedLabel(state.effectivePlaybackSpeed)}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$Text(playbackSpeedLabel(state.effectivePlaybackSpeed), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$autoEnterEnabled = state.settings.autoPictureInPicture &amp;&amp; !state.settings.backgroundPlayback &amp;&amp; active &amp;&amp; activeVideo != null &amp;&amp; !sheetOpen</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$chromeHidden &amp;&amp; !state.preparing &amp;&amp; activeVideo != null &amp;&amp; playback.player != null &amp;&amp; state.playbackError == null -&gt; Unit</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$if</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$if (!touchLocked) Button(onClick = model::retryPlayback, modifier = Modifier.testTag("retry_playback"), shape = RoundedCornerShape(13.dp)) { Text("重新播放") }</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$if (state.preparing &amp;&amp; !touchLocked) TextButton(onClick = { model.closePlayer() }) { Text(if (state.playerReturnsToDetail) "返回详情" else "返回", color = Color.White.copy(alpha = .75f)) }</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$inPip</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$state.playbackError != null</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$state.preparing || (activeVideo != null &amp;&amp; playback.player == null) || (playback.isBuffering &amp;&amp; playback.playWhenReady)</ID>
+    <ID>MaxLineLength:EpisodePagerContent.kt$val playerPanelOpen = showEpisodes || showSpeed || showQuality || (landscape &amp;&amp; showInfo) || showDanmaku || showComments || showMore || showDownloadPicker</ID>
+    <ID>MaxLineLength:EpisodePlayerScreen.kt$.</ID>
+    <ID>MaxLineLength:FeedPreview.kt$if (wanted &amp;&amp; current.isPlaying &amp;&amp; !ended &amp;&amp; !holding) { current.setPlaybackSpeed(3f); holding = true } else if (!wanted &amp;&amp; holding) { current.setPlaybackSpeed(1f); holding = false }</ID>
+    <ID>MaxLineLength:FeedPreview.kt$val loaded = try { model.previewCommentsDetail(card) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }</ID>
+    <ID>MaxLineLength:FeedPreview.kt$val slot = try { acquireMediaSlot(context, recent.video) } catch (_: Exception) { null } finally { recent.release() }</ID>
+    <ID>MaxLineLength:FollowingController.kt$FollowingController$state.update { it.copy(library = it.library.copy(following = emptyList(), followingReady = false, followingRefreshing = false, followingError = null)) }</ID>
+    <ID>MaxLineLength:FollowingController.kt$FollowingController$state.update { it.copy(library = it.library.copy(following = list, followingReady = true, followingError = errorMessage())) }</ID>
+    <ID>MaxLineLength:GlobalTransferBar.kt$Text(headline, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:GuessFeed.kt$GuessFeedClient.Companion$val cellId = tab.optJSONArray("cell_data")?.optJSONObject(0)?.let { it.str("cell_id_str").ifBlank { it.str("cell_id") } }.orEmpty()</ID>
+    <ID>MaxLineLength:GuessFeedPager.kt$GuessFeedPager$private val seen: LinkedHashSet&lt;String&gt; = LinkedHashSet&lt;String&gt;().apply { if (previous != null &amp;&amp; previous.owner == owner) addAll(previous.seen) }</ID>
+    <ID>MaxLineLength:GuessFeedPager.kt$GuessFeedPager$store.recent(historyKey) to (if (restoreCheckpoint &amp;&amp; initialCheckpoint == null) store.recentCheckpoint(historyKey) else null)</ID>
+    <ID>MaxLineLength:HongguoViewModel.kt$HongguoViewModel$it.copy(library = it.library.copy(favorites = device.favorites, chaseFavorites = chaseFavorites, chaseFavoritesError = account.favoritesError.takeIf { owner != null }, history = history, historyOwnerId = owner, historyError = account.historyError, immersiveResume = closing?.takeUnless { synced }, libraryError = device.storageError ?: scoped?.storageError))</ID>
+    <ID>MaxLineLength:HongguoViewModel.kt$HongguoViewModel$it.copy(library = it.library.copy(immersiveResume = null, history = emptyList(), chaseFavorites = emptyList(), historyError = null, chaseFavoritesError = null))</ID>
+    <ID>MaxLineLength:HongguoViewModel.kt$HongguoViewModel$mutableState.update { it.copy(library = it.library.copy(immersiveResume = it.immersiveResume?.takeUnless { saved -&gt; saved.card.id == id })) }</ID>
+    <ID>MaxLineLength:HongguoViewModel.kt$HongguoViewModel$val merged = firstCard?.let { card -&gt; fresh.copy(items = listOf(card) + fresh.items.filterNot { it.id == card.id }) } ?: fresh</ID>
+    <ID>MaxLineLength:HongguoViewModelAccount.kt$if (rememberOrigin &amp;&amp; tab == AppTab.DOWNLOAD_SETTINGS &amp;&amp; state.value.tab != AppTab.DOWNLOAD_SETTINGS) downloadSettingsOrigin = state.value.tab</ID>
+    <ID>MaxLineLength:HongguoViewModelAccount.kt$if (rememberOrigin &amp;&amp; tab == AppTab.PLAYBACK_SETTINGS &amp;&amp; state.value.tab != AppTab.PLAYBACK_SETTINGS) playbackSettingsOrigin = state.value.tab</ID>
+    <ID>MaxLineLength:HongguoViewModelAccount.kt$if (rememberOrigin &amp;&amp; tab == AppTab.STORAGE_SETTINGS &amp;&amp; state.value.tab != AppTab.STORAGE_SETTINGS) storageSettingsOrigin = state.value.tab</ID>
+    <ID>MaxLineLength:HongguoViewModelAccount.kt$if (rememberOrigin &amp;&amp; tab in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES) &amp;&amp; state.value.tab !in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES)) myLibraryOrigin = state.value.tab</ID>
+    <ID>MaxLineLength:HongguoViewModelHome.kt$val merged = firstCard?.let { card -&gt; fresh.copy(items = listOf(card) + fresh.items.filterNot { it.id == card.id }) } ?: fresh</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$if (current.offlinePlayback || quality !in PlaybackQualities || quality == current.settings.playbackQuality || !current.playerOpen) return</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$if (version != detailVersion || !currentCoroutineContext().isActive || accounts.state.value.profile?.id != historyOwner) return@launch</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$internal</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$library = it.library.copy(immersiveResume = closing ?: it.immersiveResume, feedFollowCardId = if (cardId != null &amp;&amp; current.tab == AppTab.HOME) cardId else it.feedFollowCardId)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playEpisode(state.value.episodePosition, resumeOverrideMs = currentResumePositionMs(state.value), playWhenReady = state.value.resumePlayWhenReady)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(episodePosition = position, preparing = readyVideo == null, video = readyVideo, activeDownloadId = local?.id, queuedNextVideo = null, preparationStage = if (current.offlinePlayback) "正在读取下载文件" else "正在获取片源", preparationDone = 0, preparationTotal = 0, playbackError = null, playbackStatus = if (readyVideo == null) "" else "正在载入播放器", firstFrameRendered = false, resumePositionMs = savedPosition, resumePlayWhenReady = playWhenReady, playerOpen = true, detailReturnsToPlayer = false, lastTransitionAutomatic = automatic, episodeTransitionToken = it.episodeTransitionToken + 1)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(episodePosition = selected, playerReturnsToDetail = if (shouldAutoPlay) it.playerReturnsToDetail else true)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(offlinePlayback = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePositionMs = 0, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = returnsToDetail, lastTransitionAutomatic = false)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", episodePosition = -1, firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(playerOpen = false, video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, detailReturnsToPlayer = false, lastTransitionAutomatic = false)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$playback = it.playback.copy(video = null, queuedNextVideo = null, preparing = false, preparationStage = "", playbackError = null, episodePosition = selected, playbackStatus = "", firstFrameRendered = false, resumePositionMs = position ?: 0, resumePlayWhenReady = true, playerOpen = true, detailReturnsToPlayer = false, playerReturnsToDetail = false, lastTransitionAutomatic = false, offlinePlayback = downloadId != null)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$series = it.series.copy(selectedCard = card, detail = detail, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$series = it.series.copy(selectedCard = card, detail = null, loadingDetail = true, detailError = null, related = emptyList(), reviewFirstPage = null)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, related = emptyList(), reviewFirstPage = null)</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$val text = try { repository.upcomingRelease(work) } catch (error: CancellationException) { throw error } catch (_: Exception) { "" }</ID>
+    <ID>MaxLineLength:HongguoViewModelPlayback.kt$val works = try { repository.related(seriesId) } catch (error: CancellationException) { throw error } catch (_: Exception) { return@launch }</ID>
+    <ID>MaxLineLength:HongguoViewModelPlaybackCallbacks.kt$playback = it.playback.copy(playbackError = if (unsupported) "当前设备无法解码这集视频，可重试或选择其他集。" else "视频播放失败，可重试或选择其他集。", playbackStatus = "播放失败")</ID>
+    <ID>MaxLineLength:HongguoViewModelPrefetch.kt$playback = it.playback.copy(episodePosition = nextPosition, preparing = false, video = nextVideo, queuedNextVideo = null, preparationStage = "", preparationDone = 0, preparationTotal = 0, playbackError = null, playbackStatus = "正在播放", firstFrameRendered = true, resumePositionMs = 0L, resumePlayWhenReady = true, playerOpen = true, detailReturnsToPlayer = false, lastTransitionAutomatic = true, episodeTransitionToken = it.episodeTransitionToken + 1)</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$else</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$internal suspend</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$it.copy(settings = it.settings.copy(autoPictureInPicture = enabled, backgroundPlayback = if (enabled) false else it.settings.backgroundPlayback))</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$it.copy(settings = it.settings.copy(backgroundPlayback = enabled, autoPictureInPicture = if (enabled) false else it.settings.autoPictureInPicture))</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.EndOfEpisode, waitingForEpisodeEnd = false, remainingSeconds = 0)))</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$it.copy(settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0)))</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$settings = it.settings.copy(sleepTimer = it.settings.sleepTimer.copy(mode = SleepTimerMode.Off, waitingForEpisodeEnd = false, remainingSeconds = 0), sleepTimerPauseToken = it.settings.sleepTimerPauseToken + 1)</ID>
+    <ID>MaxLineLength:HongguoViewModelPreview.kt$st.copy(settings = st.settings.copy(sleepTimer = st.settings.sleepTimer.copy(waitingForEpisodeEnd = true, remainingSeconds = 0)))</ID>
+    <ID>MaxLineLength:HongguoViewModelRank.kt$if (version == rankVersion) mutableState.update { it.copy(rank = it.rank.copy(rankLoading = false, rankError = readableFailure(error, "加载榜单"))) }</ID>
+    <ID>MaxLineLength:HongguoViewModelRank.kt$internal</ID>
+    <ID>MaxLineLength:HongguoViewModelRank.kt$internal fun HongguoViewModel.selectActorRankBoard(board: ActorRankBoard)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$playback = it.playback.copy(preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$playback = it.playback.copy(video = null, queuedNextVideo = null, preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false, detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$search = it.search.copy(query = "", searchedQuery = "", results = emptyList(), suggestions = emptyList(), searchError = null, hasMore = false, nextOffset = 0)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$search = it.search.copy(query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$search = it.search.copy(results = merged, loadingMore = false, nextOffset = page.nextOffset, hasMore = page.hasMore &amp;&amp; page.nextOffset &gt; current.search.nextOffset &amp;&amp; merged.size &gt; it.search.results.size)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$search = it.search.copy(results = page.items.distinctBy(DramaCard::id), searching = false, hasMore = page.hasMore, nextOffset = page.nextOffset)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null)</ID>
+    <ID>MaxLineLength:HongguoViewModelSearch.kt$val rows = try { repository.suggestions(query) } catch (error: CancellationException) { throw error } catch (_: Exception) { emptyList() }</ID>
+    <ID>MaxLineLength:HongguoViewModelSettings.kt$mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(leftVertical = gesture))) }</ID>
+    <ID>MaxLineLength:HongguoViewModelSettings.kt$mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(middleVertical = gesture))) }</ID>
+    <ID>MaxLineLength:HongguoViewModelSettings.kt$mutableState.update { it.copy(settings = it.settings.copy(playerGestures = it.settings.playerGestures.copy(rightVertical = gesture))) }</ID>
+    <ID>MaxLineLength:HongguoViewModelSettings.kt$mutableState.update { it.copy(tab = if (it.tab.isLibrary) order.defaultTab else it.tab, settings = it.settings.copy(libraryTabOrder = order)) }</ID>
+    <ID>MaxLineLength:ImmersiveFeed.kt$.</ID>
+    <ID>MaxLineLength:ImmersiveFeed.kt$if</ID>
+    <ID>MaxLineLength:ImmersiveScreens.kt$FailurePanel(error, if (items.isNotEmpty() &amp;&amp; state.category.hasMore) model::loadMoreBrowse else model::applyBrowse, "theater_retry")</ID>
+    <ID>MaxLineLength:LibraryCodec.kt$LibraryCodec$fun</ID>
+    <ID>MaxLineLength:LibraryCodec.kt$LibraryCodec$is Double -&gt; if (value.isFinite() &amp;&amp; value &gt;= 0 &amp;&amp; value &lt;= 9_007_199_254_740_991.0 &amp;&amp; value % 1.0 == 0.0) value.toLong() else return default</ID>
+    <ID>MaxLineLength:LibraryOverview.kt$modifier = Modifier.background(Orange, RoundedCornerShape(bottomEnd = 8.dp)).padding(horizontal = 6.dp, vertical = 2.dp)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$Text(entry.card.title, color = Ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$if (caption != null) Text(caption, color = Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt$if (showProgress) WatchProgress(entry, track = Color.White.copy(alpha = .3f), fill = Orange, modifier = Modifier.align(Alignment.BottomCenter))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$.</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$// Surface account favorite/sync feedback on detail, immersive home and local favorites pages where no inline AccountNotice exists.</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$AnimatedContent</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$AppTab.ACCOUNT</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$AppTab.PLAYBACK_SETTINGS</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$HongguoTheme</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (showDetailPage) state.series.selectedCard?.let { lastDetail.key = "detail_${it.id}"; lastDetail.state = state }</ID>
+    <ID>MaxLineLength:NewDramaCalendarScreen.kt$ScheduleTearOffBadge(topLabel = topStamp, bottomLabel = bottomStamp, highlighted = bottomStamp == "明日" || bottomStamp == "今日")</ID>
+    <ID>MaxLineLength:NewDramaCalendarScreen.kt$Text(entry.card.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:NewDramaCalendarScreen.kt$Text(label, color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:OfficialLoginActivity.kt$OfficialLoginActivity.Companion$private fun blockedResponse()</ID>
+    <ID>MaxLineLength:OfflineDownloadManager.kt$OfflineDownloadManager$val decoded = try { JSONObject(index.openRead().bufferedReader().use { it.readText() }) } catch (_: FileNotFoundException) { JSONObject() }</ID>
+    <ID>MaxLineLength:OfflineDownloadManager.kt$OfflineDownloadManager.Companion$internal fun treeDocument(tree: Uri): Uri</ID>
+    <ID>MaxLineLength:OfflineDownloadProgress.kt$internal</ID>
+    <ID>MaxLineLength:OfflineDownloadTransfer.kt$}</ID>
+    <ID>MaxLineLength:PhoneLogin.kt$AppPhoneLogin$val passport = mapOf("aid" to "8662", "app_name" to "novelread", "device_platform" to "android") + params.filterValues { it.isNotBlank() }</ID>
+    <ID>MaxLineLength:PlayHistoryScreen.kt$LocalLibraryList(entries, false, managing, model, Modifier.fillMaxWidth().weight(1f), state.libraryError ?: state.chaseFavoritesError)</ID>
+    <ID>MaxLineLength:PlayHistoryScreen.kt$Row</ID>
+    <ID>MaxLineLength:PlayHistoryScreen.kt$TextButton(onClick = onManage, modifier = Modifier.testTag("library_manage")) { Text(if (managing) "完成" else "管理", color = Muted) }</ID>
+    <ID>MaxLineLength:PlayerInteractionLayer.kt$val canSeek = portraitSeek &amp;&amp; seekDragMayStart(down.position.y, size.height.toFloat(), currentEdges.top, currentEdges.bottom)</ID>
+    <ID>MaxLineLength:PlayerMoreExtraViews.kt$Row</ID>
+    <ID>MaxLineLength:PlayerMoreSheet.kt$Text(moreQualityHint(state.settings.playbackQuality, state.video?.qualityLabel.orEmpty()) + moreSourceHint(state.video?.providerLabel.orEmpty()), color = Color.White.copy(alpha = 0.50f), fontSize = 11.sp)</ID>
+    <ID>MaxLineLength:PlayerMoreSheet.kt$active = if (isPortrait) PortraitImmersiveRules.isEnabled(state.settings.portraitImmersiveIdleSeconds) else portraitImmersive</ID>
+    <ID>MaxLineLength:PlayerPanels.kt$else</ID>
+    <ID>MaxLineLength:PlayerWindowModes.kt$requestedOrientation = if (fullScreen) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT</ID>
+    <ID>MaxLineLength:ProtocolModels.kt$EpisodeSummary$fun total(badge: String): Int</ID>
+    <ID>MaxLineLength:ProtocolModels.kt$Series$data</ID>
+    <ID>MaxLineLength:ProtocolModels.kt$Series.Companion$fun fromJson(value: JSONObject)</ID>
+    <ID>MaxLineLength:ProtocolModels.kt$internal fun cleanUrl(value: String)</ID>
+    <ID>MaxLineLength:ProtocolModels.kt$internal fun parseObject(text: String): JSONObject</ID>
+    <ID>MaxLineLength:RankScreen.kt$Text(entry.description, color = Muted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:RankScreen.kt$Text(entry.heat, color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:RankScreen.kt$Text(entry.name, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:RelatedWorks.kt$RelatedWorksClient$val</ID>
+    <ID>MaxLineLength:SearchScreens.kt$if</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$"""{"cmr":16777216,"cmr2":16777216,"un_h":1879194040,"vpn":0,"kd":0,"fkd":3672518972,"pd":-1872573247,"dyn":"","do":0,"tk":true}"""</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$"float" -&gt; { write(varint((tag.toLong() shl 3) or 5)); write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat((value as Number).toFloat()).array()) }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$"sint" -&gt; { val n = (value as Number).toLong(); write(varint(tag.toLong() shl 3)); write(varint(if (n &lt; 0) -n * 2 - 1 else n * 2)) }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$ByteArray(input.size) { n -&gt; val i = n + 1; j += s[i]; val y = s[j and 255]; s[i] = y; (input[n].u() xor s[(y + y) and 255]).toByte() }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$else -&gt; { val bytes = if (value is ByteArray) value else value.toString().toByteArray(); if (bytes.isNotEmpty()) { write(varint((tag.toLong() shl 3) or 2)); write(varint(bytes.size.toLong())); write(bytes) } }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$f(22, who.getValue("os_version"))</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$for (i in data.indices) value = if (i and 1 == 0) (value ushr 4) xor value xor (value shl 6) xor data[i].u() else ((value ushr 7) xor value xor (data[i].u() or (value shl 12))).inv()</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$fun branch(query: String, body: ByteArray?, ts: Int): Int</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$if (body != null) { headers["Content-Type"] = "application/json; charset=UTF-8"; headers["x-vc-bdturing-sdk-version"] = "3.7.2.cn"; headers["x-ss-stub"] = digest("MD5", body).hex().uppercase() }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$internal</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$linkedMapOf("User-Agent" to (if (body != null) VendorConstants.videoUa(device) else VendorConstants.appUa(device)), "Accept" to "application/json; charset=utf-8,application/x-protobuf", "x-ss-req-ticket" to ticket.toString(), "x-tt-request-tag" to "t=0;n=0", "sdk-version" to "2", "passport-sdk-version" to "50561", "x-xs-from-web" to "0", "x-khronos" to ts.toString(), "x-ladon" to be32(ts).base64(), "x-argus" to le32(ts).base64(), "x-gorgon" to gorgon(query, body, ts, random), "x-helios" to helios(ts), "x-medusa" to medusa(url, body, ts), "x-tt-dt" to "")</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$proto(f(1, envLaunch, "sint"), f(2, 146331399, "sint"), f(3, 146331396, "sint"), f(5, 7, "sint"), f(6, "v04.06.04.03-bugfix"), f(7, envPid, "sint"), f(12, deviceProto()), f(13, proto(f(1, clock() / 1000, "sint"), f(2, -2, "sint"), f(4, 200, "sint"))), f(14, version))</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$proto(f(1, hex("f7e85ffad7d7dc3bd62ac87057cf6118")), f(2, 3, "sint"), f(3, messageRand, "sint"), f(4, "8662"), f(5, device.getValue("device_id")), f(6, "1588093228"), f(7, version), f(8, "v04.06.04-ml-android"), f(9, 67503104, "sint"), f(10, hex("4001000000000000")), f(12, ts, "sint"), f(13, queryBodyTs), f(14, querySm3.copyOf(6)), f(15, nested), f(16, "AXYQOS6n2m60x1fVZHIrH3iol"), f(17, ts, "sint"), f(19, queryHash), f(20, "none"), f(21, 312, "sint"), f(23, env), f(24, """{"cmr":16777216,"cmr2":16777216,"un_h":1879194040,"vpn":0,"kd":0,"fkd":3672518972,"pd":-1872573247,"dyn":"","do":0,"tk":true}"""))</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$return ByteArrayOutputStream().apply { while (n &gt; 127) { write(((n and 127) or 128).toInt()); n = n ushr 7 }; write(n.toInt()) }.toByteArray()</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$return proto(f(1, 1, "sint"), f(2, 2, "sint"), f(3, "8662"), f(4, device.getValue("device_id")), f(5, "Ai6svO3PyrwDOUSmO6ZcResxu"), f(6, "!noperm!"), f(7, -888888, "sint"), f(8, -888888, "sint"), f(9, 3, "sint"), f(10, -888888, "sint"), f(11, "!notset!"), f(12, "Asia/Shanghai,8"), f(13, "zh_CN"), f(14, 4, "sint"), f(16, 255.24993896484375, "float"), f(17, 35.58599090576172, "float"), f(18, 3.467449188232422, "float"), f(19, 3.467449188232422, "float"), f(20, 255.1754913330078, "float"), f(21, 42.17544174194336, "float"), f(22, "16"), f(23, 41, "sint"), f(24, 36, "sint"), f(25, 1728388016635L, "sint"), f(26, 1728388016635L, "sint"), f(27, 1728388016635L, "sint"), f(28, 1728388016637L, "sint"), f(29, -1, "sint"), f(30, model), f(31, brand), f(32, model), f(33, model), f(34, manufacturer), f(35, brand), f(36, brand), f(38, 31, "sint"))</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$val initial = intArrayOf(0x7aba4fc8, 0x67166507, 0x6403fa00, 0x340f512f, 984304912, 3005047866L.toInt(), 2874125293L.toInt(), 2152413264L.toInt()).map { ror(it, count) }</ID>
+    <ID>MaxLineLength:Signer.kt$Signer$val input = digest("MD5", query.toByteArray()).copyOf(4) + (body?.let { digest("MD5", it).copyOf(4) } ?: ByteArray(4)) + ByteArray(4) + le32(67503104) + be32(ts)</ID>
+    <ID>MaxLineLength:TvBrowse.kt$CatalogGrid</ID>
+    <ID>MaxLineLength:TvFeed.kt$if (next in ordered.indices) { index = next; cursor = ordered[next].id } else if (by &gt; 0 &amp;&amp; feed.hasMore &amp;&amp; !feed.loadingMore) model.loadMoreHome()</ID>
+    <ID>MaxLineLength:TvFeed.kt$if (preview.ended) { player?.seekTo(0); player?.play(); preview.paused = false } else if (preview.paused) { player?.play(); preview.paused = false } else { player?.pause(); preview.paused = true }</ID>
+    <ID>MaxLineLength:TvLibrary.kt$LazyVerticalGrid</ID>
+    <ID>MaxLineLength:TvLibrary.kt$Text(if (signed) user.profile?.nickname.orEmpty().ifBlank { "红果用户" } else accountLabel(user.sessionStatus), color = Color.White, fontSize = 20.sp)</ID>
+    <ID>MaxLineLength:TvLibrary.kt$TvButton("同步此后的观看进度　${if (!signed) "需登录" else if (user.syncEnabled) "开" else "关"}", { account.setSyncEnabled(!user.syncEnabled) }, enabled = signed)</ID>
+    <ID>MaxLineLength:TvLibrary.kt$TvButton("启动时检查更新　${if (updateState.automaticChecksEnabled) "开" else "关"}", { updateModel.setAutomaticChecksEnabled(!updateState.automaticChecksEnabled) })</ID>
+    <ID>MaxLineLength:TvLibrary.kt$TvButton(if (signed) "账号管理" else "登录红果账号", { model.selectTab(AppTab.ACCOUNT) }, Modifier.testTag("tv_my_login"), selected = true)</ID>
+    <ID>MaxLineLength:TvWatch.kt$(detail?.summary ?: card.summary).takeIf { it.isNotBlank() }?.let { Text(it, color = secondaryText, fontSize = 15.sp, lineHeight = 23.sp, maxLines = 5, overflow = TextOverflow.Ellipsis) }</ID>
+    <ID>MaxLineLength:TvWatch.kt$BackHandler { if (panel.isNotEmpty()) panel = "" else if (chrome &amp;&amp; state.playbackError == null) chrome = false else model.closePlayer() }</ID>
+    <ID>MaxLineLength:TvWatch.kt$Column</ID>
+    <ID>MaxLineLength:TvWatch.kt$LinearProgressIndicator(progress = { if (playback.durationMs &gt; 0) (playback.positionMs / playback.durationMs.toFloat()).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())</ID>
+    <ID>MaxLineLength:TvWatch.kt$Row</ID>
+    <ID>MaxLineLength:TvWatch.kt$Text("${libraryPositionLabel(playback.positionMs)} / ${libraryPositionLabel(playback.durationMs)} $status", color = Color.White, fontSize = 14.sp, maxLines = 2)</ID>
+    <ID>MaxLineLength:TvWatch.kt$Text(cast.joinToString("　") { if (it.role.isBlank()) it.name else "${it.name} 饰 ${it.role}" }, color = secondaryText, fontSize = 14.sp, lineHeight = 22.sp)</ID>
+    <ID>MaxLineLength:TvWatch.kt$Text(detail.title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:TvWatch.kt$TvButton("${detail.episodes[index].index}", { select(index) }, Modifier.weight(1f).then(target).testTag("tv_episode_${index + 1}"), selected = index == selected)</ID>
+    <ID>MaxLineLength:TvWatch.kt$TvButton("播放第 ${current.index} 集", { model.playEpisode(state.episodePosition) }, Modifier.focusRequester(primary).testTag("tv_detail_play"), selected = true)</ID>
+    <ID>MaxLineLength:TvWatch.kt$TvButton(if (favorited) "已收藏" else "收藏", { state.series.selectedCard?.let(model::toggleFavorite) }, focusedAction("收藏"), selected = favorited)</ID>
+    <ID>MaxLineLength:TvWatch.kt$TvButton(if (state.preparing) "取消加载" else playLabel, { when { state.preparing -&gt; model.cancelPreparation(); state.playbackError != null || playback.player == null -&gt; model.retryPlayback(); else -&gt; toggle() } }, focusedAction("play").testTag("tv_player_play"))</ID>
+    <ID>MaxLineLength:TvWatch.kt$if (chooser &amp;&amp; detail != null) EpisodeChooser(detail, state.episodePosition, { chooser = false }) { index -&gt; chooser = false; model.playEpisode(index) }</ID>
+    <ID>MaxLineLength:TvWatch.kt$if (loadingAllowed &amp;&amp; (state.preparing || (playback.isBuffering &amp;&amp; playback.playWhenReady))) CircularProgressIndicator(Modifier.align(Alignment.Center))</ID>
+    <ID>MaxLineLength:TvWatch.kt$state.series.detailError?.let { Text(it, color = secondaryText); TvButton("重试", model::retryDetails, Modifier.focusRequester(primary)) }</ID>
+    <ID>MaxLineLength:TvWatch.kt$tvSpeeds.forEach { speed -&gt; TvButton(speedLabel(speed), { model.setPlaybackSpeed(speed); panel = "" }, if (state.settings.playbackSpeed == speed) Modifier.focusRequester(panelFocus) else Modifier, selected = state.settings.playbackSpeed == speed) }</ID>
+    <ID>MaxLineLength:TvWatch.kt$val favorited = state.series.selectedCard?.let { card -&gt; state.chaseFavorites.any { it.entry.card.id == card.id } } == true</ID>
+    <ID>MaxLineLength:TvWatch.kt$val pictureKeys = !chrome &amp;&amp; command in listOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)</ID>
+    <ID>MaxLineLength:TvWatch.kt$val status = state.playbackError ?: if (state.preparing) state.preparationStage else state.playbackStatus.replace("上滑观看", "可播放")</ID>
+    <ID>MaxLineLength:TvWatch.kt$val transport = command in listOf(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS)</ID>
+    <ID>MaxLineLength:UpdateApkDownloader.kt$UpdateApkDownloader$current = try { UpdateSources.resolveRedirect(current, location) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }</ID>
+    <ID>MaxLineLength:UpdateFailureText.kt$if</ID>
+    <ID>MaxLineLength:UpdateInstaller.kt$UpdateArtifactChecks$return try { UpdateSources.checkedTransportUri(raw) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址不受支持，已停止下载") }</ID>
+    <ID>MaxLineLength:UpdateInstaller.kt$UpdateInstaller$if</ID>
+    <ID>MaxLineLength:UpdateInstaller.kt$UpdateInstaller$private</ID>
+    <ID>MaxLineLength:UpdateInstaller.kt$UpdateInstaller$val routes = try { UpdateSources.rankedRoutes(update.apkUrl, source) } catch (_: IllegalArgumentException) { throw UpdateInstallException("更新下载地址无效") }</ID>
+    <ID>MaxLineLength:UpdateModels.kt$UpdateManifestCodec$val root = try { Json.parseObject(text) } catch (_: RuntimeException) { throw IllegalArgumentException("UPDATE_MANIFEST_INVALID_JSON") }</ID>
+    <ID>MaxLineLength:UpdateRepository.kt$UpdateRepository$private fun transportUri(value: String): URI</ID>
+    <ID>MaxLineLength:UpdateRepository.kt$UpdateRepository$uri = try { UpdateSources.resolveRedirect(uri, location) } catch (_: Exception) { throw IOException("UPDATE_CHECK_URL_INVALID") }</ID>
+    <ID>MaxLineLength:UpdateRepository.kt$UpdateRepository$val</ID>
+    <ID>MaxLineLength:UpdateViewModel.kt$if</ID>
+    <ID>MaxLineLength:VendorConstants.kt$VendorConstants$"+n0Ia5xZs0sEXznQOEqRmQBnpiCf9U2Ccybu3xhmgzOAAxn72f6uqqmwUsYL83klTni0NqxdGieeiNu9PGPsSRXBMB/cuFbUbM3KCUPINaPvHvSW0vwOcnuUhNHqRVpiAj/TEoE0K91+5ijypUYTATsh9mE3KSoN7Yyvv51cuyR2D3XkU4nhmI2xmmVwT1RMWKtub4sjxAcRDLrPoKSO2AU9FLLadMPX577Wf95IFj6FkKFVt3dCIsmGUC4X+WQxLJvxbRxEaOPpqJOXyzJX6+Vxaq3AzMfF/WAdoi1Hp+JRaV56zgpBtpWP97mH4DoGEIq1+FvV8LyS/3wvwugbQOwb2r26mJEMsiuDQTRn+wrYdrVGBVlhI3WQhyrjUBVMrLF5667llUcEaPCGPVGLD8qO5LlO8hKCvA7V9+8oJc9bXelqVQLhM76T5/WtnT45JKji+hdX0HoNCDDWuKON/QeaxB5uImSX0h2wv0VmP2zd2yeApxHcpsVS+MC2yFwAc2B7oBkTqsk1SEvTpM2fmfMQREBUfin0Bh+iq6EvPPavhWI2IX9e3yAas7Tm/3KEj2UmlFp36kN4x0rMLBRrxuh0U/zUHM4xcAMYjJY4MonxOl/X+alpt2M3WMI7w3HLnpIBigtNiJu7T21v4P6lSd5WFgntnMEt7oF92XzRLkJbTcGmXepE/UVOG6E/0YnhfS+q26utWcuxzpooyeD2cDlK1/8w9d28VzsRjbLuALbmGlp8+d7EzS6Au7lMpZ+ECMZvQmzwJ+eLOpxR+2chdUExp8ogQyq3v9l68rX4jCwjg0+PYKAEEzcU4wHFY2ZcdIHfWL1okD3SszT0GZMyKdZJrg1L2AeerB4tC0C4crp2EHGo5FYdSP7lwkeR2ocmnR+Ia8CYviUJlzOjhRZef9xuVOn3qcjow3fQgivsAmKKkg4+sA8F8/GWeDiGNhg8JM8KtFPMYWWkx5TVFX5t73kiNRJqjlIGVXtGZFCV4gzt0xcDopuZ6xz8r9Rzafpf9ywev8jh8592gHFIqpStZPuJxmDDMrNN0uBE3V+oscdoIzTJbRJ/t+sVvqnReJOgDJKk10fjisJwqyZBmnmn2BSFj8BvVtCMEbkuPOKdzw7eA11GPs04Qw8zWtkaZWwiO/wwpojqN6K0jY5RnNZA7vn4hPSul+nKCkVnVwQvg1zVxcSCtqORmB9KrJaBbssbCQivGJVJfVTt+hYxOtq4ZvWl8f4QAQZ0zGPffCgl9s6yT4vlvIdpu4YhBwA25wtQWZsc6GJYGWHyvSdeuh3mmUI9DSq13Fsp8C1MU3tqc04/df9LoTUXVXI5INOw/e8C7Hd+5CvbkMEFnnrUUmskEw=="</ID>
+    <ID>MaxLineLength:VendorConstants.kt$VendorConstants$const val VIDEO_UA = "com.phoenix.read/71332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3; Cronet/TTNetVersion:04657795 2026-01-23 QuicVersion:c67e9834 2025-09-08)"</ID>
+    <ID>MaxLineLength:VendorConstants.kt$VendorConstants$decode64("+n0Ia5xZs0sEXznQOEqRmQBnpiCf9U2Ccybu3xhmgzOAAxn72f6uqqmwUsYL83klTni0NqxdGieeiNu9PGPsSRXBMB/cuFbUbM3KCUPINaPvHvSW0vwOcnuUhNHqRVpiAj/TEoE0K91+5ijypUYTATsh9mE3KSoN7Yyvv51cuyR2D3XkU4nhmI2xmmVwT1RMWKtub4sjxAcRDLrPoKSO2AU9FLLadMPX577Wf95IFj6FkKFVt3dCIsmGUC4X+WQxLJvxbRxEaOPpqJOXyzJX6+Vxaq3AzMfF/WAdoi1Hp+JRaV56zgpBtpWP97mH4DoGEIq1+FvV8LyS/3wvwugbQOwb2r26mJEMsiuDQTRn+wrYdrVGBVlhI3WQhyrjUBVMrLF5667llUcEaPCGPVGLD8qO5LlO8hKCvA7V9+8oJc9bXelqVQLhM76T5/WtnT45JKji+hdX0HoNCDDWuKON/QeaxB5uImSX0h2wv0VmP2zd2yeApxHcpsVS+MC2yFwAc2B7oBkTqsk1SEvTpM2fmfMQREBUfin0Bh+iq6EvPPavhWI2IX9e3yAas7Tm/3KEj2UmlFp36kN4x0rMLBRrxuh0U/zUHM4xcAMYjJY4MonxOl/X+alpt2M3WMI7w3HLnpIBigtNiJu7T21v4P6lSd5WFgntnMEt7oF92XzRLkJbTcGmXepE/UVOG6E/0YnhfS+q26utWcuxzpooyeD2cDlK1/8w9d28VzsRjbLuALbmGlp8+d7EzS6Au7lMpZ+ECMZvQmzwJ+eLOpxR+2chdUExp8ogQyq3v9l68rX4jCwjg0+PYKAEEzcU4wHFY2ZcdIHfWL1okD3SszT0GZMyKdZJrg1L2AeerB4tC0C4crp2EHGo5FYdSP7lwkeR2ocmnR+Ia8CYviUJlzOjhRZef9xuVOn3qcjow3fQgivsAmKKkg4+sA8F8/GWeDiGNhg8JM8KtFPMYWWkx5TVFX5t73kiNRJqjlIGVXtGZFCV4gzt0xcDopuZ6xz8r9Rzafpf9ywev8jh8592gHFIqpStZPuJxmDDMrNN0uBE3V+oscdoIzTJbRJ/t+sVvqnReJOgDJKk10fjisJwqyZBmnmn2BSFj8BvVtCMEbkuPOKdzw7eA11GPs04Qw8zWtkaZWwiO/wwpojqN6K0jY5RnNZA7vn4hPSul+nKCkVnVwQvg1zVxcSCtqORmB9KrJaBbssbCQivGJVJfVTt+hYxOtq4ZvWl8f4QAQZ0zGPffCgl9s6yT4vlvIdpu4YhBwA25wtQWZsc6GJYGWHyvSdeuh3mmUI9DSq13Fsp8C1MU3tqc04/df9LoTUXVXI5INOw/e8C7Hd+5CvbkMEFnnrUUmskEw==")</ID>
+    <ID>MaxLineLength:VendorConstants.kt$VendorConstants$else</ID>
+    <ID>MaxLineLength:VendorConstants.kt$VendorConstants$intArrayOf(0xebb64faf.toInt(), 0x7aadcc2.toInt(), 0xcf3187bf.toInt(), 0xe01138ff.toInt(), 0x6d0bfcff.toInt(), 0x5a30a3be.toInt(), 0xb41ad638.toInt(), 0x34180eb8.toInt(), 0xf233eb6f.toInt(), 0xb1a584cc.toInt(), 0xccc30dc7.toInt(), 0x47d1db51.toInt(), 0xd55653de.toInt(), 0x70a84fa1.toInt(), 0x57473c12.toInt(), 0xf76f0288.toInt(), 0x2c077f0a.toInt(), 0xda0dcad0.toInt(), 0xfbb86f6c.toInt(), 0xfdc4cf00.toInt(), 0x688a020d.toInt(), 0xe676c6a6.toInt(), 0x8cd6338b.toInt(), 0x1a3c8d0e.toInt(), 0xcce8b06b.toInt(), 0x6ad0ed0b.toInt(), 0xa0522717.toInt(), 0xdc71ac83.toInt(), 0x2285db71.toInt(), 0xd5b4dda6.toInt(), 0x736f8650.toInt(), 0x6560306c.toInt(), 0x617ce2a6.toInt(), 0xe423417e.toInt(), 0xa40e143.toInt(), 0x544e4032.toInt(), 0x88dffb2a.toInt(), 0x716c1ae0.toInt(), 0x4c467a88.toInt(), 0x5b23bb3.toInt(), 0xe1d0b866.toInt(), 0xbaa3dcb8.toInt(), 0xae3374d3.toInt(), 0xc3381a50.toInt(), 0x1702f75b.toInt(), 0xfe6da368.toInt(), 0xf0b4cf48.toInt(), 0x4e0ffbb8.toInt(), 0x72aad10d.toInt(), 0x26c53a3d.toInt(), 0xf2bce0f6.toInt(), 0xb4557581.toInt(), 0x4a257fdd.toInt(), 0x8c3182a2.toInt(), 0xab0b3b86.toInt(), 0x3d5dfb14.toInt(), 0x4f103634.toInt(), 0xd37b52d7.toInt(), 0x444eff16.toInt(), 0xeb0a33d1.toInt(), 0x6ca86f6e.toInt(), 0x284ba7.toInt(), 0x8387cfa.toInt(), 0x5fb37586.toInt())</ID>
+    <ID>MaxLineLength:WebLogin.kt$WebLogin$checked(call("/passport/web/send_code/", mapOf("mobile" to mix(mobile), "type" to mix("24"), "mix_mode" to "1", "fixed_mix_mode" to "1")))</ID>
+    <ID>MaxLineLength:WebLogin.kt$WebLogin$checked(call("/passport/web/sms_login/", mapOf("mobile" to mix(mobile), "code" to mix(code), "login_only" to "true", "mix_mode" to "1", "fixed_mix_mode" to "1")))</ID>
+    <ID>MaxLineLength:WebLogin.kt$WebLogin$private fun hasSession()</ID>
+    <ID>MaxLineLength:WebLogin.kt$WebLogin$return AccountCredentials(cookies.filter { it.matches(base) &amp;&amp; it.expiresAt &gt; System.currentTimeMillis() }.joinToString("; ") { "${it.name}=${it.value}" })</ID>
+    <ID>MaxLineLength:WebLogin.kt$WebLogin.Companion$const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"</ID>
+    <ID>NestedBlockDepth:AccountRepositoryLogin.kt$internal suspend fun AccountRepository.refreshLists(g: Long, credentials: AccountCredentials)</ID>
+    <ID>NestedBlockDepth:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$internal fun extractZip(archive: ByteArray): Map&lt;String, ByteArray&gt;</ID>
+    <ID>NestedBlockDepth:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$internal fun parseEmoticonPlist(xml: String): Map&lt;String, String&gt;</ID>
+    <ID>NestedBlockDepth:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$private fun unpackArchive(archive: ByteArray, targetDir: File, root: File): Map&lt;String, String&gt;</ID>
+    <ID>NestedBlockDepth:DanmakuViewRender.kt$internal fun DanmakuView.drawItemDirect(canvas: Canvas, item: Active, x: Float, y: Float)</ID>
+    <ID>NestedBlockDepth:DanmakuViewRender.kt$internal fun DanmakuView.emit(comment: Danmaku, position: Double)</ID>
+    <ID>NestedBlockDepth:DanmakuViewRender.kt$internal fun DanmakuView.step()</ID>
+    <ID>NestedBlockDepth:DownloadFormat.kt$internal fun remuxForDownload(source: File, target: File, format: DownloadFormat, checkCancelled: () -&gt; Unit)</ID>
+    <ID>NestedBlockDepth:EpisodeCommentModels.kt$EpisodeCommentProtocol$private fun avatar(base: JSONObject?, user: JSONObject?): String?</ID>
+    <ID>NestedBlockDepth:GuessFeed.kt$GuessFeedClient.Companion$internal fun parseWire(reply: Map&lt;String, Any?&gt;, cell: Boolean): GuessBatch</ID>
+    <ID>NestedBlockDepth:GuessFeed.kt$GuessFeedClient.Companion$private fun extractFirstEpisodeVid(videoObj: JSONObject, detail: JSONObject?): String</ID>
+    <ID>NestedBlockDepth:GuessFeedPager.kt$GuessFeedPager$suspend fun next(autoContinueEmpty: Boolean = false): DramaPage</ID>
+    <ID>NestedBlockDepth:LibraryCodec.kt$LibraryCodec$private fun safeNesting(json: String): Boolean</ID>
+    <ID>NestedBlockDepth:OfflineDownloadManager.kt$OfflineDownloadManager$private suspend fun deleteIdsInternal(ids: List&lt;String&gt;)</ID>
+    <ID>NestedBlockDepth:OfflineDownloadStorage.kt$internal fun OfflineDownloadManager.removeFile(record: OfflineDownload, path: String)</ID>
+    <ID>NestedBlockDepth:ProfileRules.kt$ProfileRules$fun avatarUrl(data: JSONObject): String?</ID>
+    <ID>NestedBlockDepth:ProtocolModels.kt$internal fun validateWebsiteSession(replyOrData: JSONObject)</ID>
+    <ID>NestedBlockDepth:RecommendationHistory.kt$RecommendationHistory$private fun loadFeedSeen(): MutableMap&lt;String, FeedSeenRecord&gt;</ID>
+    <ID>NestedBlockDepth:SharedDownloadStorage.kt$SharedDownloadStorage$fun remove(record: OfflineDownload, path: String)</ID>
+    <ID>NestedBlockDepth:Signer.kt$Signer$fun sign( base: String, values: Map&lt;String, String&gt;, body: ByteArray? = null, identity: Map&lt;String, String&gt;? = null, playback: Boolean = false, ): Request</ID>
+    <ID>NestedBlockDepth:Signer.kt$Signer$private fun proto(vararg fields: Field): ByteArray</ID>
+    <ID>NestedBlockDepth:UpdateApkDownloader.kt$UpdateApkDownloader$private fun transfer( route: UpdateRoute, destination: File, expectedSize: Long, offset: Long, onProgress: (Long, Long) -&gt; Unit, checkCancelled: () -&gt; Unit, ): Boolean</ID>
+    <ID>NestedBlockDepth:WebsiteCatalog.kt$WebsiteCatalog$private fun rankContent(html: String, loader: String): JSONObject</ID>
+    <ID>ReturnCount:DanmakuRepository.kt$DanmakuRepository$private fun maybeImproveIdentity( seriesId: String, vid: String, durationMs: Long, startMs: Long, cursor: String, page: Page, ): Page</ID>
+    <ID>ReturnCount:HongguoViewModelPlayback.kt$internal fun HongguoViewModel.savePosition(episodeId: String, positionMs: Long, requestId: Long? = null, durationMs: Long = 0, force: Boolean = false, completed: Boolean = false, periodic: Boolean = false)</ID>
+    <ID>ReturnCount:HongguoViewModelPrefetch.kt$internal fun HongguoViewModel.onSeamlessNextEpisode( oldEpisodeId: String, oldRequestId: Long, oldDurationMs: Long, nextEpisodeId: String, nextRequestId: Long, )</ID>
+    <ID>ReturnCount:RecommendationHistory.kt$RecommendationHistory$private fun readCheckpoint(value: Any?): GuessCheckpoint?</ID>
+    <ID>ReturnCount:UpcomingCalendarContent.kt$internal fun parseScheduleTearOff(text: String): Pair&lt;String, String&gt;</ID>
+    <ID>ReturnCount:UpstreamVideoTab.kt$UpstreamVideoTab$@JvmStatic @Throws(InterruptedIOException::class) fun request(episode: String, device: String, install: String, cdid: String, deadline: Long): MobilePlayerV5.TabRequest?</ID>
+    <ID>SpreadOperator:BackgroundPlaybackService.kt$BackgroundPlaybackService$(*compactIndices.take(3).toIntArray())</ID>
+    <ID>SwallowedException:AccountRepositoryLogin.kt$error: Exception</ID>
+    <ID>SwallowedException:AccountVerification.kt$error: AccountProtocolException</ID>
+    <ID>SwallowedException:AccountVerification.kt$error: PhoneLogin.Failure</ID>
+    <ID>SwallowedException:DanmakuRepository.kt$DanmakuRepository$failure: Exception</ID>
+    <ID>SwallowedException:DanmakuRepository.kt$DanmakuRepository$invalid: Exception</ID>
+    <ID>SwallowedException:DanmakuRepository.kt$DanmakuRepository.Companion$invalid: Exception</ID>
+    <ID>SwallowedException:EpisodeCommentsDrawer.kt$e: EpisodeCommentSendUnconfirmedException</ID>
+    <ID>SwallowedException:UpdateRepository.kt$UpdateRepository$error: InterruptedIOException</ID>
+    <ID>SwallowedException:UpdateRepository.kt$UpdateRepository$error: SocketTimeoutException</ID>
+    <ID>ThrowsCount:AccountRepository.kt$AccountRepository$private suspend fun &lt;T&gt; withEpisodeCommentSession(expectedOwner: String?, sending: Boolean, operation: (AccountCredentials?, () -&gt; Unit) -&gt; T): T</ID>
+    <ID>ThrowsCount:AccountRepositoryComments.kt$private suspend fun &lt;T&gt; AccountRepository.withEpisodeCommentSession(expectedOwner: String?, sending: Boolean, operation: (AccountCredentials?, () -&gt; Unit) -&gt; T): T</ID>
+    <ID>ThrowsCount:AccountRepositoryLogin.kt$internal suspend fun AccountRepository.finishLogin(g: Long, web: AccountCredentials)</ID>
+    <ID>ThrowsCount:AccountRepositoryLogin.kt$internal suspend fun AccountRepository.refreshLists(g: Long, credentials: AccountCredentials)</ID>
+    <ID>ThrowsCount:AccountStore.kt$AccountStore$private fun write(file: AtomicFile, aad: ByteArray, maxBytes: Int, value: String)</ID>
+    <ID>ThrowsCount:ActorRankCatalog.kt$ActorRankCatalog$internal fun parse(root: JSONObject, cursor: ActorRankCursor? = null, board: ActorRankBoard = ActorRankBoard.DRAMA_STARS): ActorRankPage</ID>
+    <ID>ThrowsCount:CloudAccount.kt$CloudAccountClient$fun favoriteShelf(credentials: AccountCredentials): List&lt;CloudFavorite&gt;</ID>
+    <ID>ThrowsCount:CloudAccount.kt$CloudAccountClient$fun reservations(credentials: AccountCredentials, online: Boolean, requireComplete: Boolean = false): List&lt;CloudReservation&gt;</ID>
+    <ID>ThrowsCount:CloudAccount.kt$CloudAccountClient$private fun json(credentials: AccountCredentials, path: String, params: Map&lt;String, String&gt; = emptyMap(), body: ByteArray? = null, gzip: Boolean = false, responseLimit: Int = DEFAULT_RESPONSE_LIMIT, onGatewayLogin: ((String?) -&gt; Unit)? = null): JSONObject</ID>
+    <ID>ThrowsCount:CloudAccount.kt$CloudAccountClient.Companion$fun parseFavoriteList(raw: JSONObject): List&lt;CloudFavorite&gt;</ID>
+    <ID>ThrowsCount:CloudAccount.kt$CloudAccountClient.Companion$fun parseFavorites(raw: JSONObject): List&lt;CloudFavorite&gt;</ID>
+    <ID>ThrowsCount:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$private fun defaultFetch(url: String): ByteArray</ID>
+    <ID>ThrowsCount:DanmakuEmojiPack.kt$DanmakuEmojiPackStore.Companion$private fun unpackArchive(archive: ByteArray, targetDir: File, root: File): Map&lt;String, String&gt;</ID>
+    <ID>ThrowsCount:DanmakuRepository.kt$DanmakuRepository$private fun sendWith( dev: Map&lt;String, String&gt;, appSigner: Signer, vid: String, body: ByteArray, ): String</ID>
+    <ID>ThrowsCount:DownloadFormat.kt$internal fun remuxForDownload(source: File, target: File, format: DownloadFormat, checkCancelled: () -&gt; Unit)</ID>
+    <ID>ThrowsCount:DownloadFormat.kt$private fun finalizeThreeGpBrand(target: File)</ID>
+    <ID>ThrowsCount:DramaRepository.kt$DramaRepository$fun &lt;T&gt; withSourceRetry(block: () -&gt; T): T</ID>
+    <ID>ThrowsCount:DramaRepository.kt$DramaRepository$suspend fun prepare(episode: Episode, seriesId: String, allowFallback: Boolean = true, quality: String = "", progress: (String, Long, Long) -&gt; Unit): PreparedVideo</ID>
+    <ID>ThrowsCount:EpisodeCommentClient.kt$EpisodeCommentClient$private fun execute(path: String, body: ByteArray, credentials: AccountCredentials?, checkSession: () -&gt; Unit): JSONObject</ID>
+    <ID>ThrowsCount:EpisodeCommentModels.kt$EpisodeCommentProtocol$fun checkCode(raw: Any?)</ID>
+    <ID>ThrowsCount:EpisodeCommentModels.kt$EpisodeCommentProtocol$fun page(root: JSONObject, seriesId: String, episodeId: String, cursor: String?): EpisodeCommentPage</ID>
+    <ID>ThrowsCount:GuessFeed.kt$GuessFeedClient$fun page(credentials: AccountCredentials?, cursor: GuessCursor): GuessBatch</ID>
+    <ID>ThrowsCount:GuessFeed.kt$GuessFeedClient.Companion$internal fun parse(result: JSONObject): GuessBatch</ID>
+    <ID>ThrowsCount:GuessFeed.kt$GuessFeedClient.Companion$internal fun parseCell(result: JSONObject): GuessBatch</ID>
+    <ID>ThrowsCount:GuessFeed.kt$GuessFeedClient.Companion$internal fun parseWire(reply: Map&lt;String, Any?&gt;, cell: Boolean): GuessBatch</ID>
+    <ID>ThrowsCount:OfflineDownloadStorage.kt$internal suspend fun OfflineDownloadManager.copyToDocument(output: File, uri: Uri, onProgress: (Long, Long) -&gt; Unit = { _, _ -&gt; })</ID>
+    <ID>ThrowsCount:OfflineDownloadTransfer.kt$internal suspend fun OfflineDownloadManager.transfer(id: String)</ID>
+    <ID>ThrowsCount:PhoneLogin.kt$AppPhoneLogin$fun verify(code: String): AccountCredentials</ID>
+    <ID>ThrowsCount:ProtocolModels.kt$internal fun validateWebsiteSession(replyOrData: JSONObject)</ID>
+    <ID>ThrowsCount:ProtocolTransport.kt$ProtocolTransport$fun &lt;T&gt; execute(request: Request, beforeExecute: () -&gt; Unit = {}, timeoutMillis: Long? = null, read: (Response) -&gt; T): T</ID>
+    <ID>ThrowsCount:ProtocolTransport.kt$internal fun cloudResponse(response: Response, limit: Int = 2 * 1024 * 1024): String</ID>
+    <ID>ThrowsCount:SharedDownloadStorage.kt$SharedDownloadStorage$fun remove(record: OfflineDownload, path: String)</ID>
+    <ID>ThrowsCount:SharedDownloadStorage.kt$SharedDownloadStorage$private suspend fun publishLegacy(names: DownloadNames, output: File, track: (String) -&gt; Unit): String</ID>
+    <ID>ThrowsCount:SharedDownloadStorage.kt$SharedDownloadStorage$suspend fun publish( record: OfflineDownload, output: File, track: (String) -&gt; Unit, copyToDocument: suspend (File, Uri) -&gt; Unit, ): String</ID>
+    <ID>ThrowsCount:UpdateApkDownloader.kt$UpdateApkDownloader$fun download( routes: List&lt;UpdateRoute&gt;, destination: File, expectedSize: Long, sha256: String, onSource: (UpdateSource) -&gt; Unit = {}, onProgress: (Long, Long) -&gt; Unit = { _, _ -&gt; }, checkCancelled: () -&gt; Unit = {}, )</ID>
+    <ID>ThrowsCount:UpdateApkDownloader.kt$UpdateApkDownloader$private fun transfer( route: UpdateRoute, destination: File, expectedSize: Long, offset: Long, onProgress: (Long, Long) -&gt; Unit, checkCancelled: () -&gt; Unit, ): Boolean</ID>
+    <ID>ThrowsCount:UpdateInstaller.kt$UpdateArtifactChecks$fun verify(file: File, size: Long, sha256: String, checkCancelled: () -&gt; Unit = {})</ID>
+    <ID>ThrowsCount:UpdateInstaller.kt$UpdateInstaller$@Suppress("DEPRECATION") private fun validateArchive(file: File, update: AppUpdate)</ID>
+    <ID>ThrowsCount:UpdateInstaller.kt$UpdateInstaller$private fun downloadBlocking( update: AppUpdate, source: UpdateSource, onSource: (UpdateSource) -&gt; Unit, onProgress: (Long, Long) -&gt; Unit, checkCancelled: () -&gt; Unit, ): File</ID>
+    <ID>ThrowsCount:UpdateInstaller.kt$UpdateInstaller$suspend fun download( update: AppUpdate, source: UpdateSource = UpdateSource.AUTO, onSource: (UpdateSource) -&gt; Unit = {}, onProgress: (Long, Long) -&gt; Unit, ): File</ID>
+    <ID>ThrowsCount:UpdateInstaller.kt$UpdateRouteExecutor$fun &lt;T&gt; execute( routes: List&lt;UpdateRoute&gt;, checkCancelled: () -&gt; Unit = {}, onRoute: (UpdateRoute) -&gt; Unit = {}, attempt: (UpdateRoute) -&gt; T, ): T</ID>
+    <ID>ThrowsCount:UpdateRepository.kt$UpdateRepository$private fun fetch( initialUri: URI, source: UpdateSource, maxBytes: Int = UpdateManifestCodec.MAX_MANIFEST_BYTES, followRedirects: Boolean = true, ensureNotCancelled: () -&gt; Unit, ): String</ID>
+    <ID>ThrowsCount:UpdateRepository.kt$UpdateRepository$private suspend fun &lt;T&gt; checkRoutes( routes: List&lt;UpdateRoute&gt;, onSource: (UpdateSource) -&gt; Unit, load: (UpdateRoute, () -&gt; Unit) -&gt; T, ): T</ID>
+    <ID>ThrowsCount:UpdateRepository.kt$UpdateRepository$private suspend fun checkManifest( manifestUrl: String, expectedRepository: String, source: UpdateSource, onSource: (UpdateSource) -&gt; Unit, expectedTag: String? = null, ): AppUpdate</ID>
+    <ID>ThrowsCount:UpstreamVideoTab.kt$UpstreamVideoTab$@JvmStatic @Throws(InterruptedIOException::class) fun request(episode: String, device: String, install: String, cdid: String, deadline: Long): MobilePlayerV5.TabRequest?</ID>
+    <ID>ThrowsCount:WebLogin.kt$WebLogin$fun qr(): Qr</ID>
+    <ID>ThrowsCount:WebLogin.kt$WebLogin$private fun execute(request: Request): Pair&lt;String, HttpUrl?&gt;</ID>
+    <ID>ThrowsCount:WebLogin.kt$WebLogin$private fun finishRedirect(value: String)</ID>
+    <ID>ThrowsCount:WebsiteCatalog.kt$WebsiteCatalog$private fun rankRows(payload: JSONObject, page: Int): Pair&lt;List&lt;JSONObject&gt;, Int&gt;</ID>
+    <ID>TooGenericExceptionCaught:AccountRepository.kt$AccountRepository$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AccountRepositoryComments.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AccountRepositoryLogin.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AccountRepositoryReservation.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:DanmakuLoader.kt$DanmakuLoader$failed: Exception</ID>
+    <ID>TooGenericExceptionCaught:DanmakuRepository.kt$DanmakuRepository$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:DanmakuRepository.kt$DanmakuRepository$invalid: Exception</ID>
+    <ID>TooGenericExceptionCaught:DanmakuRepository.kt$DanmakuRepository.Companion$invalid: Exception</ID>
+    <ID>TooGenericExceptionCaught:DownloadSettingsScreen.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:DramaRepository.kt$DramaRepository$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:DramaRepository.kt$DramaRepository$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:EpisodeCommentsDrawer.kt$EpisodeCommentsThread$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EpisodeCommentsDrawer.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EpisodePreload.kt$EpisodePreload$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:FeedPreview.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HongguoViewModel.kt$HongguoViewModel$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HongguoViewModelHome.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HongguoViewModelPlayback.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HongguoViewModelRank.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HongguoViewModelSearch.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:LibrarySheets.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MylineSource.kt$MylineSource$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:NewDramaCalendarScreen.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:OfflineDownloadManager.kt$OfflineDownloadManager$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:OfflineDownloadTransfer.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:PlaybackProviders.kt$PlaybackProviders$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpcomingCalendarContent.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpdateFailureText.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpdateInstaller.kt$UpdateInstaller$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpdateRepository.kt$UpdateRepository$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpdateViewModel.kt$UpdateViewModel$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:UpdateViewModel.kt$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPlaybackRuntime.kt$error: Throwable</ID>
+    <ID>TooManyFunctions:HongguoViewModel.kt$HongguoViewModel : AndroidViewModel</ID>
+    <ID>UnusedParameter:MyScreen.kt$downloadStatus: String?</ID>
+    <ID>UnusedParameter:MyScreen.kt$onDownloads: () -&gt; Unit</ID>
+    <ID>UnusedParameter:MylineSource.kt$MylineSource$quality: String</ID>
+    <ID>UnusedParameter:PlayerChrome.kt$/** 小窗播放; null where the device has no picture-in-picture. */ onPictureInPicture: (() -&gt; Unit)? = null</ID>
+    <ID>UnusedParameter:PlayerChrome.kt$onShowEpisodes: () -&gt; Unit</ID>
+    <ID>UnusedParameter:PlayerMoreSheet.kt$downloadedCount: Int</ID>
+    <ID>UnusedParameter:PlayerMoreSheet.kt$onOpenDownload: (() -&gt; Unit)?</ID>
+    <ID>UnusedParameter:TvLibrary.kt$account: AccountViewModel</ID>
+    <ID>UnusedParameter:TvWatch.kt$account: AccountViewModel</ID>
+    <ID>UnusedPrivateMember:DiscoveryScreens.kt$@Composable private fun CatalogGrid( feed: FeedState, grid: LazyGridState, tagPrefix: String, emptyTitle: String, emptyHint: String, onOpen: (DramaCard) -&gt; Unit, onRetry: () -&gt; Unit, onMore: () -&gt; Unit, canLoadMore: Boolean = true, columns: Int = 0, skipLeading: Int = 0, feedTabs: (@Composable () -&gt; Unit)? = null, header: LazyGridScope.() -&gt; Unit, )</ID>
+    <ID>UnusedPrivateMember:DiscoveryScreens.kt$@Composable private fun HomeFeedTabs(state: HongguoUiState, model: HongguoViewModel)</ID>
+    <ID>UnusedPrivateMember:DiscoveryScreens.kt$@Composable private fun WarmContinueRail(entries: List&lt;LibraryEntry&gt;, onOpen: (LibraryEntry) -&gt; Unit, onHistory: () -&gt; Unit)</ID>
+    <ID>UnusedPrivateMember:DiscoveryScreens.kt$@Composable private fun WarmFeaturedBanner(card: DramaCard, onOpen: () -&gt; Unit, onPlay: () -&gt; Unit)</ID>
+    <ID>UnusedPrivateMember:DiscoveryScreens.kt$@Composable private fun warmColumns(): Int</ID>
+    <ID>UnusedPrivateMember:SystemSettingsScreens.kt$@Composable private fun PreviewNav(p: HongguoPalette)</ID>
+    <ID>UnusedPrivateProperty:AppNavigation.kt$val mark = animateFloatAsState(if (isSelected) 1f else 0f, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "nav_mark_${tab.name}")</ID>
+    <ID>UseCheckOrError:DramaRepository.kt$DramaRepository$throw IllegalStateException("猜你喜欢由账号推荐流分页加载")</ID>
+    <ID>UseCheckOrError:PlaybackProviders.kt$PlaybackProviders$throw IllegalStateException("没有可用的取源线路")</ID>
+    <ID>UseCheckOrError:PlaybackProviders.kt$PlaybackProviders$throw last ?: IllegalStateException("没有可用的取源线路")</ID>
+    <ID>WildcardImport:AppNavigation.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:LibraryOverview.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvActivity.kt$import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:TvActivity.kt$import com.myhongguo.android.*</ID>
+    <ID>WildcardImport:TvBrowse.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvBrowse.kt$import androidx.compose.foundation.lazy.grid.*</ID>
+    <ID>WildcardImport:TvBrowse.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvBrowse.kt$import com.myhongguo.android.*</ID>
+    <ID>WildcardImport:TvFeed.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvFeed.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvFeed.kt$import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:TvFeed.kt$import com.myhongguo.android.*</ID>
+    <ID>WildcardImport:TvLibrary.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvLibrary.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvLibrary.kt$import com.myhongguo.android.*</ID>
+    <ID>WildcardImport:TvSearchInput.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvSearchInput.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvSearchInput.kt$import androidx.compose.ui.input.key.*</ID>
+    <ID>WildcardImport:TvUpdateDialog.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvUpdateDialog.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvUpdateDialog.kt$import com.myhongguo.android.*</ID>
+    <ID>WildcardImport:TvWatch.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TvWatch.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TvWatch.kt$import com.myhongguo.android.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
