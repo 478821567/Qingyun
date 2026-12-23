@@ -1,0 +1,67 @@
+name: CI Check
+
+# 轻量门禁：编译 + 单测 + lint，不签名、不发 Release。
+# 目的不是替代 build-apk.yml，而是在改动进主干前就红一次，
+# 省掉「推上去等七八分钟发现编译不过」的往返。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "config/**"
+      - "scripts/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - ".github/workflows/ci-check.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: chmod gradlew
+        run: chmod +x gradlew
+
+      # 只跑 debug 编译：不生成签名包，不碰 update.json，避免与 build-apk 抢发布通道。
+      - name: Assemble debug
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      # lintDebug 连带 detekt（build.gradle.kts 里已绑定），失败即门禁失败。
+      - name: Lint and detekt
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+
+      # 快照漂移：只提示不失败，避免上游正常改动把 CI 变红；
+      # 真正需要人工处理时会以 ::warning:: 形式出现在 job 摘要里。
+      - name: MYLINE snapshot drift
+        run: |
+          chmod +x scripts/check-snapshot-drift.sh
+          scripts/check-snapshot-drift.sh \
+            app/src/main/java/com/hongguo/api \
+            app/src/main/java/com/myhongguo/android/source/myline

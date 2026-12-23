@@ -93,6 +93,13 @@ jobs:
           else
             echo "MYLINE 快照文件集合与上游一致，无需调整。"
           fi
+          # 数量一致不代表内容一致：上游改方法体不会改变文件数。
+          # 这里追加内容级比对，只提示不失败——漂移是「评估信号」，不是「构建阻断」。
+          if [ -x scripts/check-snapshot-drift.sh ]; then
+            scripts/check-snapshot-drift.sh "$UPSTREAM_PATH" "$MYLINE_PATH" || true
+          else
+            bash scripts/check-snapshot-drift.sh "$UPSTREAM_PATH" "$MYLINE_PATH" || true
+          fi
 
       - name: Commit and push
         id: commit
