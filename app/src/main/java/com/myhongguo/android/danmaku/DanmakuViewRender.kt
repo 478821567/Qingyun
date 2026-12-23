@@ -56,9 +56,9 @@ internal const val PAUSE_SYNC_THRESHOLD_MS = 60.0
  * 恢复播放/重新可见时不会傻等这一拍：[kick] 会立刻把循环拉回全速。
  */
 internal const val IDLE_TICK_MS = 1_000L
-internal const val MAX_CACHED_BITMAPS = 48
-internal const val MAX_BITMAPS_PER_FRAME = 2
-internal const val MAX_BITMAP_WIDTH = 2048
+
+// 位图缓存张数、单帧建图数量、单张位图最大宽度已改由 DanmakuBudget 按同屏密度与设备内存动态给出，
+// 这里只保留高度上限（高度由字号决定，与密度无关）。
 internal const val MAX_BITMAP_HEIGHT = 256
 
 /**
@@ -174,7 +174,7 @@ internal const val MAX_BITMAP_HEIGHT = 256
 
     internal fun DanmakuView.buildItemBitmap(item: Active) {
         item.recycleBitmap()
-        if (active.size > MAX_CACHED_BITMAPS) return
+        if (active.size > DanmakuBudget.maxCachedBitmaps(active.size)) return
         val metrics = paint.fontMetrics
         val centerOffset = (metrics.ascent + metrics.descent) / 2f
         val iconSize = emojiIconSize()
@@ -186,7 +186,10 @@ internal const val MAX_BITMAP_HEIGHT = 256
         val maxY = maxOf(metrics.bottom, centerOffset + iconSize / 2f, centerOffset + badgeHalfH)
         val bmpWidth = ceil(item.width + pad * 2f).toInt()
         val bmpHeight = ceil(maxY - minY + pad * 2f).toInt()
-        if (bmpWidth <= 0 || bmpHeight <= 0 || bmpWidth > MAX_BITMAP_WIDTH || bmpHeight > MAX_BITMAP_HEIGHT) return
+        // 超宽/超高就不建位图，退回逐帧文本绘制：视觉差别很小，但不会因为单条超长弹幕撑爆内存。
+        val fitsBudget = bmpWidth in 1..DanmakuBudget.maxBitmapWidth(active.size) &&
+            bmpHeight in 1..MAX_BITMAP_HEIGHT
+        if (!fitsBudget) return
         val bmp = try {
             Bitmap.createBitmap(bmpWidth, bmpHeight, Bitmap.Config.ARGB_8888)
         } catch (_: Throwable) {
@@ -204,8 +207,8 @@ internal const val MAX_BITMAP_HEIGHT = 256
 
     internal fun DanmakuView.buildItemBitmapWithinBudget(item: Active) {
         if (item.bitmap != null || item.bitmapAttempted) return
-        if (bitmapsBuiltThisFrame >= MAX_BITMAPS_PER_FRAME) return
-        if (active.size > MAX_CACHED_BITMAPS) return
+        if (bitmapsBuiltThisFrame >= DanmakuBudget.bitmapsPerFrame(active.size)) return
+        if (active.size > DanmakuBudget.maxCachedBitmaps(active.size)) return
         buildItemBitmap(item)
         item.bitmapAttempted = true
         bitmapsBuiltThisFrame++
@@ -423,9 +426,10 @@ internal const val MAX_BITMAP_HEIGHT = 256
         }
 
         // Spread bitmap rasterization across frames so a burst of entering comments never blows a 120Hz frame budget.
-        if (bitmapsBuiltThisFrame < MAX_BITMAPS_PER_FRAME) {
+        val perFrameBudget = DanmakuBudget.bitmapsPerFrame(active.size)
+        if (bitmapsBuiltThisFrame < perFrameBudget) {
             for (i in 0 until active.size) {
-                if (bitmapsBuiltThisFrame >= MAX_BITMAPS_PER_FRAME) break
+                if (bitmapsBuiltThisFrame >= perFrameBudget) break
                 val item = active[i]
                 if (item.bitmap == null && !item.bitmapAttempted) {
                     buildItemBitmapWithinBudget(item)

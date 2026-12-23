@@ -36,6 +36,16 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import kotlin.math.abs
 
+/**
+ * 卡顿分级：3.5 秒先给用户一句反馈，8 秒原地自愈重连，10 秒（[STALL_RECOVERY_MS]）判死走退避重试。
+ * 分级的目的是既不让用户干等，也不在真正只是起播慢的时候过早打断播放。
+ */
+private const val STALL_HINT_MS = 3_500L
+private const val STALL_RECONNECT_MS = 8_000L
+
+/** 看门狗查表间隔：比任何一级阈值都细，保证分级在 ±0.5 秒内触发。 */
+private const val STALL_TICK_MS = 500L
+
 @Composable
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod") // TODO(P0): split media3 player assembly
@@ -246,21 +256,47 @@ internal fun rememberVideoPlayback(
 
         /**
          * 前冲数据听完又断网时，ExoPlayer 会一直挂在缓冲上等流，不会报错重试。
-         * 这里盯住“连续缓冲超过 [STALL_RECOVERY_MS]”，一旦卡死就记下进度、原地重连。
+         * 这里按 [STALL_HINT_MS] / [STALL_RECONNECT_MS] / [STALL_RECOVERY_MS] 三级处理：
+         * 先给一句话反馈，再原地重连一次自愈，最后才判死走退避重试。
          * 只挂一个看门狗，缓冲反复抖动也不会越堆越多。
          */
         fun armStallWatchdog(active: ExoPlayer) {
             if (bufferingSinceMs == 0L) bufferingSinceMs = SystemClock.elapsedRealtime()
             cancelStallWatchdog()
+            var hintShown = false
+            var reconnected = false
             val tick = object : Runnable {
                 override fun run() {
                     stallWatchdog = null
                     if (player !== active || !slotOps.isCurrent(active)) return
                     if (active.playbackState != Player.STATE_BUFFERING) return
-                    if (SystemClock.elapsedRealtime() - bufferingSinceMs < STALL_RECOVERY_MS) return
+                    val stalledMs = SystemClock.elapsedRealtime() - bufferingSinceMs
+                    if (!hintShown && stalledMs >= STALL_HINT_MS) {
+                        hintShown = true
+                        PlaybackDiag.record("缓冲提示 已连续缓冲" + stalledMs + "ms")
+                        slots.current?.let {
+                            model.onPlaybackStatus(it.video.episodeId, it.video.requestId, "缓冲中，正在重新连接")
+                        }
+                    }
+                    if (!reconnected && stalledMs >= STALL_RECONNECT_MS) {
+                        reconnected = true
+                        val here = active.currentPosition.coerceAtLeast(0)
+                        PlaybackDiag.record("缓冲自愈重连 已连续缓冲" + stalledMs + "ms pos=" + here)
+                        if (here > 0) recoverPositionMs = here
+                        recoverPlayWhenReady = active.playWhenReady
+                        runCatching { active.seekTo(active.currentMediaItemIndex.coerceAtLeast(0), here) }
+                        runCatching { active.prepare() }
+                        active.playWhenReady = recoverPlayWhenReady
+                    }
+                    if (stalledMs < STALL_RECOVERY_MS) {
+                        stallWatchdog = this
+                        mainHandler.postDelayed(this, STALL_TICK_MS)
+                        return
+                    }
                     val here = active.currentPosition.coerceAtLeast(0)
                     if (here > 0) recoverPositionMs = here
                     recoverPlayWhenReady = active.playWhenReady
+                    PlaybackDiag.record("缓冲判死 已连续缓冲" + stalledMs + "ms pos=" + here)
                     slots.current?.let {
                         model.onPlaybackStatus(it.video.episodeId, it.video.requestId, "网络中断，等待恢复")
                     }
@@ -268,7 +304,7 @@ internal fun rememberVideoPlayback(
                 }
             }
             stallWatchdog = tick
-            mainHandler.postDelayed(tick, STALL_RECOVERY_MS)
+            mainHandler.postDelayed(tick, STALL_TICK_MS)
         }
 
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -291,7 +327,7 @@ internal fun rememberVideoPlayback(
                         minBufferMs = 5_000,
                         playBufferMs = 350,
                         bufferForPlaybackAfterRebufferMs = 350,
-                        targetBufferBytes = DynamicLoadControl.PLAYER_TARGET_BUFFER_BYTES,
+                        targetBufferBytes = PlaybackTuning.playerTargetBufferBytes(context),
                     ),
                 )
                 created = active

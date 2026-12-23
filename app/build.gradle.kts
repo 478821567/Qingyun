@@ -30,6 +30,9 @@ android {
         buildConfigField("String", "UPDATE_REPOSITORY", "\"478821567/Qingyun\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://github.com/478821567/Qingyun/releases/download/ci-latest/update.json\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 只保留中文资源：Media3、Compose、Coil 等库自带的几十种语言字符串会被全量塞进 APK，
+        // 而这个 App 的界面只有中文。裁掉后安装包与 dex 之外的资源体积都能明显降下来。
+        resourceConfigurations += listOf("zh")
     }
     buildTypes {
         release {

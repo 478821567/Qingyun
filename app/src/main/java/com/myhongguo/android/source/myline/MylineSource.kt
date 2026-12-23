@@ -26,8 +26,12 @@ import java.io.File
  * 壳层只依赖 [available] / [apiFetch] / [officialFetch] 三个入口。
  */
 object MylineSource {
-    /** 官网链路自身有 6 秒单请求上限，整体预算给到 15 秒足够跑完页面 + 模型两次请求。 */
-    private const val OFFICIAL_BUDGET_MS = 15_000L
+    /**
+     * 官网链路自身有 6 秒单请求上限，整体预算给到 8 秒足够跑完页面 + 模型两次请求。
+     * 取源调度层已经并行探路并封顶整轮 12 秒，这条线路不再预留 15 秒的长尾：
+     * 官网链路慢到 8 秒还不出结果时，用户等下去也不会有更好的结果。
+     */
+    private const val OFFICIAL_BUDGET_MS = 8_000L
 
     @Volatile
     private var ready = false

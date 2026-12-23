@@ -214,6 +214,8 @@ internal class DanmakuView(
     init {
         isFocusable = false
         visibility = GONE
+        // 弹幕位图预算跟着设备内存走：低内存机直接减半，避免密集弹幕时反复 GC。
+        DanmakuBudget.attach(context)
     }
 
     fun clearActive() {

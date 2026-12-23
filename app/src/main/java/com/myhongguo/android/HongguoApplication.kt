@@ -10,6 +10,8 @@ import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.util.Config
 import com.myhongguo.android.source.MainlineState
+import com.myhongguo.android.source.PlaybackProviders
+import com.myhongguo.android.source.PrefsPlaybackHealthStore
 import com.myhongguo.android.source.myline.MylineSource
 import java.security.SecureRandom
 import com.myhongguo.android.source.myline.playback.AndroidPlaybackProfile as MylinePlaybackProfile
@@ -47,6 +49,11 @@ class HongguoApplication : Application() {
             )
         }
         initializeMylineLine(config)
+        // 取源健康度落盘：冷启动后仍知道哪条线路最近能用，第一次播放不必按登记顺序
+        // 把已失效的线路先等一轮超时。
+        PlaybackProviders.attachHealthStore(PrefsPlaybackHealthStore(this))
+        // 播放诊断：设置页里的「播放诊断」直接读这份环形记录，出问题不必连电脑抓 logcat。
+        PlaybackDiag.attach(this)
         registerActivityLifecycleCallbacks(RecommendationVisibility())
     }
 

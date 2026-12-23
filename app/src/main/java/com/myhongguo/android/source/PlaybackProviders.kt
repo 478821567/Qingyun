@@ -3,6 +3,7 @@ package com.myhongguo.android.source
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.Stream
 import com.myhongguo.android.CrashLogger
+import com.myhongguo.android.PlaybackDiag
 import com.myhongguo.android.source.myline.MylineSource
 import java.util.concurrent.ConcurrentHashMap
 
@@ -132,6 +133,10 @@ object PlaybackProviders {
      */
     private val lastSuccessAt = ConcurrentHashMap<String, Long>()
 
+    /** 健康度持久化后端；未挂载时行为与之前完全一致（只在内存里记）。 */
+    @Volatile
+    private var healthStore: PlaybackHealthStore? = null
+
     /** 进程内最近一次成功取源命中的线路，用于设置页提示「自动」实际落在哪条线路上。 */
     @Volatile
     private var lastHitId: String? = null
@@ -156,8 +161,11 @@ object PlaybackProviders {
         if (next == selected) return
         selected = next
         // 线路设置一变，上一轮的成功/失败记录就不再代表用户当前的取源意图。
-        resetHealth()
+        resetHealth(clearPersisted = true)
     }
+
+    /** 健康度记录的最长有效期：超过这个时间的成功记录不再参与优先级排序。 */
+    private const val HEALTH_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
 
     fun current(): String = selected
 
@@ -175,6 +183,40 @@ object PlaybackProviders {
     @Throws(Exception::class)
     fun fetchRouted(vid: String, quality: String, seriesId: String?): RoutedTrack {
         val order = candidates()
+        // 多线路且竞速可用时走阶梯竞速：两条线路并行探路，谁先出片用谁，
+        // 整轮封顶 PlaybackRace.TOTAL_BUDGET_MS，避免线路都慢时让用户干等近一分钟。
+        if (order.size > 1 && PlaybackRace.isEnabled()) {
+            val outcome = PlaybackRace.run(order, vid, quality, seriesId)
+            recordProbes(outcome.probes, vid, quality, seriesId)
+            val hit = outcome.hit
+            if (hit != null && hit.track != null) {
+                PlaybackRace.noteRoundSucceeded()
+                return RoutedTrack(hit.track, hit.provider.id, hit.provider.label)
+            }
+            PlaybackRace.noteRoundFailed()
+            CrashLogger.updatePlayback(
+                stage = "all-providers-failed",
+                providerId = outcome.probes.lastOrNull()?.provider?.id,
+                quality = quality,
+                videoId = vid,
+                seriesId = seriesId,
+                extra = "tried=" + order.size + " mode=race",
+            )
+            val lastFailure = outcome.lastError
+            if (lastFailure != null) throw lastFailure
+            error("没有可用的取源线路")
+        }
+        return serialRouted(order, vid, quality, seriesId)
+    }
+
+    /** 竞速被降级或只有单线路时的串行取源：逐条尝试，全部失败才抛出最后一次异常。 */
+    @Throws(Exception::class)
+    private fun serialRouted(
+        order: List<PlaybackProvider>,
+        vid: String,
+        quality: String,
+        seriesId: String?,
+    ): RoutedTrack {
         var last: Exception? = null
         // 记录最后一次失败的线路，全部失败时写进黑匣子，闪退后能直接看到是"取不到源"而不是别的。
         var lastFailedId: String? = null
@@ -183,6 +225,10 @@ object PlaybackProviders {
             try {
                 val track = provider.fetch(vid, quality, seriesId)
                 markSucceeded(provider.id)
+                PlaybackDiag.record(
+                    "取源命中 " + provider.id + " " + track.definition +
+                        " 耗时" + ((System.nanoTime() - startedAt) / 1_000_000) + "ms mode=serial"
+                )
                 // 成功命中也记一笔：闪退后能确认"当时拿到过哪个地址"，用来排除取源失败的猜测。
                 CrashLogger.updatePlayback(
                     stage = "provider-hit",
@@ -203,6 +249,9 @@ object PlaybackProviders {
                 last = failure
                 // 耗时是判断"秒失败"还是"超时失败"的关键：秒失败多为签名/风控拒绝，超时多为网络或线路不可达。
                 val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
+                PlaybackDiag.record(
+                    "取源失败 " + provider.id + " 耗时" + elapsedMs + "ms " + failure.javaClass.simpleName
+                )
                 com.hongguo.api.util.Log.error(
                     "取源失败 线路=" + provider.id + " 耗时ms=" + elapsedMs,
                     failure
@@ -229,12 +278,79 @@ object PlaybackProviders {
     }
 
     private fun markSucceeded(id: String) {
-        lastSuccessAt[id] = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        lastSuccessAt[id] = now
         lastHitId = id
+        // 落盘后冷启动仍记得哪条线路能用，不必按登记顺序把坏线路再等一轮超时。
+        healthStore?.put(id, now)
     }
 
     private fun markFailed(id: String) {
         lastSuccessAt.remove(id)
+        healthStore?.remove(id)
+    }
+
+    /**
+     * 把本轮竞速/串行探路的结果统一写进健康度与黑匣子。
+     *
+     * 竞速是并行执行的，健康度更新不能在探路子线程里做（会有并发写与顺序混乱），
+     * 因此统一回到调度线程按本轮结论落地。
+     */
+    private fun recordProbes(probes: List<RaceProbe>, vid: String, quality: String, seriesId: String?) {
+        probes.forEach { probe ->
+            val track = probe.track
+            if (track != null) {
+                markSucceeded(probe.provider.id)
+                PlaybackDiag.record(
+                    "取源命中 " + probe.provider.id + " " + track.definition +
+                        " 耗时" + probe.elapsedMs + "ms mode=race"
+                )
+                CrashLogger.updatePlayback(
+                    stage = "provider-hit",
+                    providerId = probe.provider.id,
+                    quality = quality,
+                    videoId = vid,
+                    seriesId = seriesId,
+                    url = track.url,
+                    extra = "definition=" + track.definition + " elapsedMs=" + probe.elapsedMs + " mode=race",
+                )
+            } else {
+                markFailed(probe.provider.id)
+                PlaybackDiag.record(
+                    "取源失败 " + probe.provider.id + " 耗时" + probe.elapsedMs + "ms " +
+                        (probe.error?.javaClass?.simpleName ?: "unknown") + " mode=race"
+                )
+                com.hongguo.api.util.Log.error(
+                    "取源失败 线路=" + probe.provider.id + " 耗时ms=" + probe.elapsedMs,
+                    probe.error
+                )
+                CrashLogger.updatePlayback(
+                    stage = "provider-failed",
+                    providerId = probe.provider.id,
+                    quality = quality,
+                    videoId = vid,
+                    seriesId = seriesId,
+                    extra = "elapsedMs=" + probe.elapsedMs + " err=" +
+                        (probe.error?.javaClass?.name ?: "unknown") + " mode=race",
+                )
+            }
+        }
+    }
+
+    /**
+     * 挂上健康度持久化后端（由 Application 启动时调用一次）。
+     *
+     * 只采纳 [HEALTH_MAX_AGE_MS] 内的记录：太久以前的成功记录代表不了当前的线路状态，
+     * 拿它排优先级反而会把用户引到一条已经坏掉的线路上。
+     */
+    internal fun attachHealthStore(store: PlaybackHealthStore?) {
+        healthStore = store
+        val stored = store?.readAll().orEmpty()
+        val now = System.currentTimeMillis()
+        val fresh = stored.filterValues { now - it <= HEALTH_MAX_AGE_MS }
+        lastSuccessAt.clear()
+        lastSuccessAt.putAll(fresh)
+        lastHitId = null
     }
 
     /** 进程内最近一次成功命中的线路 id；本次进程还没有成功取源过时为 null。 */
@@ -245,9 +361,13 @@ object PlaybackProviders {
         lastHitId?.let { id -> registry.firstOrNull { it.id == id }?.label }
 
     /** 清空健康度与命中记录，测试和用户手动重置时使用。 */
-    fun resetHealth() {
+    fun resetHealth(clearPersisted: Boolean = false) {
         lastSuccessAt.clear()
         lastHitId = null
+        if (clearPersisted) {
+            val store = healthStore ?: return
+            store.readAll().keys.forEach { store.remove(it) }
+        }
     }
 
     private fun candidates(): List<PlaybackProvider> {

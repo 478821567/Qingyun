@@ -188,7 +188,7 @@ internal fun rememberFeedPreview(
                 minBufferMs = 3_000,
                 playBufferMs = 500,
                 bufferForPlaybackAfterRebufferMs = 1_000,
-                targetBufferBytes = DynamicLoadControl.PLAYER_TARGET_BUFFER_BYTES,
+                targetBufferBytes = PlaybackTuning.playerTargetBufferBytes(context),
                 initialCapUs = PREVIEW_FORWARD_CAP_US,
             )
             val created = try {

@@ -285,9 +285,16 @@ internal fun VideoPlaybackProgressEffect(scope: VideoPlaybackEffectScope) {
                     lastSavedAt = now
                 }
             }
-            // 暂停、后台听剧时画面不动，1s 一醒即可；缓冲中恰恰需要高频刷新状态，不能按静止处理。
+            // 暂停、后台听剧时画面不动，1.5s 一醒即可；缓冲中恰恰需要高频刷新状态，不能按静止处理。
+            // 正常播放 500ms 一次：进度条与时间显示都是秒级，350ms 的多余唤醒在整个播放周期里
+            // 累积成可观的耗电，而用户看不出差别。换集前 6 秒的 350ms 预取窗口不受影响（见上）。
             val ui = callbacks.ui.value
-            delay(if (ui.isPlaying || ui.isBuffering) 350L else 1_000L)
+            val heartbeatMs = when {
+                ui.isBuffering -> 350L
+                ui.isPlaying -> 500L
+                else -> 1_500L
+            }
+            delay(heartbeatMs)
         }
     }
 }
