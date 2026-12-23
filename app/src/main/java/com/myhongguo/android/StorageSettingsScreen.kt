@@ -63,7 +63,21 @@ internal fun StorageSettingsScreen(
     var loading by remember { mutableStateOf(true) }
     var clearing by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var feedbackTick by remember { mutableStateOf(0) }
     var measureTick by remember { mutableStateOf(0) }
+
+    // 把操作结果写进提示条：feedback 非空时顶替常驻文案，FEEDBACK_VISIBLE_MS 后自动回落。
+    fun notify(message: String) {
+        feedback = message
+        feedbackTick++
+    }
+
+    LaunchedEffect(feedbackTick) {
+        if (feedbackTick > 0) {
+            delay(FEEDBACK_VISIBLE_MS)
+            feedback = null
+        }
+    }
 
     // 进入页面、回到前台、更新包下载状态变化时都重新测量，避免停留期间一直显示旧数值。
     LaunchedEffect(measureTick, updateState.downloading) {
@@ -77,7 +91,7 @@ internal fun StorageSettingsScreen(
     fun clearSingle(category: CacheCategory, label: String) {
         if (clearing) return
         if (category == CacheCategory.UPDATES && updateState.downloading) {
-            feedback = "更新包正在下载中，暂不可清理"
+            notify("更新包正在下载中，暂不可清理")
             return
         }
         val before = when (category) {
@@ -86,7 +100,7 @@ internal fun StorageSettingsScreen(
             CacheCategory.UPDATES -> snapshot.updatesBytes
         }
         if (before <= 0L) {
-            feedback = "$label 暂无可清理内容"
+            notify("$label 暂无可清理内容")
             return
         }
         clearing = true
@@ -101,10 +115,10 @@ internal fun StorageSettingsScreen(
                 CacheCategory.IMAGE -> snapshot.imageBytes
                 CacheCategory.UPDATES -> snapshot.updatesBytes
             }
-            feedback = if (remaining > 0L) {
-                "$label 已清理，仍有 ${CacheStorage.formatBytes(remaining)} 在使用中"
+            if (remaining > 0L) {
+                notify("$label 已清理，仍有 ${CacheStorage.formatBytes(remaining)} 在使用中")
             } else {
-                "已清理$label（释放 ${CacheStorage.formatBytes(before)}）"
+                notify("已清理$label（释放 ${CacheStorage.formatBytes(before)}）")
             }
             clearing = false
         }
@@ -113,7 +127,7 @@ internal fun StorageSettingsScreen(
     fun clearAll() {
         if (clearing) return
         if (snapshot.totalBytes <= 0L) {
-            feedback = "暂无可清理的缓存"
+            notify("暂无可清理的缓存")
             return
         }
         val before = snapshot.totalBytes
@@ -124,8 +138,11 @@ internal fun StorageSettingsScreen(
             if (allowUpdates) updateModel.clearDownloadedFile()
             DanmakuEmojiPack.invalidate()
             val freed = (before - snapshot.totalBytes).coerceAtLeast(0L)
-            feedback = if (allowUpdates) "已清理全部缓存（释放 ${CacheStorage.formatBytes(freed)}）"
-            else "已清理视频与图片缓存，正在下载的更新包已跳过"
+            if (allowUpdates) {
+                notify("已清理全部缓存（释放 ${CacheStorage.formatBytes(freed)}）")
+            } else {
+                notify("已清理视频与图片缓存，正在下载的更新包已跳过")
+            }
             clearing = false
         }
     }
@@ -267,20 +284,24 @@ internal fun StorageSettingsScreen(
                     }
                 }
 
-                feedback?.let { message ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = StatusOkSoft,
-                        modifier = Modifier.fillMaxWidth(),
+                // 常驻提示条：无操作时说明「不会登出」，有操作时临时替换成操作结果后自动回落。
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = StatusOkSoft,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(AppIconsMedia.VerifiedUser, null, Modifier.size(16.dp), tint = StatusOk)
-                            Text(message, color = StatusOk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        }
+                        Icon(AppIconsMedia.VerifiedUser, null, Modifier.size(16.dp), tint = StatusOk)
+                        Text(
+                            text = feedback ?: STORAGE_KEEP_LOGIN_HINT,
+                            color = StatusOk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
                     }
                 }
             }
@@ -346,7 +367,7 @@ internal fun StorageSettingsScreen(
             ) {
                 Text("崩溃诊断日志", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "应用闪退时自动记录的堆栈和当时的播放上下文，仅保存在本机，导出后可发给开发者排查。",
+                    text = "应用崩溃闪退后可导出日志发给开发者排查",
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 19.sp,
@@ -364,7 +385,7 @@ internal fun StorageSettingsScreen(
                             scope.launch {
                                 val text = CrashLogger.exportText(context)
                                 if (text.isBlank()) {
-                                    feedback = "暂无崩溃记录，说明最近没有闪退过"
+                                    notify("暂无崩溃记录，说明最近没有闪退过")
                                 } else {
                                     val stamp = java.text.SimpleDateFormat(
                                         "yyyyMMdd-HHmmss",
@@ -378,7 +399,11 @@ internal fun StorageSettingsScreen(
                                         target.writeText(text)
                                         true
                                     }.getOrDefault(false)
-                                    feedback = if (ok) "已导出到 ${target.absolutePath}" else "导出失败，请重试"
+                                    if (ok) {
+                                        notify("已导出崩溃日志到 ${target.name}")
+                                    } else {
+                                        notify("导出失败，请重试")
+                                    }
                                 }
                                 exportingCrash = false
                             }
@@ -401,33 +426,7 @@ internal fun StorageSettingsScreen(
                 }
             }
         }
-        PlaybackDiagnosticsCard()
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, RoundedCornerShape(18.dp)),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    AppIconsMedia.VerifiedUser,
-                    null,
-                    Modifier.padding(top = 1.dp).size(16.dp),
-                    tint = StatusOk,
-                )
-                Text(
-                    text = "清理缓存仅删除临时播放与图片文件，不会移除登录状态、收藏与观看记录。",
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 19.sp,
-                )
-            }
-        }
+        PlaybackDiagnosticsCard(onFeedback = { notify(it) })
     }
 }
 
@@ -491,19 +490,13 @@ private fun CacheItemRow(
  * 用户反馈"某集一直转圈"时，这里能直接看到是哪条线路、耗时多少、失败类型是什么，
  * 不必再让用户连电脑抓 logcat。界面只展示最近 [DIAG_VISIBLE_ROWS] 条，
  * 完整记录通过「复制」一次性写入剪贴板，条数与 [DIAG_TOTAL_ROWS] 一致。
+ * 复制 / 刷新 / 清空的结果统一交给 [onFeedback] 显示在页面顶部提示条上。
  */
 @Composable
-private fun PlaybackDiagnosticsCard() {
+private fun PlaybackDiagnosticsCard(onFeedback: (String) -> Unit) {
     val context = LocalContext.current
     val cardShape = RoundedCornerShape(22.dp)
     var entries by remember { mutableStateOf(PlaybackDiag.recent(DIAG_VISIBLE_ROWS)) }
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(1600)
-            copied = false
-        }
-    }
     Surface(
         shape = cardShape,
         color = CardSurface,
@@ -529,38 +522,29 @@ private fun PlaybackDiagnosticsCard() {
                 ) {
                     Text("播放诊断", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "显示最近 $DIAG_VISIBLE_ROWS 条，" +
-                            "复制可导出全部 $DIAG_TOTAL_ROWS 条取源与重连记录",
+                        text = "显示最近${DIAG_VISIBLE_ROWS}条的取源与重连记录",
                         color = Muted,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                     )
                 }
                 Text(
-                    text = "刷新",
-                    color = AccentInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .testTag("settings_diag_refresh")
-                        .clickable { entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS) },
-                )
-                Text(
-                    text = if (copied) "已复制" else "复制",
+                    text = "复制",
                     color = AccentInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .testTag("settings_diag_copy")
                         .clickable {
-                            val text = PlaybackDiag.recent(DIAG_TOTAL_ROWS).joinToString("\n")
+                            val rows = PlaybackDiag.recent(DIAG_TOTAL_ROWS)
+                            val text = rows.joinToString("\n")
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             if (clipboard != null && text.isNotBlank()) {
                                 clipboard.setPrimaryClip(ClipData.newPlainText("播放诊断", text))
-                                copied = true
+                                onFeedback("已复制${rows.size}条诊断记录")
                             } else {
-                                copied = false
+                                onFeedback("暂无可复制的诊断记录")
                             }
                         },
                 )
@@ -573,6 +557,18 @@ private fun PlaybackDiagnosticsCard() {
                         .clickable {
                             PlaybackDiag.clear()
                             entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS)
+                            onFeedback("已清空播放诊断记录")
+                        },
+                )
+                Text(
+                    text = "刷新",
+                    color = Muted,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .testTag("settings_diag_refresh")
+                        .clickable {
+                            entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS)
+                            onFeedback("已刷新播放诊断记录")
                         },
                 )
             }
@@ -588,7 +584,13 @@ private fun PlaybackDiagnosticsCard() {
 }
 
 /** 界面只展示最近这些条，够判断「刚才一次播放走的哪条线路」即可，同时避免卡片撑高。 */
-private const val DIAG_VISIBLE_ROWS = 4
+private const val DIAG_VISIBLE_ROWS = 2
 
 /** 复制导出的条数，与 PlaybackDiag 环形缓存的 60 条上限保持一致。 */
 private const val DIAG_TOTAL_ROWS = 60
+
+/** 提示条常驻文案：说明清理不会影响登录态，避免用户担心被登出。 */
+private const val STORAGE_KEEP_LOGIN_HINT = "清理仅删除临时缓存，不移除登录状态"
+
+/** 操作反馈在提示条上停留的时长，之后回落为常驻文案。 */
+private const val FEEDBACK_VISIBLE_MS = 2600L
