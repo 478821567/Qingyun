@@ -284,7 +284,7 @@ internal fun BoxScope.EpisodePlayerOverlays(
                     enabled = !favoriteBusy && active,
                     onClick = { model.toggleFavorite(card) },
                 )
-                if (!state.offlinePlayback) PlayerRailAction(
+                PlayerRailAction(
                     text = formatRailCount(currentEpisodeCommentCount, "评论"),
                     icon = AppIconsMedia.Comment,
                     label = "本集评论",

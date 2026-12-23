@@ -34,8 +34,6 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun MyMainMenuCard(
     updateState: UpdateUiState,
-    downloadStatus: String?,
-    onDownloads: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
     onQuickUpdate: () -> Unit,

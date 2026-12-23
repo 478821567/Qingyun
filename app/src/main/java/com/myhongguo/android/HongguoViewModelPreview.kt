@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** 最近观看预览、睡眠定时与下载播放相关的 ViewModel 行为。 */
+/** 最近观看预览与睡眠定时相关的 ViewModel 行为。 */
 internal fun HongguoViewModel.rememberRecentFeedPreview(
     card: DramaCard, ownerId: String?, quality: String, detail: DramaDetail?, video: PreparedVideo,
     positionMs: Long, resumeAtStart: LibraryEntry?, feedKey: String, switchedCard: Boolean,
@@ -214,8 +214,7 @@ internal fun HongguoViewModel.togglePlaybackSpeedLock(requestId: Long) {
 /** Stores every danmaku preference at once; values are clamped before they reach disk. */
 
 internal suspend fun HongguoViewModel.preparePreviewSource(episode: Episode, seriesId: String, quality: String): PreparedVideo =
-    completedDownload(seriesId, episode.id)?.let { downloadManager.verifiedVideo(it) }
-        ?: repository.prepare(episode, seriesId, allowFallback = false, quality = quality) { _, _, _ -> }
+    repository.prepare(episode, seriesId, allowFallback = false, quality = quality) { _, _, _ -> }
 
 internal suspend fun HongguoViewModel.takePreloadedPreview(
     card: DramaCard, resume: LibraryEntry?, quality: String,
@@ -292,13 +291,4 @@ internal fun HongguoViewModel.openFromPreview(
     }
     openDramaInternal(card, entry, autoPlay = true, returnsToDetail = false, fromImmersiveFeed = fromImmersiveFeed,
         immersiveMedia = media)
-}
-
-internal fun HongguoViewModel.playDownload(download: OfflineDownload) {
-    if (download.state != DownloadState.COMPLETED) return
-    val detail = downloadManager.downloads.value.lastOrNull { record ->
-        record.series.id == download.series.id && record.series.episodes.any { it.id == download.episode.id }
-    }?.series ?: download.series
-    val selected = detail.episodes.indexOfFirst { it.id == download.episode.id }
-    if (selected >= 0) openPreparedDrama(cardFor(detail), detail, selected, downloadId = download.id)
 }

@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  * 取源线路抽象：把「如何拿到某一集的播放轨道」与播放壳解耦。
  *
  * 播放壳只依赖本接口，不再直接引用 AppSource，因此新增上游线路时
- * 只需要实现本接口并登记到 [PlaybackProviders]，播放器、弹幕、下载、
+ * 只需要实现本接口并登记到 [PlaybackProviders]，播放器、弹幕、
  * 续播等壳层逻辑完全不动。
  *
  * 轨道契约见 [Stream.VideoTrack]：url / backupUrls / spadeA / contentKey /

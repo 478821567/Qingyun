@@ -115,8 +115,6 @@ data class PlaybackUiState(
     val firstFrameRendered: Boolean = false,
     val resumePositionMs: Long = 0,
     val playerOpen: Boolean = false,
-    val offlinePlayback: Boolean = false,
-    val activeDownloadId: String? = null,
     /** True when the latest episode change came from automatic连播 rather than a manual swipe or picker choice. */
     val lastTransitionAutomatic: Boolean = false,
     val episodeTransitionToken: Long = 0,
@@ -124,7 +122,7 @@ data class PlaybackUiState(
     val detailReturnsToPlayer: Boolean = false,
     /** Whether closing the player returns to the detail page (false when launched directly from feed/continue-watching). */
     val playerReturnsToDetail: Boolean = true,
-    /** 播放中退出时回退到首页推荐；只对首页以外入口（历史/收藏/搜索/下载等）直接开播生效，默认关闭。 */
+    /** 播放中退出时回退到首页推荐；只对首页以外入口（历史/收藏/搜索等）直接开播生效，默认关闭。 */
     val exitPlaybackToHome: Boolean = false,
     val resumePlayWhenReady: Boolean = true,
 )
@@ -160,8 +158,6 @@ data class HongguoUiState(
     val firstFrameRendered get() = playback.firstFrameRendered
     val resumePositionMs get() = playback.resumePositionMs
     val playerOpen get() = playback.playerOpen
-    val offlinePlayback get() = playback.offlinePlayback
-    val activeDownloadId get() = playback.activeDownloadId
     val lastTransitionAutomatic get() = playback.lastTransitionAutomatic
     val episodeTransitionToken get() = playback.episodeTransitionToken
     val detailReturnsToPlayer get() = playback.detailReturnsToPlayer

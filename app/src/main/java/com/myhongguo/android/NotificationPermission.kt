@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.SharedFlow
  * 通知权限的单一入口。
  *
  * 播放保活由 [BackgroundPlaybackService] 的前台服务与 WakeLock 承担，通知权限只决定
- * 通知栏/锁屏播控、离线下载与版本更新提示能不能显示。所以这里不在冷启动时弹系统框，
- * 只在真正需要通知的入口（开启后台播放、首次离线下载）发出请求，由 Activity 侧先给出
+ * 通知栏/锁屏播控与版本更新提示能不能显示。所以这里不在冷启动时弹系统框，
+ * 只在真正需要通知的入口（开启后台播放）发出请求，由 Activity 侧先给出
  * App 内说明，再决定是否拉起系统权限对话框。
  */
 object NotificationPermission {

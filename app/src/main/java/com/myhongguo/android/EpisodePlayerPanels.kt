@@ -141,7 +141,6 @@ internal fun BoxScope.EpisodePlayerPanels(
     pip: PlayerPictureInPicture,
     holdSpeed: Float,
     following: FollowingEntry?,
-    downloadedEpisodeIds: Set<String>,
     toggleFollowing: (() -> Unit)?,
     applyQualitySelection: (String) -> Unit,
     playerOrigin: Offset,
@@ -160,7 +159,6 @@ internal fun BoxScope.EpisodePlayerPanels(
     showDanmakuState: MutableState<Boolean>,
     showMoreState: MutableState<Boolean>,
     moreSubviewState: MutableState<PlayerMoreSubview>,
-    showDownloadPickerState: MutableState<Boolean>,
     cleanScreenState: MutableState<Boolean>,
     controlLevelState: MutableFloatState,
     levelControlState: MutableState<PlayerLevelControl?>,
@@ -177,7 +175,6 @@ internal fun BoxScope.EpisodePlayerPanels(
     var showDanmaku by showDanmakuState
     var showMore by showMoreState
     var moreSubview by moreSubviewState
-    var showDownloadPicker by showDownloadPickerState
     var cleanScreen by cleanScreenState
     var controlLevel by controlLevelState
     var levelControl by levelControlState
@@ -201,7 +198,7 @@ internal fun BoxScope.EpisodePlayerPanels(
     }
 
     PlayerSidePanel(visible = landscape && showEpisodes, onDismiss = { showEpisodes = false }, tag = "player_episode_panel") {
-        EpisodeChooser(detail, selected, Modifier.weight(1f), downloadedEpisodeIds = downloadedEpisodeIds,
+        EpisodeChooser(detail, selected, Modifier.weight(1f),
             following = following != null, onToggleFollowing = toggleFollowing,
             newAfter = following?.baseline) { index ->
             showEpisodes = false
@@ -242,8 +239,6 @@ internal fun BoxScope.EpisodePlayerPanels(
             onSleepTimerCustomClock = { h, m -> model.setSleepTimerCustomClock(h, m) },
             onSleepTimerFinishEpisodeChange = { model.setSleepTimerFinishCurrentEpisode(it) },
             onChangeDanmaku = model::setDanmaku,
-            downloadedCount = downloadedEpisodeIds.size,
-            onOpenDownload = { showDownloadPicker = true },
             onDismiss = { showMore = false; moreSubview = PlayerMoreSubview.MAIN },
         )
     }

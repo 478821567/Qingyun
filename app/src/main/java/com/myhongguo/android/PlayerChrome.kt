@@ -248,8 +248,7 @@ internal fun PlayerEpisodeRanges(episodes: List<Episode>, selected: Int, grid: L
  */
 @Composable
 internal fun EpisodeChooser(detail: DramaDetail, selected: Int, modifier: Modifier = Modifier, maxGridHeight: Dp? = null,
-                           downloadedEpisodeIds: Set<String> = emptySet(),
-                           following: Boolean = false,
+                                                  following: Boolean = false,
                            onToggleFollowing: (() -> Unit)? = null,
                            newAfter: Int? = null,
                            onChoose: (Int) -> Unit) {
@@ -262,9 +261,8 @@ internal fun EpisodeChooser(detail: DramaDetail, selected: Int, modifier: Modifi
                 FollowSeriesButton(detail, following, onToggleFollowing)
             }
         }
-        val cachedNote = if (downloadedEpisodeIds.isNotEmpty()) " · 已缓存 ${downloadedEpisodeIds.size} 集" else ""
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("${detail.episodeCountLabel()} · 当前第 ${detail.episodes[selected].index} 集$cachedNote",
+            Text("${detail.episodeCountLabel()} · 当前第 ${detail.episodes[selected].index} 集",
                 color = Color.White.copy(alpha = .65f), fontSize = 12.sp)
             if (detail.serializing == true && detail.updateFrequency.isNotBlank()) {
                 Text(detail.updateFrequency, color = Color.White.copy(alpha = .8f), fontSize = 12.sp,
@@ -278,18 +276,13 @@ internal fun EpisodeChooser(detail: DramaDetail, selected: Int, modifier: Modifi
                 .fillMaxWidth().testTag("player_episode_list"),
             horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             itemsIndexed(detail.episodes, key = { _, episode -> episode.id }) { index, episode ->
-                val isCached = episode.id in downloadedEpisodeIds
                 val newEpisode = following && newAfter != null && episode.index > newAfter
                 val playing = index == selected
                 Surface(color = if (playing) Orange else Color.White.copy(alpha = .08f), shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.height(44.dp).testTag("player_episode_$index")
                         .semantics {
                             this.selected = playing
-                            when {
-                                newEpisode && isCached -> stateDescription = "新集，已缓存"
-                                newEpisode -> stateDescription = "新集"
-                                isCached -> stateDescription = "已缓存"
-                            }
+                            if (newEpisode) stateDescription = "新集"
                         }
                         .clip(RoundedCornerShape(11.dp)).clickable { onChoose(index) }) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -298,17 +291,7 @@ internal fun EpisodeChooser(detail: DramaDetail, selected: Int, modifier: Modifi
                             Box(Modifier.align(Alignment.TopStart).padding(4.dp).size(6.dp)
                                 .clip(CircleShape).background(if (playing) Color.White else Orange))
                         }
-                        if (isCached) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (playing) Color.White else StatusOk)
-                            )
-                        }
-                    }
+                                            }
                 }
             }
         }

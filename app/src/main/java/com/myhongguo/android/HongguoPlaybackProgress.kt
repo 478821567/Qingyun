@@ -6,8 +6,7 @@ import kotlinx.coroutines.launch
 
 internal fun HongguoViewModel.setPlaybackQuality(quality: String, positionMs: Long, playWhenReady: Boolean) {
     val current = state.value
-    val canSwitch = !current.offlinePlayback &&
-        quality in PlaybackQualities &&
+    val canSwitch = quality in PlaybackQualities &&
         quality != current.settings.playbackQuality &&
         current.playerOpen
     if (!canSwitch) return
@@ -86,7 +85,7 @@ internal fun HongguoViewModel.savePosition(episodeId: String, positionMs: Long, 
         if (isPeriodicSaveDue(playback.lastCheckpointAt, now, PERIODIC_CHECKPOINT_INTERVAL_MS)) {
             playback.lastCheckpointAt = now
         }
-        if (!playback.offline && isPeriodicSaveDue(playback.lastCloudReportAt, now, PERIODIC_CLOUD_REPORT_INTERVAL_MS)) {
+        if (isPeriodicSaveDue(playback.lastCloudReportAt, now, PERIODIC_CLOUD_REPORT_INTERVAL_MS)) {
             playback.lastCloudReportAt = now
             accounts.reportProgress(
                 entry.copy(positionMs = position, completed = false, updatedAt = now),
@@ -101,7 +100,7 @@ internal fun HongguoViewModel.savePosition(episodeId: String, positionMs: Long, 
     libraryPersistence.launch {
         playback.store.updatePosition(entry.card, episodeId, entry.episodeIndex, position, completed)
     }
-    if (!playback.offline && (!completed || playback.durationMs > 0)) {
+    if (!completed || playback.durationMs > 0) {
         playback.lastCloudReportAt = now
         accounts.reportProgress(
             entry.copy(positionMs = position, completed = completed, updatedAt = now),

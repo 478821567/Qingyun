@@ -18,9 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 /**
- * Portrait-only bottom sheets of the player: episode chooser, danmaku settings, the "more" drawer and
- * the download picker. Landscape uses the side panels instead, so every sheet here is gated on
- * `!landscape` exactly like the inline version it replaces.
+ * Portrait-only bottom sheets of the player: episode chooser, danmaku settings and the "more" drawer.
+ * Landscape uses the side panels instead, so every sheet here is gated on `!landscape` exactly like
+ * the inline version it replaces.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,11 +39,8 @@ internal fun EpisodePortraitSheets(
     onShowMoreChange: (Boolean) -> Unit,
     moreSubview: PlayerMoreSubview,
     onMoreSubviewChange: (PlayerMoreSubview) -> Unit,
-    showDownloadPicker: Boolean,
-    onShowDownloadPickerChange: (Boolean) -> Unit,
     following: FollowingEntry?,
     toggleFollowing: (() -> Unit)?,
-    downloadedEpisodeIds: Set<String>,
     holdSpeed: Float,
     pip: PlayerPictureInPicture,
     hasVideo: Boolean,
@@ -61,7 +58,7 @@ internal fun EpisodePortraitSheets(
         ModalBottomSheet(onDismissRequest = { onShowEpisodesChange(false) }, containerColor = PlayerPanelColor, contentColor = Color.White) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
                 EpisodeChooser(detail, selected, maxGridHeight = (LocalConfiguration.current.screenHeightDp * .52f).dp,
-                    downloadedEpisodeIds = downloadedEpisodeIds, following = following != null,
+                    following = following != null,
                     onToggleFollowing = toggleFollowing, newAfter = following?.baseline) { index ->
                     onShowEpisodesChange(false)
                     model.playEpisode(index)
@@ -124,27 +121,10 @@ internal fun EpisodePortraitSheets(
                     onSleepTimerCustomClock = { h, m -> model.setSleepTimerCustomClock(h, m) },
                     onSleepTimerFinishEpisodeChange = { model.setSleepTimerFinishCurrentEpisode(it) },
                     onChangeDanmaku = model::setDanmaku,
-                    downloadedCount = downloadedEpisodeIds.size,
-                    onOpenDownload = { onShowDownloadPickerChange(true) },
                     onDismiss = dismissMore,
                 )
                 Spacer(Modifier.height(16.dp))
             }
         }
-    }
-
-    if (showDownloadPicker && active) {
-        DownloadEpisodePicker(
-            detail = detail,
-            quality = state.settings.playbackQuality,
-            manager = model.downloadManager,
-            currentEpisodeIndex = selected,
-            onOpenManager = {
-                onShowDownloadPickerChange(false)
-                model.closePlayer()
-                model.openDownloadManager()
-            },
-            onDismiss = { onShowDownloadPickerChange(false) },
-        )
     }
 }

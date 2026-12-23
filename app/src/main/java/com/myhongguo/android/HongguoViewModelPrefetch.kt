@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal fun HongguoViewModel.canPreloadNext(current: HongguoUiState): Boolean =
-    current.playerOpen && !current.offlinePlayback && (playerForeground || current.settings.backgroundPlayback) &&
+    current.playerOpen && (playerForeground || current.settings.backgroundPlayback) &&
         current.settings.autoPlayNext && !current.settings.sleepTimer.blocksAutoAdvance && current.playbackError == null
 
 internal fun HongguoViewModel.prefetchNext() {
@@ -24,9 +24,7 @@ internal fun HongguoViewModel.prefetchNext() {
     nextPreload = preload
     preload.start(viewModelScope,
         prepare = {
-            val local = completedDownload(detail.id, episode.id)
-            local?.let { downloadManager.verifiedVideo(it) }
-                ?: repository.prepare(episode, detail.id, allowFallback = false, quality = current.settings.playbackQuality) { _, _, _ -> }
+            repository.prepare(episode, detail.id, allowFallback = false, quality = current.settings.playbackQuality) { _, _, _ -> }
         },
         warm = repository::warmNext,
         onReady = { prepared -> acceptPreloadedNext(requestId, episode.id, preload, prepared) },
@@ -159,51 +157,13 @@ internal fun HongguoViewModel.releaseVideo(video: PreparedVideo?) {
 internal fun HongguoViewModel.nextEpisode() {
     val current = state.value
     val detail = current.series.detail ?: return
-    if (current.offlinePlayback) {
-        val target = nextDownloadedPosition(detail, current.episodePosition)
-        if (target != null) {
-            if (target > current.episodePosition + 1) {
-                showPlayerNotice("已跳过未下载剧集，播放第 ${detail.episodes[target].index} 集")
-            }
-            playEpisode(target)
-        } else {
-            showPlayerNotice("后续暂无已下载剧集")
-        }
-        return
-    }
     if (current.episodePosition < detail.episodes.lastIndex) playEpisode(current.episodePosition + 1)
 }
 
 internal fun HongguoViewModel.previousEpisode() {
     val current = state.value
     val detail = current.series.detail ?: return
-    if (current.offlinePlayback) {
-        val target = previousDownloadedPosition(detail, current.episodePosition)
-        if (target != null) {
-            if (target < current.episodePosition - 1) {
-                showPlayerNotice("已跳过未下载剧集，播放第 ${detail.episodes[target].index} 集")
-            }
-            playEpisode(target)
-        } else {
-            showPlayerNotice("前面暂无已下载剧集")
-        }
-        return
-    }
     if (current.episodePosition > 0) playEpisode(current.episodePosition - 1)
-}
-
-internal fun HongguoViewModel.nextDownloadedPosition(detail: DramaDetail, fromPosition: Int): Int? {
-    for (i in (fromPosition + 1)..detail.episodes.lastIndex) {
-        if (completedDownload(detail.id, detail.episodes[i].id) != null) return i
-    }
-    return null
-}
-
-internal fun HongguoViewModel.previousDownloadedPosition(detail: DramaDetail, fromPosition: Int): Int? {
-    for (i in (fromPosition - 1) downTo 0) {
-        if (completedDownload(detail.id, detail.episodes[i].id) != null) return i
-    }
-    return null
 }
 
 internal fun HongguoViewModel.isCurrentVideo(episodeId: String, requestId: Long): Boolean =

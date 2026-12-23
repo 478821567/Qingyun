@@ -24,9 +24,9 @@ internal fun AnimatedContentTransitionScope<String>.pageTransition(from: String,
         key.startsWith("detail_") -> 3
         key == "tab_${AppTab.THEME_STYLE.name}" || key == "tab_${AppTab.PLAYBACK_SETTINGS.name}" ||
             key == "tab_${AppTab.ACCOUNT_SETTINGS.name}" || key == "tab_${AppTab.STORAGE_SETTINGS.name}" ||
-            key == "tab_${AppTab.DOWNLOAD_SETTINGS.name}" || key == "tab_${AppTab.ACCOUNT.name}" -> 2
+            key == "tab_${AppTab.ACCOUNT.name}" -> 2
         key == "tab_${AppTab.SEARCH.name}" || key == "tab_${AppTab.RANK.name}" ||
-            key == "tab_${AppTab.NEW_DRAMA_CALENDAR.name}" || key == "tab_${AppTab.DOWNLOADS.name}" ||
+            key == "tab_${AppTab.NEW_DRAMA_CALENDAR.name}" ||
             key == "tab_${AppTab.SETTINGS.name}" || key == "tab_${AppTab.ABOUT.name}" ||
             key == "tab_${AppTab.PLAY_HISTORY.name}" || key == "tab_${AppTab.LOCAL_FAVORITES.name}" -> 1
         else -> 0
@@ -54,11 +54,11 @@ internal fun drawsUnderStatusBar(key: String): Boolean =
 internal fun NotificationRationaleDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("开启通知，播控与下载进度更直观") },
+        title = { Text("开启通知，播控更直观") },
         text = {
             Text(
                 "后台播放（息屏听剧）不依赖通知权限。开启通知后，锁屏和通知栏才能显示播放控制，" +
-                    "离线下载与版本更新进度也会推送提醒。",
+                    "版本更新进度也会推送提醒。",
             )
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text("去开启") } },

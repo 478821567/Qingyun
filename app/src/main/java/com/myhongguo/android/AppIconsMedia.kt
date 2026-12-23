@@ -307,29 +307,6 @@ internal object AppIconsMedia {
         }
     }
 
-    val Download: ImageVector by lazy {
-        icon("Download") {
-            strokePath {
-                moveTo(12f, 4.2f); lineTo(12f, 14.6f)
-                moveTo(8.3f, 11.1f); lineTo(12f, 14.8f); lineTo(15.7f, 11.1f)
-                moveTo(4.8f, 16.4f); lineTo(4.8f, 18.0f)
-                arcTo(2.0f, 2.0f, 0f, false, false, 6.8f, 20.0f)
-                lineTo(17.2f, 20.0f)
-                arcTo(2.0f, 2.0f, 0f, false, false, 19.2f, 18.0f)
-                lineTo(19.2f, 16.4f)
-            }
-        }
-    }
-
-    val DownloadDone: ImageVector by lazy {
-        icon("DownloadDone") {
-            strokePath {
-                moveTo(5.6f, 11.4f); lineTo(9.8f, 15.4f); lineTo(18.4f, 6.8f)
-                moveTo(5.0f, 19.2f); lineTo(19.0f, 19.2f)
-            }
-        }
-    }
-
     val Folder: ImageVector by lazy {
         icon("Folder") {
             strokePath {

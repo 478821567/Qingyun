@@ -59,20 +59,6 @@ internal fun HongguoViewModel.onPlaybackEnded(episodeId: String, requestId: Long
         return
     }
     val detail = current.series.detail ?: return
-    if (current.offlinePlayback) {
-        val target = nextDownloadedPosition(detail, current.episodePosition)
-        when {
-            target == null -> showPlayerNotice("已播完所有已下载剧集")
-            current.settings.autoPlayNext -> {
-                if (target > current.episodePosition + 1) {
-                    showPlayerNotice("已跳过未下载剧集，继续播放第 ${detail.episodes[target].index} 集")
-                }
-                playEpisode(target, automatic = true)
-            }
-            else -> onPlaybackStatus(episodeId, requestId, "本集已播完，上滑观看下一集")
-        }
-        return
-    }
     val nextEpisode = detail.episodes.getOrNull(current.episodePosition + 1)
     if (nextEpisode != null) {
         if (current.settings.autoPlayNext) playEpisode(current.episodePosition + 1, automatic = true)

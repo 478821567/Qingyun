@@ -78,18 +78,9 @@ internal fun MyScreen(
             onHistory = model::openPlayHistory,
         )
     }
-    val downloadSummary by model.downloadManager.summary.collectAsStateWithLifecycle()
-    val downloadStatus = when {
-        downloadSummary.inProgressCount > 0 -> "下载中 ${downloadSummary.inProgressCount}"
-        downloadSummary.pausedCount > 0 -> "已暂停 ${downloadSummary.pausedCount}"
-        downloadSummary.completedCount > 0 -> "已下 ${downloadSummary.completedCount} 集"
-        else -> null
-    }
     val menu: @Composable (Modifier) -> Unit = { menuModifier ->
         MyMainMenuCard(
             updateState = updateState,
-            downloadStatus = downloadStatus,
-            onDownloads = model::openDownloadManager,
             onSettings = openSettings,
             onAbout = openAbout,
             onQuickUpdate = updateModel::checkForUpdates,

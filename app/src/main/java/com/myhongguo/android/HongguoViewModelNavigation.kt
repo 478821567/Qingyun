@@ -37,21 +37,6 @@ internal fun HongguoViewModel.closeAccountSettings() = navigate(accountSettingsO
 
 internal fun HongguoViewModel.closeStorageSettings() = navigate(storageSettingsOrigin, rememberOrigin = false)
 
-internal fun HongguoViewModel.openDownloadManager() = selectTab(AppTab.DOWNLOADS)
-
-internal fun HongguoViewModel.openDownloadManagerFromNotification() {
-    // 通知栏直达下载管理：退出播放后马上跳下载页，别先绕一次首页推荐。
-    if (state.value.playerOpen) closePlayer(fallBackToHome = false)
-    if (state.value.series.selectedCard != null) closeDetail()
-    selectTab(AppTab.DOWNLOADS)
-}
-
-internal fun HongguoViewModel.closeDownloadManager() = navigate(downloadsOrigin, rememberOrigin = false)
-
-internal fun HongguoViewModel.openDownloadSettings() = selectTab(AppTab.DOWNLOAD_SETTINGS)
-
-internal fun HongguoViewModel.closeDownloadSettings() = navigate(downloadSettingsOrigin, rememberOrigin = false)
-
 internal fun HongguoViewModel.closeAbout() = navigate(aboutOrigin, rememberOrigin = false)
 
 internal fun HongguoViewModel.selectLibrarySource(cloud: Boolean) {

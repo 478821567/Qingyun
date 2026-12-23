@@ -77,7 +77,7 @@ internal fun HongguoViewModel.search() {
                 settings = it.settings.copy(sessionPlaybackSpeed = null),
                 search = it.search.copy(query = query, searchedQuery = query, searchHistory = nextHistory, results = emptyList(), searching = true, loadingMore = false, hasMore = false, nextOffset = 0, searchError = null),
                 series = it.series.copy(selectedCard = null, detail = null, reviewFirstPage = null),
-                playback = it.playback.copy(video = null, queuedNextVideo = null, preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false, detailReturnsToPlayer = false, lastTransitionAutomatic = false, offlinePlayback = false)
+                playback = it.playback.copy(video = null, queuedNextVideo = null, preparing = false, playbackError = null, firstFrameRendered = false, playerOpen = false, detailReturnsToPlayer = false, lastTransitionAutomatic = false)
             ) }
         searchJob = viewModelScope.launch {
             try {
@@ -145,6 +145,6 @@ internal fun HongguoViewModel.backToSearch() {
         mutableState.update { it.copy(
                 settings = it.settings.copy(sessionPlaybackSpeed = null),
                 series = it.series.copy(selectedCard = null, detail = null, loadingDetail = false, detailError = null, reviewFirstPage = null),
-                playback = it.playback.copy(preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false, offlinePlayback = false)
+                playback = it.playback.copy(preparing = false, video = null, queuedNextVideo = null, playbackError = null, episodePosition = -1, playbackStatus = "", firstFrameRendered = false, resumePlayWhenReady = true, playerOpen = false, detailReturnsToPlayer = false, playerReturnsToDetail = true, lastTransitionAutomatic = false)
             ) }
     }

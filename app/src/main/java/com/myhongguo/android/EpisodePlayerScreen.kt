@@ -129,7 +129,7 @@ internal fun EpisodePlayerScreen(state: HongguoUiState, model: HongguoViewModel,
         val original = activity.requestedOrientation
         onDispose { activity.requestedOrientation = original }
     }
-    key(detail.id, state.offlinePlayback) {
+    key(detail.id) {
         EpisodePager(
             state = state,
             model = model,

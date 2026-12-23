@@ -112,7 +112,6 @@ internal fun CinemaDetailContent(
     var summaryExpanded by rememberSaveable(card.id) { mutableStateOf(false) }
     var posterPreviewOpen by rememberSaveable(card.id) { mutableStateOf(false) }
     var reviewsOpen by rememberSaveable(card.id) { mutableStateOf(false) }
-    var downloadPickerOpen by rememberSaveable(card.id) { mutableStateOf(false) }
     // Adaptive portrait ratio matching the poster's intrinsic ratio (defaults to 3:4 = 0.75f).
     var posterRatio by remember(coverUrl) { mutableFloatStateOf(0.75f) }
 
@@ -127,15 +126,6 @@ internal fun CinemaDetailContent(
     val episodeLabel = detail?.episodes?.getOrNull(state.episodePosition)?.index
         ?: detail?.episodes?.firstOrNull()?.index
 
-    val allDownloads by model.downloadManager.downloads.collectAsStateWithLifecycle()
-    val downloadedEpisodeIds = remember(card.id, allDownloads) {
-        allDownloads.filter { it.series.id == card.id && it.state == DownloadState.COMPLETED }
-            .mapTo(HashSet()) { it.episode.id }
-    }
-    val activeDownloadCount = remember(card.id, allDownloads) {
-        allDownloads.count { it.series.id == card.id && it.state in setOf(DownloadState.QUEUED, DownloadState.DOWNLOADING) }
-    }
-
     val episodes: LazyListScope.() -> Unit = {
         if (detail != null) {
             detailEpisodes(
@@ -144,15 +134,12 @@ internal fun CinemaDetailContent(
                 newAfter = following?.baseline,
                 range = range,
                 reverseOrder = reverseOrder,
-                downloadedEpisodeIds = downloadedEpisodeIds,
-                activeDownloadCount = activeDownloadCount,
                 onRange = { range = it },
                 onToggleSort = {
                     reverseOrder = !reverseOrder
                     range = -1
                 },
                 onPlay = model::playEpisode,
-                onDownload = { downloadPickerOpen = true },
             )
         }
     }
@@ -442,21 +429,6 @@ internal fun CinemaDetailContent(
             initialPage = state.series.reviewFirstPage, onDismiss = { reviewsOpen = false },
             pageLoader = { offset -> model.loadSeriesReviews(card.id, offset) },
         )
-        if (downloadPickerOpen && pageActive && detail.episodes.isNotEmpty()) {
-            val downloadDetail = if (detail.cover == coverUrl) detail else detail.copy(cover = coverUrl)
-            DownloadEpisodePicker(
-                detail = downloadDetail,
-                quality = state.settings.playbackQuality,
-                manager = model.downloadManager,
-                currentEpisodeIndex = state.episodePosition.coerceAtLeast(0),
-                onOpenManager = {
-                    downloadPickerOpen = false
-                    model.closeDetail()
-                    model.openDownloadManager()
-                },
-                onDismiss = { downloadPickerOpen = false },
-            )
-        }
     }
 
     if (posterPreviewOpen && coverUrl.isNotBlank()) {

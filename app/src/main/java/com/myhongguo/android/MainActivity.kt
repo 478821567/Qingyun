@@ -70,7 +70,6 @@ internal val GlassRailWidth = 60.dp
 internal val GlassRailMargin = 8.dp
 
 class MainActivity : ComponentActivity() {
-    private val pendingOpenDownloads = mutableStateOf(false)
     private var notificationRationaleVisible by mutableStateOf(false)
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -85,7 +84,7 @@ class MainActivity : ComponentActivity() {
         }
 
     /**
-     * 通知权限按需请求：只在真正需要通知的入口（开启后台播放、首次离线下载）触发，
+     * 通知权限按需请求：只在真正需要通知的入口（开启后台播放）触发，
      * 冷启动不再打断用户。请求前先在 App 内说明收益，用户拒绝过就不再反复打扰。
      */
     private fun onNotificationPermissionRequested() {
@@ -108,30 +107,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(OfflineDownloadService.EXTRA_OPEN_DOWNLOADS, false)) {
-            pendingOpenDownloads.value = true
-        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_Hongguo)
         super.onCreate(savedInstanceState)
         if (TvMode.redirectFromPhoneIfNeeded(this)) return
-        OfflineDownloadManager.get(this)
-        if (intent?.getBooleanExtra(OfflineDownloadService.EXTRA_OPEN_DOWNLOADS, false) == true) {
-            pendingOpenDownloads.value = true
-        }
         applyThemeWindow(storedThemePalette())
         setContent {
             val model: HongguoViewModel = viewModel()
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
                 model.clearRecommendationPreloads(includeSelected = true)
-            }
-            LaunchedEffect(pendingOpenDownloads.value) {
-                if (pendingOpenDownloads.value) {
-                    pendingOpenDownloads.value = false
-                    model.openDownloadManagerFromNotification()
-                }
             }
             val state by model.state.collectAsStateWithLifecycle()
             val snackbar = remember { SnackbarHostState() }
@@ -189,8 +175,6 @@ class MainActivity : ComponentActivity() {
                         state.tab == AppTab.PLAYBACK_SETTINGS -> model.closePlaybackSettings()
                         state.tab == AppTab.ACCOUNT_SETTINGS -> model.closeAccountSettings()
                         state.tab == AppTab.STORAGE_SETTINGS -> model.closeStorageSettings()
-                        state.tab == AppTab.DOWNLOAD_SETTINGS -> model.closeDownloadSettings()
-                        state.tab == AppTab.DOWNLOADS -> model.closeDownloadManager()
                         state.tab == AppTab.ABOUT -> model.closeAbout()
                         state.tab.isLibrary -> model.closeLibrary()
                         state.tab in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES) -> model.closeMyLibrary()
@@ -221,7 +205,6 @@ class MainActivity : ComponentActivity() {
                     val showNav = !sharedPlayerShown && !feedCommentsOpen && !showDetailPage && state.tab !in setOf(
                         AppTab.SEARCH, AppTab.RANK, AppTab.NEW_DRAMA_CALENDAR, AppTab.ACCOUNT, AppTab.SETTINGS, AppTab.THEME_STYLE,
                         AppTab.PLAYBACK_SETTINGS, AppTab.ACCOUNT_SETTINGS, AppTab.STORAGE_SETTINGS, AppTab.ABOUT, AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES,
-                        AppTab.DOWNLOADS, AppTab.DOWNLOAD_SETTINGS,
                     )
                     // 液态玻璃: the bar floats as a liquid-glass capsule and the page runs underneath it.
                     val floatingNav = showNav && state.settings.navBarStyle == NavBarStyle.GLASS
@@ -370,14 +353,6 @@ class MainActivity : ComponentActivity() {
                                     onOpenAccount = { model.selectTab(AppTab.ACCOUNT) },
                                     onBack = model::closeAccountSettings)
                                 AppTab.STORAGE_SETTINGS -> StorageSettingsScreen(updateState, updateModel, model::closeStorageSettings)
-                                AppTab.DOWNLOADS -> DownloadManagerScreen(
-                                    manager = model.downloadManager,
-                                    activeDownloadId = state.activeDownloadId,
-                                    onPlay = model::playDownload,
-                                    onOpenSettings = model::openDownloadSettings,
-                                    onBack = model::closeDownloadManager,
-                                )
-                                AppTab.DOWNLOAD_SETTINGS -> DownloadSettingsScreen(model.downloadManager, model::closeDownloadSettings)
                                 AppTab.ABOUT -> AboutSoftwareScreen(tabState, model, updateState, updateModel, model::closeAbout)
                                 AppTab.PLAY_HISTORY -> PlayHistoryScreen(tabState, model)
                                 AppTab.LOCAL_FAVORITES -> LocalFavoritesScreen(tabState, model)

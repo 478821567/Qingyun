@@ -59,7 +59,7 @@ internal fun previewWarmOffset(session: ProgressiveMedia.Session, positionMs: Lo
     return offset?.takeIf { it in 0 until session.length() } ?: 0L
 }
 
-/** Reads the decrypted virtual MP4; the owning ViewModel retains the shared download session. */
+/** Reads the decrypted virtual MP4; the owning ViewModel retains the shared playback session. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class ProgressiveVideoDataSource private constructor(
     private val session: ProgressiveMedia.Session,

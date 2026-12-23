@@ -45,7 +45,6 @@ internal fun rememberLandscapeDragControl(
     state: HongguoUiState,
     model: HongguoViewModel,
     playback: VideoPlaybackUi,
-    latestDownloadedEpisodeIds: androidx.compose.runtime.State<Set<String>>,
     scrollSyncingState: MutableState<Int?>,
 ): LandscapeDragControl {
     var scrollSyncing by scrollSyncingState
@@ -98,14 +97,9 @@ internal fun rememberLandscapeDragControl(
         hold.value(true)
         landscapeDragJob = landscapeDragScope.launch {
             try {
-                val deferredDirection = pager.followLandscapeEpisodeDrag(selected, event.translation, updates) { page ->
-                    !state.offlinePlayback || detail.episodes[page].id in latestDownloadedEpisodeIds.value
-                }
+                pager.followLandscapeEpisodeDrag(selected, event.translation, updates) { true }
                 if (pager.settledPage != selected) {
                     model.playEpisode(pager.settledPage)
-                } else if (state.offlinePlayback) {
-                    // Keep offline skipping and end-of-list notices when the adjacent episode is unavailable.
-                    if (deferredDirection > 0) model.nextEpisode() else if (deferredDirection < 0) model.previousEpisode()
                 }
             } finally {
                 updates.close()

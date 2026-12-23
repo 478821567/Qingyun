@@ -141,8 +141,6 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
     val dismissComments = { showComments = false }
     val showMoreState = rememberSaveable(detail.id) { mutableStateOf(false) }
     var showMore by showMoreState
-    val showDownloadPickerState = rememberSaveable(detail.id) { mutableStateOf(false) }
-    var showDownloadPicker by showDownloadPickerState
     val moreSubviewState = rememberSaveable(detail.id) { mutableStateOf(PlayerMoreSubview.MAIN) }
     var moreSubview by moreSubviewState
     val cards = rememberEpisodePagerCards(
@@ -151,8 +149,6 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
         selected = selected, active = active,
         accountModel = accountModel,
     )
-    val downloadedEpisodeIds = cards.downloadedEpisodeIds
-    val latestDownloadedEpisodeIds = cards.latestDownloadedEpisodeIds
     val doubleSpeedHeldState = remember(state.video?.requestId) { mutableStateOf(false) }
     var doubleSpeedHeld by doubleSpeedHeldState
     val seekingState = remember(state.video?.requestId) { mutableStateOf(false) }
@@ -214,7 +210,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
     val selectedPageSettled = state.lastTransitionAutomatic || pager.settledPage == selected
     val activeVideo = state.video?.takeIf { selectedPageSettled && it.episodeId == selectedEpisodeId }
     // A temporary drag disables the owner without discarding this request's pause/resume intent.
-    val playerPanelOpen = showEpisodes || showSpeed || showQuality || (landscape && showInfo) || showDanmaku || showComments || showMore || showDownloadPicker
+    val playerPanelOpen = showEpisodes || showSpeed || showQuality || (landscape && showInfo) || showDanmaku || showComments || showMore
     val sheetOpen = playerPanelOpen || levelControl != null
     val holdActive = doubleSpeedHeld && activeVideo != null && !sheetOpen
     // 长按下滑锁定会话倍速，再次下滑解除。
@@ -273,7 +269,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
         selected = selected, latestSelected = latestSelected,
         detail = detail, state = state,
         model = model, playback = playback,
-        latestDownloadedEpisodeIds = latestDownloadedEpisodeIds, scrollSyncingState = scrollSyncingState,
+        scrollSyncingState = scrollSyncingState,
     )
     val landscapeEpisodeDrag = landscapeDrag.drag
     val dragging = landscapeDrag.dragging
@@ -479,7 +475,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
             chromeHidden = chromeHidden, sheetOpen = sheetOpen,
             activeVideo = activeVideo, pip = pip,
             holdSpeed = holdSpeed, following = following,
-            downloadedEpisodeIds = downloadedEpisodeIds, toggleFollowing = toggleFollowing,
+            toggleFollowing = toggleFollowing,
             applyQualitySelection = applyQualitySelection, playerOrigin = playerOrigin,
             context = context, playback = playback,
             brightnessController = brightnessController, volumeController = volumeController,
@@ -488,7 +484,7 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
             speedAnchorState = speedAnchorState, qualityAnchorState = qualityAnchorState,
             showEpisodesState = showEpisodesState, showInfoState = showInfoState,
             showDanmakuState = showDanmakuState, showMoreState = showMoreState,
-            moreSubviewState = moreSubviewState, showDownloadPickerState = showDownloadPickerState,
+            moreSubviewState = moreSubviewState,
             cleanScreenState = cleanScreenState, controlLevelState = controlLevelState,
             levelControlState = levelControlState, holdingLevelControlState = holdingLevelControlState,
             levelPressCountState = levelPressCountState, lockRequestedState = lockRequestedState,
@@ -504,9 +500,8 @@ internal fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail
         showDanmaku = showDanmaku, onShowDanmakuChange = { showDanmaku = it },
         showMore = showMore, onShowMoreChange = { showMore = it },
         moreSubview = moreSubview, onMoreSubviewChange = { moreSubview = it },
-        showDownloadPicker = showDownloadPicker, onShowDownloadPickerChange = { showDownloadPicker = it },
         following = following, toggleFollowing = toggleFollowing,
-        downloadedEpisodeIds = downloadedEpisodeIds, holdSpeed = holdSpeed,
+        holdSpeed = holdSpeed,
         pip = pip, hasVideo = activeVideo != null,
         portraitImmersive = portraitImmersive, applyPortraitImmersive = applyPortraitImmersive,
         applyQualitySelection = applyQualitySelection,

@@ -46,7 +46,7 @@ internal val MoreSheetBorder = Color.White.copy(alpha = 0.08f)
 internal val MoreSheetTrackBg = Color.Black.copy(alpha = 0.34f)
 internal val MoreQualityOrder = listOf("", "1080p", "720p", "480p")
 
-/** 本集实际命中的取源线路；离线或缓存路径没有线路信息时保持原样。 */
+/** 本集实际命中的取源线路；线路信息缺失时保持原样。 */
 internal fun moreSourceHint(providerLabel: String): String =
     if (providerLabel.isBlank()) "" else " · 线路 $providerLabel"
 
@@ -95,8 +95,6 @@ internal fun PlayerMoreContent(
     onChangeDanmaku: (com.myhongguo.android.danmaku.DanmakuSettings) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    downloadedCount: Int = 0,
-    onOpenDownload: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -122,8 +120,6 @@ internal fun PlayerMoreContent(
                 onEnterPiP = onEnterPiP,
                 onOpenImmersiveSetting = onOpenImmersiveSetting,
                 onCleanScreen = onCleanScreen,
-                downloadedCount = downloadedCount,
-                onOpenDownload = onOpenDownload,
                 onDismiss = onDismiss,
             )
             PlayerMoreSubview.TIMER -> MoreTimerView(
@@ -189,12 +185,10 @@ internal fun MoreMainView(
     onEnterPiP: () -> Unit,
     onOpenImmersiveSetting: () -> Unit,
     onCleanScreen: () -> Unit,
-    downloadedCount: Int,
-    onOpenDownload: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val summary = buildString {
-        append(if (state.offlinePlayback) "离线播放" else moreQualityShortLabel(state.settings.playbackQuality))
+        append(moreQualityShortLabel(state.settings.playbackQuality))
         append(" · ")
         append(playbackSpeedLabel(state.effectivePlaybackSpeed))
         if (state.settings.sleepTimer.isActive) append(" · 定时")
@@ -317,7 +311,7 @@ internal fun MoreMainView(
     }
 
     // Quality grouped card
-    if (!state.offlinePlayback) Column(
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))

@@ -37,7 +37,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     /** 历史相关入口：我的-继续观看、历史频道、我的-观看历史。收藏、概览、追剧不算。 */
     internal fun isHistoryPlaybackTab(tab: AppTab) =
         tab == AppTab.MINE || tab == AppTab.HISTORY || tab == AppTab.PLAY_HISTORY
-    internal val downloadManager by lazy { OfflineDownloadManager.get(application) }
     internal val library = LibraryStore(application, loadImmediately = false)
     internal val accounts = (application as HongguoApplication).accountRepository
     internal val episodeCommentAccount get() = accounts.state
@@ -134,7 +133,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
         val historyOwner: String?,
         val store: LibraryStore,
         val owner: String?,
-        val offline: Boolean = false,
         var rendered: Boolean = false,
         var watchState: EpisodeWatchState = EpisodeWatchState.WATCHING,
         var durationMs: Long = 0,
@@ -181,8 +179,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var playbackSettingsOrigin = AppTab.SETTINGS
     internal var accountSettingsOrigin = AppTab.SETTINGS
     internal var storageSettingsOrigin = AppTab.SETTINGS
-    internal var downloadsOrigin = AppTab.MINE
-    internal var downloadSettingsOrigin = AppTab.SETTINGS
     internal var aboutOrigin = AppTab.MINE
 
     internal suspend fun loadCalendarUpcoming(page: Int) = repository.calendarUpcoming(page)

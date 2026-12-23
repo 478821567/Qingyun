@@ -53,7 +53,7 @@ internal enum class EpisodeWatchState {
 enum class AppTab {
     HOME, CATEGORY, SEARCH, FAVORITES, MINE, HISTORY, ACCOUNT, SETTINGS, THEME_STYLE,
     PLAYBACK_SETTINGS, ACCOUNT_SETTINGS, STORAGE_SETTINGS, ABOUT, RANK, PLAY_HISTORY, LOCAL_FAVORITES,
-    NEW_DRAMA_CALENDAR, DOWNLOADS, DOWNLOAD_SETTINGS, OVERVIEW, FOLLOWING,
+    NEW_DRAMA_CALENDAR, OVERVIEW, FOLLOWING,
 }
 
 /** A library click can outlive its account's list. Only currently visible positions can be resumed. */

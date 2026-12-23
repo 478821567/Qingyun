@@ -13,7 +13,6 @@ internal fun HongguoViewModel.openPreparedDrama(
     detail: DramaDetail,
     selected: Int,
     resume: LibraryEntry? = null,
-    downloadId: String? = null,
     positionOverrideMs: Long? = null,
     fromImmersiveFeed: Boolean = false,
     immersiveMedia: ImmersivePlaybackMedia? = null,
@@ -55,21 +54,18 @@ internal fun HongguoViewModel.openPreparedDrama(
                 playerOpen = true,
                 detailReturnsToPlayer = false,
                 playerReturnsToDetail = false,
-                lastTransitionAutomatic = false,
-                offlinePlayback = downloadId != null
+                lastTransitionAutomatic = false
             )
         )
     }
-    if (downloadId == null) {
-        follows.updateDetail(detail)
-        val cardSnapshot = cardFor(detail)
-        libraryPersistence.launch {
-            library.refreshCard(cardSnapshot)
-            if (historyOwner != null) library.forHistoryOwner(historyOwner).refreshCard(cardSnapshot)
-        }
+    follows.updateDetail(detail)
+    val cardSnapshot = cardFor(detail)
+    libraryPersistence.launch {
+        library.refreshCard(cardSnapshot)
+        if (historyOwner != null) library.forHistoryOwner(historyOwner).refreshCard(cardSnapshot)
     }
-    startEpisode(selected, resumeOverrideMs = position, downloadId = downloadId, fromImmersiveFeed = fromImmersiveFeed)
-    if (downloadId == null) loadRelatedWorks(card.id, version)
+    startEpisode(selected, resumeOverrideMs = position, fromImmersiveFeed = fromImmersiveFeed)
+    loadRelatedWorks(card.id, version)
 }
 
 internal fun HongguoViewModel.openDrama(card: DramaCard) = openDramaInternal(card, null, returnsToDetail = true)
@@ -154,7 +150,6 @@ internal fun HongguoViewModel.openDramaInternal(
                 reviewFirstPage = null
             ),
             playback = it.playback.copy(
-                offlinePlayback = false,
                 video = null,
                 queuedNextVideo = null,
                 preparing = false,

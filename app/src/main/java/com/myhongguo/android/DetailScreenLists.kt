@@ -66,12 +66,9 @@ internal fun LazyListScope.detailEpisodes(
     newAfter: Int?,
     range: Int,
     reverseOrder: Boolean,
-    downloadedEpisodeIds: Set<String>,
-    activeDownloadCount: Int,
     onRange: (Int) -> Unit,
     onToggleSort: () -> Unit,
     onPlay: (Int) -> Unit,
-    onDownload: () -> Unit,
 ) {
     if (detail.episodes.isEmpty()) return
     val orderedIndices = if (reverseOrder) detail.episodes.indices.reversed() else detail.episodes.indices.toList()
@@ -122,24 +119,6 @@ internal fun LazyListScope.detailEpisodes(
                     Text(if (reverseOrder) "倒序" else "正序", color = Muted, fontSize = 12.sp)
                 }
             }
-            val downloadLabel = when {
-                activeDownloadCount > 0 -> "缓存中"
-                downloadedEpisodeIds.isNotEmpty() -> "已下${downloadedEpisodeIds.size}"
-                else -> "下载"
-            }
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(SoftOrange)
-                    .clickable(onClick = onDownload)
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                    .testTag("detail_download"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(AppIconsMedia.Download, null, Modifier.size(14.dp), tint = AccentInk)
-                Text(downloadLabel, color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
         }
     }
 
@@ -151,14 +130,13 @@ internal fun LazyListScope.detailEpisodes(
         ) {
             row.forEach { index ->
                 val selected = episodePosition == index
-                val cached = detail.episodes[index].id in downloadedEpisodeIds
                 val newEpisode = newAfter != null && detail.episodes[index].index > newAfter
                 Surface(
                     onClick = { onPlay(index) },
                     shape = RoundedCornerShape(10.dp),
                     color = if (selected) Orange else Cream,
                     modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("episode_$index")
-                        .semantics { if (newEpisode) stateDescription = if (cached) "新集，已缓存" else "新集" },
+                        .semantics { if (newEpisode) stateDescription = "新集" },
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
@@ -172,17 +150,7 @@ internal fun LazyListScope.detailEpisodes(
                             Box(Modifier.align(Alignment.TopStart).padding(4.dp).size(6.dp)
                                 .clip(CircleShape).background(if (selected) OnOrange else Orange))
                         }
-                        if (cached) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (selected) OnOrange else StatusOk)
-                            )
-                        }
-                    }
+                                            }
                 }
             }
             repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }

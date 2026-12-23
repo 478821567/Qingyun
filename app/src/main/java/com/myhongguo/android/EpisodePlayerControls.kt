@@ -235,10 +235,8 @@ internal fun BoxScope.EpisodePlayerControlBar(
                         ) {
                             Text("选集", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
-                        if (!state.offlinePlayback) {
-                            DanmakuControl(enabled = state.settings.danmaku.enabled, onToggle = { model.setDanmakuEnabled(!state.settings.danmaku.enabled) })
-                            qualityButton()
-                        }
+                        DanmakuControl(enabled = state.settings.danmaku.enabled, onToggle = { model.setDanmakuEnabled(!state.settings.danmaku.enabled) })
+                        qualityButton()
                         TextButton(onClick = { showSpeed = !showSpeed; if (showSpeed) showQuality = false },
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                             modifier = Modifier.defaultMinSize(minWidth = 0.dp, minHeight = 0.dp)
