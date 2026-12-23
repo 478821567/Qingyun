@@ -351,6 +351,8 @@ internal fun StorageSettingsScreen(
                 )
             }
         }
+        // 播放诊断放在崩溃诊断日志之前：反馈"某集一直转圈"属于高频诉求，先看到线路与耗时。
+        PlaybackDiagnosticsCard(onFeedback = { notify(it) })
         // 崩溃黑匣子导出口：闪退记录只存在 App 私有目录，用户遇到闪退后可以从这里导出一份发给开发者。
         Surface(
             shape = cardShape,
@@ -426,7 +428,6 @@ internal fun StorageSettingsScreen(
                 }
             }
         }
-        PlaybackDiagnosticsCard(onFeedback = { notify(it) })
     }
 }
 
@@ -590,7 +591,7 @@ private const val DIAG_VISIBLE_ROWS = 2
 private const val DIAG_TOTAL_ROWS = 60
 
 /** 提示条常驻文案：说明清理不会影响登录态，避免用户担心被登出。 */
-private const val STORAGE_KEEP_LOGIN_HINT = "清理仅删除临时缓存，不移除登录状态"
+private const val STORAGE_KEEP_LOGIN_HINT = "清理仅删除临时缓存与安装包，不会移除登录状态"
 
 /** 操作反馈在提示条上停留的时长，之后回落为常驻文案。 */
 private const val FEEDBACK_VISIBLE_MS = 2600L
