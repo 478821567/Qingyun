@@ -59,6 +59,11 @@ jobs:
           git checkout "upstream/main" -- "$UPSTREAM_PATH"
           grep -rl 'com\.hongguo\.android' "$UPSTREAM_PATH" 2>/dev/null \
             | xargs -r sed -i 's/com\.hongguo\.android/com.myhongguo.android/g' || true
+          # 上游 Signer.kt 是 600+ 行的单文件；拆到同目录 SignerCodec.kt 才能守住文件体量上限。
+          # 上游没有 SignerCodec.kt，上面的 rm -rf 又清过目录，所以每次同步都必须重建一次，
+          # 否则手写的拆分结果会在下一次同步后被整个覆盖掉。
+          python3 scripts/split-signer.py "${UPSTREAM_PATH}/playback/Signer.kt" \
+            || echo "::warning::Signer 拆分失败，保留上游原始文件"
           git add -A "$UPSTREAM_PATH"
           # 必须用 add 之后的暂存区来判断：之前用 git status 判断，
           # 结果状态有变化但归一化后无实际差异，走到 commit 就报 nothing to commit 失败。
@@ -77,9 +82,11 @@ jobs:
         if: steps.ooiua.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          UP_COUNT=$(find "$UPSTREAM_PATH" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l)
+          # SignerCodec.kt 是同步时本地生成的拆分产物，不属于上游文件集合，计数时排除。
+          UP_COUNT=$(find "$UPSTREAM_PATH" -type f \( -name '*.java' -o -name '*.kt' \) \
+            ! -name 'SignerCodec.kt' | wc -l)
           MY_COUNT=$(find "$MYLINE_PATH" -type f \( -name '*.java' -o -name '*.kt' \) \
-            ! -name 'MylineSource.kt' ! -name 'MylineBridge.java' | wc -l)
+            ! -name 'MylineSource.kt' ! -name 'MylineBridge.java' ! -name 'SignerCodec.kt' | wc -l)
           echo "上游 api 文件数：${UP_COUNT}，MYLINE 快照文件数：${MY_COUNT}"
           if [ "$UP_COUNT" != "$MY_COUNT" ]; then
             echo "::warning::MYLINE 快照与上游文件数不一致，上游可能新增或删除了类，请评估是否需要同步快照。"

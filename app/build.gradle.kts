@@ -212,6 +212,13 @@ dependencies {
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }
 
+// 上游快照目录 com/hongguo/api 由 sync-upstream-api 每日从 OOIUA 全量覆盖，
+// 本地改它等于白改：下次同步立刻回滚，而对它跑 formatting 门禁只会让每日同步把 CI 刷红。
+// 因此该目录退出 detekt 分析；Signer 等同源副本在 myline 目录下的副本仍受检。
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    exclude("**/com/hongguo/api/**")
+}
+
 // 静态门禁接线：让 lint 任务连带跑 detekt。CI 与本地都执行 :app:lintDebug，
 // 因此 detekt（含 ktlint 格式规则、baseline 之外的 0 容忍）无需单独 workflow 步骤即可阻断。
 afterEvaluate {

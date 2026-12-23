@@ -87,6 +87,23 @@ jobs:
           fi
           echo "APP_VC=$VC" >> "$GITHUB_ENV"
 
+      # Signer.kt 的拆分由同步 workflow 在上游覆盖后重建；这里再兜一次，
+      # 防止有人直接提交未拆分的上游原始版本。超限只告警不阻断，避免上游结构变化卡死构建。
+      - name: Normalize Signer split
+        run: |
+          set -e
+          python3 scripts/split-signer.py \
+            app/src/main/java/com/hongguo/api/playback/Signer.kt \
+            app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt
+          for f in app/src/main/java/com/hongguo/api/playback/Signer.kt \
+                   app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt; do
+            n=$(wc -l < "$f")
+            echo "$f: ${n} 行"
+            if [ "$n" -ge 600 ]; then
+              echo "::warning::$f 仍有 ${n} 行，超过 600 行上限"
+            fi
+          done
+
       # 单元测试必须在打包前跑：只有这一步能拦住持久化/播放策略这类纯逻辑回退。
       - name: Run unit tests
         run: |

@@ -40,7 +40,9 @@ jobs:
       UPSTREAM_PATH: app/src/main/java/com/hongguo/api
       MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
       # MYLINE 独有的自维护文件（相对 MYLINE_PATH），永远不参与删除与覆写
-      KEEP_FILES: MylineSource.kt service/MylineBridge.java
+      # playback/SignerCodec.kt 由 scripts/split-signer.py 生成，上游没有对应文件，
+      # 必须列入保留清单，否则 apply-full 会把它当残留删掉、additive 又会留下旧版本。
+      KEEP_FILES: MylineSource.kt service/MylineBridge.java playback/SignerCodec.kt
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -235,6 +237,11 @@ jobs:
             mkdir -p "$CUR/$(dirname "$rel")"
             cp "$NEW/$rel" "$CUR/$rel"
           done < "$COPY_LIST"
+
+          # 快照里的 Signer.kt 同样是 600+ 行单文件，同步覆盖后必须重建拆分产物。
+          # SignerCodec.kt 在 KEEP_FILES 里不会被上面删除循环清掉，这里直接按新 Signer.kt 重生成。
+          python3 scripts/split-signer.py "${CUR}/playback/Signer.kt" \
+            || echo "::warning::Signer 拆分失败，保留上游原始文件"
 
           TOTAL=$(find "$CUR" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l | tr -d ' ')
           echo "同步完成，当前 MYLINE 文件数：${TOTAL}"
