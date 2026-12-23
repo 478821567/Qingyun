@@ -1,5 +1,8 @@
 package com.myhongguo.android
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.myhongguo.android.danmaku.DanmakuEmojiPack
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** 存储设置: 实时展示视频/封面/更新包缓存占用并支持单项与一键清理. */
@@ -397,6 +401,7 @@ internal fun StorageSettingsScreen(
                 }
             }
         }
+        PlaybackDiagnosticsCard()
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = CardSurface,
@@ -480,3 +485,110 @@ private fun CacheItemRow(
         }
     }
 }
+
+/**
+ * 播放诊断卡片：把 PlaybackDiag 的最近记录摊在存储设置页里，紧邻崩溃诊断日志。
+ * 用户反馈"某集一直转圈"时，这里能直接看到是哪条线路、耗时多少、失败类型是什么，
+ * 不必再让用户连电脑抓 logcat。界面只展示最近 [DIAG_VISIBLE_ROWS] 条，
+ * 完整记录通过「复制」一次性写入剪贴板，条数与 [DIAG_TOTAL_ROWS] 一致。
+ */
+@Composable
+private fun PlaybackDiagnosticsCard() {
+    val context = LocalContext.current
+    val cardShape = RoundedCornerShape(22.dp)
+    var entries by remember { mutableStateOf(PlaybackDiag.recent(DIAG_VISIBLE_ROWS)) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1600)
+            copied = false
+        }
+    }
+    Surface(
+        shape = cardShape,
+        color = CardSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Line, cardShape)
+            .testTag("settings_playback_diag"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("播放诊断", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "显示最近 $DIAG_VISIBLE_ROWS 条，" +
+                            "复制可导出全部 $DIAG_TOTAL_ROWS 条取源与重连记录",
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+                Text(
+                    text = "刷新",
+                    color = AccentInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .testTag("settings_diag_refresh")
+                        .clickable { entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS) },
+                )
+                Text(
+                    text = if (copied) "已复制" else "复制",
+                    color = AccentInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .testTag("settings_diag_copy")
+                        .clickable {
+                            val text = PlaybackDiag.recent(DIAG_TOTAL_ROWS).joinToString("\n")
+                            val clipboard =
+                                context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (clipboard != null && text.isNotBlank()) {
+                                clipboard.setPrimaryClip(ClipData.newPlainText("播放诊断", text))
+                                copied = true
+                            } else {
+                                copied = false
+                            }
+                        },
+                )
+                Text(
+                    text = "清空",
+                    color = Muted,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .testTag("settings_diag_clear")
+                        .clickable {
+                            PlaybackDiag.clear()
+                            entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS)
+                        },
+                )
+            }
+            if (entries.isEmpty()) {
+                Text("暂无记录", color = Muted, fontSize = 12.sp)
+            } else {
+                entries.forEach { line ->
+                    Text(line, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+    }
+}
+
+/** 界面只展示最近这些条，够判断「刚才一次播放走的哪条线路」即可，同时避免卡片撑高。 */
+private const val DIAG_VISIBLE_ROWS = 4
+
+/** 复制导出的条数，与 PlaybackDiag 环形缓存的 60 条上限保持一致。 */
+private const val DIAG_TOTAL_ROWS = 60

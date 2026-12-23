@@ -2,7 +2,6 @@ package com.myhongguo.android
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -420,81 +415,5 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
             }
         }
-        PlaybackDiagnosticsCard()
     }
 }
-
-/**
- * 播放诊断卡片：把 PlaybackDiag 的最近记录直接摊在设置页里。
- * 用户反馈"某集一直转圈"时，这里能直接看到是哪条线路、耗时多少、失败类型是什么，
- * 不必再让用户连电脑抓 logcat。
- */
-@Composable
-private fun PlaybackDiagnosticsCard() {
-    val cardShape = RoundedCornerShape(22.dp)
-    var entries by remember { mutableStateOf(PlaybackDiag.recent(DIAG_VISIBLE_ROWS)) }
-    Surface(
-        shape = cardShape,
-        color = CardSurface,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, Line, cardShape)
-            .testTag("settings_playback_diag"),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text("播放诊断", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = "记录最近 60 条取源与重连节点，反馈卡顿时可整段复制",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        lineHeight = 19.sp,
-                    )
-                }
-                Text(
-                    text = "刷新",
-                    color = AccentInk,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .testTag("settings_diag_refresh")
-                        .clickable { entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS) },
-                )
-                Text(
-                    text = "清空",
-                    color = Muted,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .testTag("settings_diag_clear")
-                        .clickable {
-                            PlaybackDiag.clear()
-                            entries = PlaybackDiag.recent(DIAG_VISIBLE_ROWS)
-                        },
-                )
-            }
-            if (entries.isEmpty()) {
-                Text("暂无记录", color = Muted, fontSize = 12.sp)
-            } else {
-                entries.forEach { line ->
-                    Text(line, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                }
-            }
-        }
-    }
-}
-
-/** 设置页只展示最近这些条，够判断「刚才一次播放走的哪条线路」即可。 */
-private const val DIAG_VISIBLE_ROWS = 8
