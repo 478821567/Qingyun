@@ -72,13 +72,6 @@ internal fun CoverPreloadEffect(items: List<DramaCard>, lastVisibleIndex: () -> 
     }
 }
 
-/** Headers and footers have their own keys. In the waterfall the visible keys can arrive out of order. */
-internal fun nextRecommendationAfterVisible(items: List<DramaCard>, visibleKeys: List<Any>): DramaCard? {
-    val keys = visibleKeys.toHashSet()
-    val last = items.indexOfLast { it.id in keys }
-    return if (last < 0) null else items.getOrNull(last + 1)
-}
-
 @Composable
 internal fun RecommendationPreloadEffect(
     state: HongguoUiState, model: HongguoViewModel, nextCard: () -> DramaCard?,

@@ -2,7 +2,6 @@ package com.myhongguo.android.source.myline.core;
 
 import com.myhongguo.android.source.myline.util.Json;
 import com.myhongguo.android.source.myline.util.Config;
-import com.myhongguo.android.source.myline.util.Log;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;

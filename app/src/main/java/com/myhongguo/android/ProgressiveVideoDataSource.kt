@@ -214,6 +214,3 @@ fun videoSourceHandleFor(video: PreparedVideo, context: Context? = null): VideoS
         .build()
     return VideoSourceHandle(ProgressiveMediaSource.Factory(factory).createMediaSource(item), cancelReads, hasFailure)
 }
-
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-fun mediaSourceFor(video: PreparedVideo): MediaSource = videoSourceHandleFor(video).mediaSource

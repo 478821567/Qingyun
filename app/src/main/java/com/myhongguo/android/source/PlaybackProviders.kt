@@ -155,9 +155,14 @@ object PlaybackProviders {
     fun isAvailable(id: String): Boolean =
         id == AUTO || registry.firstOrNull { it.id == id }?.available == true
 
-    /** 应用持久化设置；非法值一律回落到 auto。 */
+    /**
+     * 应用持久化设置。
+     *
+     * 只有「根本不是一条已登记线路」的脏值才回落到 auto。线路此刻探测为不可用属于瞬时状态，
+     * 不构成改写用户选择的理由：用户点了哪条线，设置里就一直是哪条线，绝不被悄悄改回「自动」。
+     */
     fun applySelected(id: String?) {
-        val next = if (id != null && id in optionIds() && isAvailable(id)) id else AUTO
+        val next = if (id != null && id in optionIds()) id else AUTO
         if (next == selected) return
         selected = next
         // 线路设置一变，上一轮的成功/失败记录就不再代表用户当前的取源意图。
@@ -183,9 +188,10 @@ object PlaybackProviders {
     @Throws(Exception::class)
     fun fetchRouted(vid: String, quality: String, seriesId: String?): RoutedTrack {
         val order = candidates()
-        // 多线路且竞速可用时走阶梯竞速：两条线路并行探路，谁先出片用谁，
-        // 整轮封顶 PlaybackRace.TOTAL_BUDGET_MS，避免线路都慢时让用户干等近一分钟。
-        if (order.size > 1 && PlaybackRace.isEnabled()) {
+        // 只有「自动」模式才竞速：两条线路并行探路，谁先出片用谁，整轮封顶
+        // PlaybackRace.TOTAL_BUDGET_MS，避免线路都慢时让用户干等近一分钟。
+        // 固定线路时用户已经点名了具体某一条，让别的线路并行抢答等于把选择权从用户手里拿走。
+        if (selected == AUTO && order.size > 1 && PlaybackRace.isEnabled()) {
             val outcome = PlaybackRace.run(order, vid, quality, seriesId)
             recordProbes(outcome.probes, vid, quality, seriesId)
             val hit = outcome.hit
@@ -371,13 +377,20 @@ object PlaybackProviders {
     }
 
     private fun candidates(): List<PlaybackProvider> {
-        val usable = registry.filter { it.available }
-        if (usable.isEmpty()) throw IllegalStateException("没有可用的取源线路")
         val current = selected
         if (current != AUTO) {
-            val fixed = usable.firstOrNull { it.id == current } ?: return usable
-            return listOf(fixed) + usable.filter { it.id != current }
+            // 固定线路：候选只有用户点名的那一条。
+            // 失败就如实失败（上层抛错并写诊断），绝不追加其它线路凑数、也绝不回落到 auto，
+            // 否则用户在设置里选了什么就失去了意义。
+            // 注意这里刻意不做 available 过滤：可用性只是探测结果，不能反过来剥夺用户已做的选择；
+            // 真正连不通时由该线路自己抛错，比偷偷换线更诚实。
+            return listOf(
+                registry.firstOrNull { it.id == current }
+                    ?: throw IllegalStateException("线路未登记：" + current)
+            )
         }
+        val usable = registry.filter { it.available }
+        if (usable.isEmpty()) throw IllegalStateException("没有可用的取源线路")
         // 自动：最近成功过的线路优先；从未成功或刚刚失败过的保持登记顺序排在后面。
         // sortedByDescending 是稳定排序，未命中过的线路因此仍按 OOIUA → MYLINE → OFFICIAL 排列。
         return usable.sortedByDescending { lastSuccessAt[it.id] ?: Long.MIN_VALUE }

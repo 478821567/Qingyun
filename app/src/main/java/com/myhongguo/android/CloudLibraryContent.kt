@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,15 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,91 +40,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hongguo.account.AccountSection
-import com.hongguo.account.AccountSessionStatus
 import com.hongguo.account.AccountState
 import com.hongguo.account.AccountViewModel
 import java.util.Locale
-
-/** Cloud panel owns its scroll container; it never upgrades a website-only session to a cloud owner. */
-@Composable
-internal fun CloudLibraryContent(
-    accountModel: AccountViewModel,
-    onOpenLibrary: (LibraryEntry) -> Unit,
-    onSignIn: () -> Unit,
-) {
-    val state by accountModel.state.collectAsStateWithLifecycle()
-    val owner = accountModel.ownerKey
-    LaunchedEffect(owner, state.sessionStatus) {
-        if (owner != null && state.sessionStatus == AccountSessionStatus.LOGGED_IN && !state.busy) accountModel.refresh()
-    }
-    var removeTarget by remember(owner, state.sessionStatus) { mutableStateOf<LibraryEntry?>(null) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("cloud_library"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp).plusNavClearance(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        state.message?.let { message -> item { AccountNotice(message, "知道了", accountModel::consumeMessage, tag = "cloud_message") } }
-        if (state.sessionStatus == AccountSessionStatus.LOGGED_IN && state.profile != null) {
-            item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = state.profile?.nickname?.ifBlank { "红果账号" }.orEmpty(),
-                        color = Muted,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onSignIn) { Text("账号管理", fontSize = 14.sp) }
-                }
-            }
-            cloudLibraryItems(state, accountModel, onOpenLibrary, { removeTarget = it }, showTitle = false)
-        } else {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp).testTag("cloud_account_status"),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(AppIconsMedia.Cloud, null, Modifier.size(36.dp), tint = Muted)
-                    Text(
-                        text = when (state.sessionStatus) {
-                            AccountSessionStatus.WEBSITE_ONLY -> "官网已登录，云片单待连接"
-                            AccountSessionStatus.NEEDS_VERIFICATION -> "账号需要重新验证"
-                            AccountSessionStatus.RESTORING -> "正在确认已保存账号"
-                            else -> "连接红果账号，查看云片单"
-                        },
-                        color = Ink,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp,
-                    )
-                    Text(
-                        text = when (state.sessionStatus) {
-                            AccountSessionStatus.WEBSITE_ONLY -> "连接账号后可查看收藏、点赞和预约。"
-                            AccountSessionStatus.NEEDS_VERIFICATION -> "已保留账号和上次读取的片单，验证完成后可继续使用。"
-                            AccountSessionStatus.RESTORING -> "确认完成后会显示账号的收藏、点赞和预约。"
-                            else -> "登录后可查看账号的收藏、点赞和预约。"
-                        },
-                        color = Muted,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp,
-                    )
-                    if (state.sessionStatus == AccountSessionStatus.RESTORING) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    Button(onClick = onSignIn, modifier = Modifier.testTag("cloud_open_account")) {
-                        Text(if (state.sessionStatus == AccountSessionStatus.SIGNED_OUT) "登录红果账号" else "打开账号管理", fontSize = 14.sp)
-                    }
-                }
-            }
-        }
-        item { Spacer(Modifier.height(12.dp)) }
-    }
-    AccountConfirmationDialogs(false, {}, {}, removeTarget, { removeTarget = null }, { entry ->
-        removeTarget = null
-        accountModel.setFavorite(entry.card, false, owner)
-    })
-}
 
 private val cloudLibrarySections = listOf(
     AccountSection.FAVORITES to "收藏",

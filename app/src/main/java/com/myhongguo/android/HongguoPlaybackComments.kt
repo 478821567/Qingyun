@@ -43,8 +43,3 @@ internal suspend fun HongguoViewModel.sendEpisodeComment(seriesId: String, episo
 
 internal fun HongguoViewModel.visibleHistoryFor(id: String, owner: String?): LibraryEntry? =
     state.value.takeIf { it.historyOwnerId == owner }?.history?.firstOrNull { it.card.id == id }
-
-// The unprefixed keys belong to guest playback saved by earlier versions.
-
-internal fun HongguoViewModel.resumeKey(owner: String?, seriesId: String): String =
-    if (owner == null) seriesId else "account.${owner.length}.$owner.$seriesId"

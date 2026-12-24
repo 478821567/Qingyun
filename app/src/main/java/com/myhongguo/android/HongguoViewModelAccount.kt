@@ -12,8 +12,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** 账号会话与 Tab 导航相关的 ViewModel 行为。 */
 internal fun HongguoViewModel.onAccountSession(signedIn: Boolean) {
-    if (!signedIn) librarySourceChosen = false
-    if (!librarySourceChosen) mutableState.update { it.copy(library = it.library.copy(libraryCloud = signedIn)) }
+    // 库页来源不再有手动切换入口，云/本片单直接跟随登录态，与旧行为等价。
+    mutableState.update { it.copy(library = it.library.copy(libraryCloud = signedIn)) }
 }
 
 /** Profile data may already be on disk while the recommendation owner is still unverified. */

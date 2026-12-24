@@ -38,7 +38,8 @@ internal fun playbackSourceValue(sourceId: String): String {
 
 /** 播放线路副标题：自动模式说明排序依据，并带上本次进程最近一次命中的线路。 */
 internal fun playbackSourceSubtitle(sourceId: String): String {
-    if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，失败时依次回退其余线路"
+    // 固定线路的行为必须写清楚：只走这条，失败就报错，不换线、也不把设置改回「自动」。
+    if (sourceId != PlaybackProviders.AUTO) return "固定使用该线路，取源失败不自动切换、不改回自动"
     val hit = PlaybackProviders.recentHitLabel()
     return if (hit == null) "自动：按健康度依次尝试可用线路" else "自动：按健康度已命中 · $hit"
 }

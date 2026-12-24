@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -177,27 +175,5 @@ private fun SettingsHubRow(
             }
         }
         Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
-    }
-}
-
-@Composable
-private fun PreviewNav(p: HongguoPalette) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(9.dp)
-            .clip(RoundedCornerShape(2.dp))
-            .background(p.card),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(4) { i ->
-            Box(
-                Modifier
-                    .size(width = 6.dp, height = 3.dp)
-                    .clip(CircleShape)
-                    .background(if (i == 0) p.accent else p.line),
-            )
-        }
     }
 }

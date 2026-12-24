@@ -1,27 +1,20 @@
 package com.myhongguo.android
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -30,15 +23,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,104 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
-@Composable
-private fun HomeFeedTabs(state: HongguoUiState, model: HongguoViewModel) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val tabs = rememberTabIndicator()
-        // 推荐 is the default and sits last, so the row opens scrolled to its end.
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState(Int.MAX_VALUE))
-            .slidingIndicator(tabs, state.homeFeed, Orange, width = 32.dp, height = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            HomeFeedOrder.forEach { feed ->
-                val label = when (feed) {
-                    HomeFeed.LATEST -> "最新短剧"
-                    HomeFeed.LIVE_ACTION -> "真人剧"
-                    HomeFeed.COMIC -> "漫剧榜单"
-                    else -> "推荐"
-                }
-                val selected = state.homeFeed == feed
-                CatalogTextTab(label, selected, "home_feed_${feed.name.lowercase(Locale.ROOT)}",
-                    Modifier.tabAnchor(tabs, feed).revealSelectedHomeFeed(selected)) { model.selectHomeFeed(feed) }
-            }
-        }
-        IconButton(onClick = model::refreshHome, enabled = !state.home.loading,
-            modifier = Modifier.size(36.dp).testTag("home_refresh")) {
-            Icon(AppIcons.Refresh, "刷新首页", tint = Muted)
-        }
-    }
-}
-
-/** 3 columns like the A design; falls back to 2 on narrow screens or large text so titles stay readable. */
-@Composable
-private fun warmColumns(): Int {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
-    val narrow = LocalDensity.current.fontScale >= 1.3f || width < 360
-    // In portrait, wider tablets can fit more columns while keeping posters near phone size.
-    return if (narrow) (width / 170).coerceIn(2, 6) else (width / 120).coerceIn(3, 8)
-}
-
-@Composable
-private fun WarmFeaturedBanner(card: DramaCard, onOpen: () -> Unit, onPlay: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardSurface)
-        .clickable(role = Role.Button, onClick = onOpen).testTag("home_featured")) {
-        val posterWidth = (maxWidth * .36f).coerceAtMost(120.dp)
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Cover(card.cover, card.title, Modifier.width(posterWidth).aspectRatio(DramaPosterRatio))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("今日推荐", color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(card.title, color = Ink, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (card.episodeCount > 0) Text("全 ${card.episodeCount} 集", color = Muted, fontSize = 12.sp)
-                Button(onClick = onPlay, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.heightIn(min = 44.dp).testTag("home_featured_play")) {
-                    Icon(AppIcons.Play, null, Modifier.size(18.dp))
-                    Text("播放", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WarmContinueRail(entries: List<LibraryEntry>, onOpen: (LibraryEntry) -> Unit, onHistory: () -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("home_continue"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("继续观看", fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-            TextButton(onClick = onHistory, modifier = Modifier.testTag("home_continue_history")) {
-                Text("全部", color = Muted, fontSize = 13.sp)
-                Icon(AppIcons.ChevronRight, "查看观看历史", tint = Muted, modifier = Modifier.size(18.dp))
-            }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(entries.take(8), key = { it.card.id }) { entry ->
-                Surface(onClick = { onOpen(entry) }, color = CardSurface, shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.width(250.dp).testTag(if (entry == entries.first()) "home_continue_play" else "home_continue_${entry.card.id}")) {
-                    Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Cover(entry.card.cover, entry.card.title, Modifier.width(54.dp).aspectRatio(DramaPosterRatio))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(entry.card.title, color = Ink, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(entry.completedCaption ?: "看到第 ${entry.episodeIndex.coerceAtLeast(1)} 集 · ${catalogPosition(entry.positionMs)}",
-                                color = Muted, fontSize = 12.sp, maxLines = 1)
-                            WatchProgress(entry)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** Thin progress bar: how far into the series the saved episode is. */
 @Composable
@@ -152,29 +48,6 @@ internal fun WatchProgress(entry: LibraryEntry, modifier: Modifier = Modifier, t
     val fraction = if (total > 0) (entry.episodeIndex.coerceAtLeast(1).toFloat() / total).coerceIn(.03f, 1f) else .05f
     Box(modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(track)) {
         Box(Modifier.fillMaxWidth(fraction).height(3.dp).clip(RoundedCornerShape(2.dp)).background(fill))
-    }
-}
-
-@Composable
-internal fun CatalogSearchEntry(placeholder: String, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Cream)
-        .clickable(role = Role.Button, onClick = onClick).heightIn(min = 38.dp)
-        .testTag(tag).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(AppIcons.Search, null, tint = Muted, modifier = Modifier.size(24.dp))
-        Text(placeholder, color = Muted, fontSize = 15.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-/** Text tab whose underline is drawn by the row ([slidingIndicator]) so it can glide between tabs. */
-internal fun CatalogTextTab(label: String, isSelected: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 36.dp).quietSelectable(isSelected, onClick = onClick).testTag(tag).padding(top = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val color by animateColorAsState(if (isSelected) AccentInk else Muted, tween(180), label = "catalog_tab_color")
-        Text(label, color = color, fontSize = 16.sp, lineHeight = 24.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
-        Spacer(Modifier.height(2.dp))
     }
 }
 
@@ -258,9 +131,4 @@ private fun CatalogLoading(label: String) {
         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         Text(label, Modifier.padding(start = 12.dp), color = Muted, fontSize = 14.sp, lineHeight = 22.sp)
     }
-}
-
-private fun catalogPosition(positionMs: Long): String {
-    val seconds = positionMs.coerceAtLeast(0) / 1000
-    return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
 }

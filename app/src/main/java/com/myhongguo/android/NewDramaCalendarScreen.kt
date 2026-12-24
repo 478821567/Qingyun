@@ -34,7 +34,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,13 +67,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.util.Calendar
-
-@Composable
-internal fun NewDramaCalendarEntryButton(model: HongguoViewModel, tag: String) {
-    IconButton(onClick = model::openNewDramaCalendar, modifier = Modifier.testTag(tag)) {
-        Icon(AppIconsMedia.CalendarMonth, "新剧上新日历", tint = Ink)
-    }
-}
 
 private enum class CalendarTab(val label: String) {
     TODAY("今日上新"),

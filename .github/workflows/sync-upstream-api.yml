@@ -5,6 +5,9 @@ name: 更新源码
 # 线路 3（OFFICIAL）直连官网，无外部仓库可拉。
 
 on:
+  # schedule 只服务于仓库保活（见文件末尾 keepalive job），绝不自动覆盖代码：
+  # 上游会整目录覆盖 app/src/main/java/com/hongguo/api，把本仓库的播放签名修复与线路改动冲掉。
+  # 所以 sync job 加了 event_name 限制——定时触发只跑保活、不同步；同步只在人工 dispatch 时执行。
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
@@ -24,6 +27,8 @@ concurrency:
 
 jobs:
   sync:
+    # 只允许人工 dispatch 才同步代码；定时触发（仅保活用）跳过本 job，禁止自动覆盖 api 目录。
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       # 参与编译的目录：上游 api 源码，拉下来就地覆盖。

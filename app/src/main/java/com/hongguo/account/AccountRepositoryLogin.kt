@@ -108,26 +108,6 @@ internal fun AccountRepository.verifySms(code: String) {
     }
 }
 
-internal fun AccountRepository.importCookie(cookie: String) = completeWebLogin(cookie)
-
-/** An explicit App import has its own authentication proof; a website session is not required. */
-internal fun AccountRepository.importAppCookie(cookie: String) = completeImportedLogin(cookie, AccountCredentialSource.APP)
-
-/** Called only with cookies captured from the official HTTPS website or entered by the user. */
-internal fun AccountRepository.completeWebLogin(cookie: String) = completeImportedLogin(cookie, AccountCredentialSource.WEBSITE)
-
-internal fun AccountRepository.completeImportedLogin(cookie: String, source: AccountCredentialSource) {
-    val clean = cookie.trim()
-    if (clean.length !in 1..65_536 || clean.any { it == '\r' || it == '\n' || it == '\u0000' } ||
-        clean.split(';').none { part -> part.substringBefore('=').trim() in setOf("sessionid", "sessionid_ss") && part.substringAfter('=', "").trim().isNotBlank() }) {
-        state { it.copy(message = "未取得完整的登录态，请重新登录") }; return
-    }
-    val (g, _) = beginLogin()
-    loginJob = scope.launch(io) {
-        try { finishLogin(g, AccountCredentials(clean, source = source)) } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { handleLoginFailure(g, error, "账号验证请求未完成，请检查网络后重试") }
-    }
-}
-
 internal fun AccountRepository.retryWebsiteAccount() {
     val (g, saved) = synchronized(lock) {
         if (mutableState.value.busy || disk.profile != null) return

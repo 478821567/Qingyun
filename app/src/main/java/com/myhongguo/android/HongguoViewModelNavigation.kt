@@ -38,8 +38,3 @@ internal fun HongguoViewModel.closeAccountSettings() = navigate(accountSettingsO
 internal fun HongguoViewModel.closeStorageSettings() = navigate(storageSettingsOrigin, rememberOrigin = false)
 
 internal fun HongguoViewModel.closeAbout() = navigate(aboutOrigin, rememberOrigin = false)
-
-internal fun HongguoViewModel.selectLibrarySource(cloud: Boolean) {
-    librarySourceChosen = true
-    mutableState.update { it.copy(library = it.library.copy(libraryCloud = cloud)) }
-}

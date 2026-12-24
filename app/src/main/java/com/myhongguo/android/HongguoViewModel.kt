@@ -164,7 +164,6 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal var searchOrigin = AppTab.HOME
     internal var rankOrigin = AppTab.HOME
     internal var calendarOrigin = AppTab.HOME
-    internal var librarySourceChosen = false
     internal var rankJob: Job? = null
     internal var rankVersion = 0L
     internal var suggestionJob: Job? = null

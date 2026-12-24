@@ -42,7 +42,9 @@ jobs:
       # MYLINE 独有的自维护文件（相对 MYLINE_PATH），永远不参与删除与覆写
       # playback/SignerCodec.kt 由 scripts/split-signer.py 生成，上游没有对应文件，
       # 必须列入保留清单，否则 apply-full 会把它当残留删掉、additive 又会留下旧版本。
-      KEEP_FILES: MylineSource.kt service/MylineBridge.java playback/SignerCodec.kt
+      # playback/Signer.kt 与 playback/V5Constants.kt 携带本地签名风控修复（设备 flags 全零），
+      # 上游对应文件仍是旧值，一旦被覆盖就会重新踩「HTTP 200 + 0 字节」的拦截，必须一并保留。
+      KEEP_FILES: MylineSource.kt service/MylineBridge.java playback/SignerCodec.kt playback/Signer.kt playback/V5Constants.kt
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -242,7 +244,13 @@ jobs:
           # SignerCodec.kt 在 KEEP_FILES 里不会被上面删除循环清掉，这里直接按新 Signer.kt 重生成。
           # 拆分失败必须让 job 红：Signer.kt 单文件超长会直接顶掉 detekt 的体量门禁，
           # 继续绿灯往下走只会在构建阶段莫名其妙失败。
-          python3 scripts/split-signer.py "${CUR}/playback/Signer.kt"
+          # Signer.kt 已列入 KEEP_FILES，不会被上游覆盖，因此也不需要重新拆分；
+          # 万一以后把它从保留清单里拿掉，这里仍会自动按新文件重建 SignerCodec.kt。
+          if ! keep_hit playback/Signer.kt; then
+            python3 scripts/split-signer.py "${CUR}/playback/Signer.kt"
+          else
+            echo "Signer.kt 属于自维护文件，跳过重新拆分。"
+          fi
 
           TOTAL=$(find "$CUR" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l | tr -d ' ')
           echo "同步完成，当前 MYLINE 文件数：${TOTAL}"

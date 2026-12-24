@@ -256,7 +256,7 @@ internal class Signer(
     private fun medusaV5(url: String, body: ByteArray?, ts: Int, who: Map<String, String>): String {
         val query = sm3(url.substringAfter('?').toByteArray(Charsets.UTF_8))
         val f13 = hashF13(query, body?.let { digest("MD5", it) } ?: ByteArray(16), ts)
-        val flags = hex("4480000000000000")
+        val flags = V5Constants.cleanDeviceFlags
         val version = who.getValue("version_name")
         val did = who.getValue("device_id")
         val devType = who.getValue("device_type")

@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,14 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.hongguo.account.protocol.RankBoard
 import com.hongguo.account.protocol.RankEntry
 import java.util.Locale
-
-/** Header button that opens the full boards. */
-@Composable
-internal fun RankEntryButton(model: HongguoViewModel, tag: String) {
-    IconButton(onClick = model::openRank, modifier = Modifier.testTag(tag)) {
-        Icon(AppIconsMedia.Leaderboard, "榜单", tint = Ink)
-    }
-}
 
 /** The four drama boards and the separate actor ranking, styled with the shared Scheme-A cinema hero & TOP 3 podium. */
 @Composable
