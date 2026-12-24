@@ -4,8 +4,8 @@ import com.hongguo.account.protocol.AccountCredentials
 import com.hongguo.account.protocol.CloudProfile
 import com.hongguo.account.protocol.CloudStats
 import com.hongguo.account.protocol.WebsiteProfile
-import com.myhongguo.android.DramaCard
-import com.myhongguo.android.LibraryEntry
+import com.hongguo.android.DramaCard
+import com.hongguo.android.LibraryEntry
 
 enum class AccountSessionStatus { SIGNED_OUT, RESTORING, NEEDS_VERIFICATION, LOGGED_IN, WEBSITE_ONLY }
 enum class AccountSection { HISTORY, FAVORITES, LIKES, RESERVATIONS }

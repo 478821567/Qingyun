@@ -94,9 +94,9 @@ jobs:
           set -e
           python3 scripts/split-signer.py \
             app/src/main/java/com/hongguo/api/playback/Signer.kt \
-            app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt
+            app/src/main/java/com/hongguo/android/source/myline/playback/Signer.kt
           for f in app/src/main/java/com/hongguo/api/playback/Signer.kt \
-                   app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt; do
+                   app/src/main/java/com/hongguo/android/source/myline/playback/Signer.kt; do
             n=$(wc -l < "$f")
             echo "$f: ${n} 行"
             if [ "$n" -ge 600 ]; then
@@ -175,7 +175,7 @@ jobs:
           # 直接读签名后 APK 的实际包名，保证清单与应用内校验始终一致。
           BT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           APP_ID="$("$BT2/aapt2" dump packagename hongguo.apk 2>/dev/null | tr -d '\r' | tail -1)"
-          if [ -z "$APP_ID" ]; then APP_ID="com.myhongguo.android"; fi
+          if [ -z "$APP_ID" ]; then APP_ID="com.hongguo.android"; fi
           echo "applicationId=$APP_ID"
           cat > update.json <<EOF
           {

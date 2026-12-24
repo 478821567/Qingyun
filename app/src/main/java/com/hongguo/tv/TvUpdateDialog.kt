@@ -28,7 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.myhongguo.android.*
+import com.hongguo.android.*
 import java.util.Locale
 
 private val tvDialogSurface = Color(0xFF211E22)

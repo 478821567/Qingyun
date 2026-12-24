@@ -3,11 +3,14 @@ name: 更新源码
 # 拉线路 1（OOIUA）的上游 api 目录覆盖本仓库对应目录并提交，提交后触发一次 APK 构建。
 # 线路 2（MYLINE）是仓库内自维护快照，只做文件数一致性提示，不会被覆盖；
 # 线路 3（OFFICIAL）直连官网，无外部仓库可拉。
+#
+# 包名说明：本仓库应用包名已与上游统一为 com.hongguo.android，
+# 上游 api 目录里对 com.hongguo.android.BuildConfig 的引用可以直接编译，
+# 因此同步时不再做任何包名改写（旧版本曾把 com.hongguo.android 改写成 com.myhongguo.android）。
 
 on:
-  # schedule 只服务于仓库保活（见文件末尾 keepalive job），绝不自动覆盖代码：
-  # 上游会整目录覆盖 app/src/main/java/com/hongguo/api，把本仓库的播放签名修复与线路改动冲掉。
-  # 所以 sync job 加了 event_name 限制——定时触发只跑保活、不同步；同步只在人工 dispatch 时执行。
+  # 每天 18:00 UTC（北京时间次日 02:00）自动同步上游 api：
+  # 有实际变更就提交并触发一次 APK 构建，无变更不提交、也不构建。
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
@@ -27,14 +30,13 @@ concurrency:
 
 jobs:
   sync:
-    # 只允许人工 dispatch 才同步代码；定时触发（仅保活用）跳过本 job，禁止自动覆盖 api 目录。
-    if: github.event_name == 'workflow_dispatch'
+    # 定时与手动都执行同步：定时负责日常跟进上游，手动用于需要立刻拉一次的场合。
     runs-on: ubuntu-latest
     env:
       # 参与编译的目录：上游 api 源码，拉下来就地覆盖。
       UPSTREAM_PATH: app/src/main/java/com/hongguo/api
       # 自维护快照目录：只用于一致性提示，绝不被本工作流覆盖。
-      MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
+      MYLINE_PATH: app/src/main/java/com/hongguo/android/source/myline
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -62,8 +64,6 @@ jobs:
           rm -rf "$UPSTREAM_PATH"
           mkdir -p "$UPSTREAM_PATH"
           git checkout "upstream/main" -- "$UPSTREAM_PATH"
-          grep -rl 'com\.hongguo\.android' "$UPSTREAM_PATH" 2>/dev/null \
-            | xargs -r sed -i 's/com\.hongguo\.android/com.myhongguo.android/g' || true
           # 上游 Signer.kt 是 600+ 行的单文件；拆到同目录 SignerCodec.kt 才能守住文件体量上限。
           # 上游没有 SignerCodec.kt，上面的 rm -rf 又清过目录，所以每次同步都必须重建一次，
           # 否则手写的拆分结果会在下一次同步后被整个覆盖掉。
@@ -131,6 +131,7 @@ jobs:
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       # GITHUB_TOKEN 推送不会触发其它 workflow，必须显式触发一次构建。
+      # 有提交才构建；无提交时只有手动勾选 force_build 才构建。
       - name: Trigger APK build
         if: steps.commit.outputs.pushed == 'true' || inputs.force_build
         env:

@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.myhongguo.android.R
+import com.hongguo.android.R
 import kotlinx.coroutines.flow.first
 
 @Composable

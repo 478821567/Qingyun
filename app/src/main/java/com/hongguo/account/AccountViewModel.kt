@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.hongguo.account.protocol.RelatedWork
 import com.hongguo.account.protocol.ReservationOrigin
-import com.myhongguo.android.DramaCard
-import com.myhongguo.android.HongguoApplication
-import com.myhongguo.android.LibraryEntry
+import com.hongguo.android.DramaCard
+import com.hongguo.android.HongguoApplication
+import com.hongguo.android.LibraryEntry
 
 /** UI recreation does not create a new login session or resend a verification code. */
 class AccountViewModel(application: Application) : AndroidViewModel(application) {

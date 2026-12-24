@@ -2,8 +2,8 @@ package com.hongguo.account
 
 import com.hongguo.account.protocol.AccountCredentials
 import com.hongguo.account.protocol.AccountProtocolException
-import com.myhongguo.android.comments.EpisodeComment
-import com.myhongguo.android.comments.EpisodeCommentPage
+import com.hongguo.android.comments.EpisodeComment
+import com.hongguo.android.comments.EpisodeCommentPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

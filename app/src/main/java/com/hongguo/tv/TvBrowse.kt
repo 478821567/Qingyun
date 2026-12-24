@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.hongguo.account.protocol.RankBoard
-import com.myhongguo.android.*
+import com.hongguo.android.*
 
 @Composable
 internal fun TvBrowse(state: HongguoUiState, model: HongguoViewModel, entryFocus: FocusRequester, focusRail: (() -> Unit)? = null) {

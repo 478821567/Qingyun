@@ -161,7 +161,7 @@ public final class AppSource {
                 Stream.VideoTrack track = reader.get(vid, quality, identity, nativeDeadline);
                 checkPlaybackCancellation();
                 if (track != null) {
-                    if (com.myhongguo.android.BuildConfig.DEBUG)
+                    if (com.hongguo.android.BuildConfig.DEBUG)
                         android.util.Log.d("PlaybackSource", "Resolved " + route.name());
                     return nativeResult(track, identity, cached, deadline);
                 }

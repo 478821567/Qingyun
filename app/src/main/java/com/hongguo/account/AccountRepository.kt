@@ -14,11 +14,11 @@ import com.hongguo.account.protocol.GuessCursor
 import com.hongguo.account.protocol.GuessImpression
 import com.hongguo.account.protocol.PhoneLogin
 import com.hongguo.account.protocol.Series
-import com.myhongguo.android.DramaCard
-import com.myhongguo.android.LibraryCodec
-import com.myhongguo.android.LibraryEntry
-import com.myhongguo.android.LibrarySnapshot
-import com.myhongguo.android.comments.EpisodeCommentClient
+import com.hongguo.android.DramaCard
+import com.hongguo.android.LibraryCodec
+import com.hongguo.android.LibraryEntry
+import com.hongguo.android.LibrarySnapshot
+import com.hongguo.android.comments.EpisodeCommentClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

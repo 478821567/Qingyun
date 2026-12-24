@@ -64,4 +64,4 @@ jobs:
           chmod +x scripts/check-snapshot-drift.sh
           scripts/check-snapshot-drift.sh \
             app/src/main/java/com/hongguo/api \
-            app/src/main/java/com/myhongguo/android/source/myline
+            app/src/main/java/com/hongguo/android/source/myline

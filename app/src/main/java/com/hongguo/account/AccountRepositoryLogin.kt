@@ -13,7 +13,7 @@ import com.hongguo.account.protocol.AccountVerificationStage
 import com.hongguo.account.protocol.PhoneLogin
 import com.hongguo.account.protocol.WebsiteProfile
 import com.hongguo.account.protocol.validBusinessAccountId
-import com.myhongguo.android.LibraryCodec
+import com.hongguo.android.LibraryCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive

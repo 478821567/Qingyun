@@ -19,10 +19,10 @@ plugins {
 }
 
 android {
-    namespace = "com.myhongguo.android"
+    namespace = "com.hongguo.android"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.myhongguo.android"
+        applicationId = "com.hongguo.android"
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("appVersionCode").orElse("1001").get().toInt()

@@ -11,9 +11,9 @@ import com.hongguo.account.protocol.DeviceRegister
 import com.hongguo.account.protocol.ProfileRules
 import com.hongguo.account.protocol.WebsiteProfile
 import com.hongguo.account.protocol.validBusinessAccountId
+import com.hongguo.android.LibraryCodec
+import com.hongguo.android.LibrarySnapshot
 import com.hongguo.api.util.Json
-import com.myhongguo.android.LibraryCodec
-import com.myhongguo.android.LibrarySnapshot
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
@@ -111,8 +111,8 @@ internal class AccountStore(context: Context) : AccountPersistence {
         private const val MAX_BYTES = 12 * 1024 * 1024
         private const val MAX_SMS_DEVICE_BYTES = 64 * 1024
         private const val VERSION: Byte = 1
-        private val AAD = "com.myhongguo.android.account.v1".toByteArray(Charsets.US_ASCII)
-        private val SMS_DEVICE_AAD = "com.myhongguo.android.sms-device.v1".toByteArray(Charsets.US_ASCII)
+        private val AAD = "com.hongguo.android.account.v1".toByteArray(Charsets.US_ASCII)
+        private val SMS_DEVICE_AAD = "com.hongguo.android.sms-device.v1".toByteArray(Charsets.US_ASCII)
         private val KEY_LOCK = Any()
         private val LOCK = Any()
     }
@@ -127,8 +127,8 @@ internal object AccountDiskCodec {
     }.coerceAtLeast(0)
     private fun map(value: Any?): Map<String, Any?> = Json.optObj(value) ?: emptyMap()
     private fun list(value: Any?): List<Any?> = Json.optArr(value)
-    private fun entry(value: com.myhongguo.android.LibraryEntry) = Json.parse(LibraryCodec.encode(LibrarySnapshot(history = listOf(value))))
-    private fun readEntry(value: Any?): com.myhongguo.android.LibraryEntry? = LibraryCodec.decode(Json.stringify(value)).history.firstOrNull()
+    private fun entry(value: com.hongguo.android.LibraryEntry) = Json.parse(LibraryCodec.encode(LibrarySnapshot(history = listOf(value))))
+    private fun readEntry(value: Any?): com.hongguo.android.LibraryEntry? = LibraryCodec.decode(Json.stringify(value)).history.firstOrNull()
     private fun library(cache: AccountCache) = Json.parse(LibraryCodec.encode(LibrarySnapshot(cache.favorites, cache.history)))
 
     private fun websiteOnly(value: AccountCredentials?): AccountCredentials? = value?.also {

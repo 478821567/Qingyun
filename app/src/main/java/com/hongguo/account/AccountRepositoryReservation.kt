@@ -4,7 +4,7 @@ import com.hongguo.account.protocol.AccountCredentials
 import com.hongguo.account.protocol.CloudReservation
 import com.hongguo.account.protocol.RelatedWork
 import com.hongguo.account.protocol.ReservationOrigin
-import com.myhongguo.android.DramaCard
+import com.hongguo.android.DramaCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch

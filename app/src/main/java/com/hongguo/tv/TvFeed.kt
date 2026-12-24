@@ -36,8 +36,8 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.hongguo.account.AccountSessionStatus
+import com.hongguo.android.*
 import com.hongguo.api.service.Stream
-import com.myhongguo.android.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay

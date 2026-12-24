@@ -8,8 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.core.content.edit
-import com.myhongguo.android.MainActivity
-import com.myhongguo.android.ThemePreferences
+import com.hongguo.android.MainActivity
+import com.hongguo.android.ThemePreferences
 
 /** User-selectable UI form factor. Keys are persisted in SharedPreferences; never rename existing keys. */
 enum class DisplayMode(val key: String, val label: String) {

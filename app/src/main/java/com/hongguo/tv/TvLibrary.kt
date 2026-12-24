@@ -30,7 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hongguo.account.AccountSection
 import com.hongguo.account.AccountSessionStatus
 import com.hongguo.account.AccountViewModel
-import com.myhongguo.android.*
+import com.hongguo.android.*
 
 private val libraryMuted = Color(0xffc6bbbf)
 

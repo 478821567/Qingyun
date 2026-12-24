@@ -32,9 +32,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
 import com.hongguo.account.AccountViewModel
-import com.myhongguo.android.*
-import com.myhongguo.android.danmaku.DanmakuOverlay
-import com.myhongguo.android.danmaku.DanmakuPrefs
+import com.hongguo.android.*
+import com.hongguo.android.danmaku.DanmakuOverlay
+import com.hongguo.android.danmaku.DanmakuPrefs
 import kotlinx.coroutines.delay
 
 private val panelColor = Color(0xff211e22)

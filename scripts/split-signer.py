@@ -3,7 +3,7 @@
 
 背景：
     Signer.kt 有两份副本（com/hongguo/api/playback 与
-    com/myhongguo/android/source/myline/playback），都由 workflow 从上游同步覆盖：
+    com/hongguo/android/source/myline/playback），都由 workflow 从上游同步覆盖：
       * .github/workflows/sync-upstream-api.yml        每天覆盖 com/hongguo/api
       * .github/workflows/sync-myline-snapshot.yml     覆盖 myline 快照
     手工拆分会在下一次同步时被覆盖，所以拆分必须由 workflow 在同步之后自动重建。

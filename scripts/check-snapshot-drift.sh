@@ -6,7 +6,7 @@
 # 表现就是「更新源码之后播放反而失败」。这里逐个文件做归一化比对，把差异摊开。
 #
 # 归一化规则：去掉 package / import 行、空行、行尾空白后再比。
-# 上游是 `com.hongguo.api`，快照是 `com.myhongguo.android.source.myline`，包名差异不算漂移。
+# 上游是 `com.hongguo.api`，快照是 `com.hongguo.android.source.myline`，包名差异不算漂移。
 #
 # 用法：
 #   scripts/check-snapshot-drift.sh <上游 api 目录> <快照目录> [--strict]

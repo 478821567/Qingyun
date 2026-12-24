@@ -10,7 +10,7 @@ name: 同步 MYLINE 快照
 # 边界（重要）：
 #   1. 本工作流只改代码并提交，不触发 Build APK。构建仍由人工手动跑 build-apk.yml。
 #   2. MYLINE 自维护的 MylineSource.kt / service/MylineBridge.java 在任何模式下都不会被删除或覆写。
-#   3. 包名改写：com.hongguo.api -> com.myhongguo.android.source.myline。
+#   3. 包名改写：com.hongguo.api -> com.hongguo.android.source.myline。
 #   4. 如果只是上游文件数没变、但播放失败要打签名字段小补丁，不要跑本工作流（apply-full 会覆盖本地补丁），
 #      直接手工改 MYLINE 里对应文件即可。
 
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       UPSTREAM_PATH: app/src/main/java/com/hongguo/api
-      MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
+      MYLINE_PATH: app/src/main/java/com/hongguo/android/source/myline
       # MYLINE 独有的自维护文件（相对 MYLINE_PATH），永远不参与删除与覆写
       # playback/SignerCodec.kt 由 scripts/split-signer.py 生成，上游没有对应文件，
       # 必须列入保留清单，否则 apply-full 会把它当残留删掉、additive 又会留下旧版本。
@@ -82,7 +82,7 @@ jobs:
           fi
           # 包名改写：整套 MYLINE 命名空间替换上游 api 命名空间
           find "$SRC" -type f \( -name '*.java' -o -name '*.kt' \) -print0 \
-            | xargs -0 -r sed -i 's/com\.hongguo\.api\b/com.myhongguo.android.source.myline/g'
+            | xargs -0 -r sed -i 's/com\.hongguo\.api\b/com.hongguo.android.source.myline/g'
           # 平铺到 NEW 根，使相对路径与 MYLINE_PATH 一一对应
           cp -a "$SRC/." "$NEW/"
           rm -rf "$STAGE"
