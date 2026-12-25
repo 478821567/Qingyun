@@ -11,8 +11,8 @@ name: 更新源码
 on:
   # 每天 18:00 UTC（北京时间次日 02:00）自动同步上游 api：
   # 有实际变更就提交并触发一次 APK 构建，无变更不提交、也不构建。
-  schedule:
-    - cron: "0 18 * * *"
+  #schedule:
+    #- cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       force_build:
