@@ -3,11 +3,11 @@
 package com.myhongguo.android.source.myline.playback
 
 import com.myhongguo.android.source.myline.core.PlayerSign
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.util.zip.GZIPOutputStream
-import org.json.JSONArray
-import org.json.JSONObject
 
 object MobilePlayerV5 {
     private const val MULTI_BASE = "https://api5-normal-sinfonlinea.fqnovel.com/novel/player/multi_video_model/"
