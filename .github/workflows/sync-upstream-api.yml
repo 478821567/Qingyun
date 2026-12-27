@@ -150,6 +150,10 @@ jobs:
           # 本目录每次同步都被上游文件整覆盖，所以修复只能在归一化之后重放一次；
           # 脚本幂等，上游自己修好后锚点匹配不到即跳过，不会覆盖上游实现。
           bash scripts/patch-upstream-api.sh "$UPSTREAM_PATH"
+          # 补丁静默失效是这条流水线最危险的失败模式：补丁脚本锚点匹配不到时「跳过且不失败」，
+          # 随后代码照常提交并直推 main，缺陷在全程绿灯的情况下回到主干。
+          # 这里对补丁结果做生效断言，任一缺失即红灯终止，main 保持原样等人工确认。
+          bash scripts/verify-upstream-patches.sh "$UPSTREAM_PATH"
 
           # 同上：上游 api 目录每次被整覆盖，import 顺序随之回到上游风格，
           # 提交前归一化一次，否则 CI 的 detekt 门禁会红。

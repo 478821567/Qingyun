@@ -108,18 +108,25 @@ internal object PlaybackRace {
     ): RaceProbe? {
         // 每波独立的完成队列：上一波超时未返回的任务不会污染本波的结果顺序。
         val completion = ExecutorCompletionService<RaceProbe>(pool)
-        wave.forEach { provider ->
+        val futures = wave.map { provider ->
             completion.submit(Callable { probe(provider, vid, quality, seriesId) })
         }
-        repeat(wave.size) {
-            val remaining = waveDeadline - SystemClock.elapsedRealtime()
-            if (remaining <= 0) return null
-            val finished = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: return null
-            val probe = finished.get()
-            probes += probe
-            if (probe.track != null) return probe
+        try {
+            repeat(wave.size) {
+                val remaining = waveDeadline - SystemClock.elapsedRealtime()
+                if (remaining <= 0) return null
+                val finished = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: return null
+                val probe = finished.get()
+                probes += probe
+                if (probe.track != null) return probe
+            }
+            return null
+        } finally {
+            // 提前命中或超时离开时，本波还没得出结果的探路必须取消：线程池只有 CONCURRENCY+1
+            // 个线程，孤儿任务会一直占着线程和连接，把下一波探路挤到排队，最终表现为取源卡住。
+            // 取消对排队中的任务直接生效；正在执行的会被中断，OkHttp 侧随即抛出并释放连接。
+            futures.forEach { future -> if (!future.isDone) future.cancel(true) }
         }
-        return null
     }
 
     private fun probe(

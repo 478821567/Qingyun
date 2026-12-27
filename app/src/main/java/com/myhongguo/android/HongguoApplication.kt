@@ -35,12 +35,28 @@ class HongguoApplication : Application() {
         }
         val hardware = AndroidPlaybackProfile.Hardware(Build.MODEL, Build.BRAND, Build.MANUFACTURER)
         AndroidPlaybackProfile.setCurrentHardware(hardware)
-        val config = assets.open("upstream.json").bufferedReader().use { it.readText() }
+        // upstream.json 一旦没打进包或内容损坏，这行会在 onCreate 里把异常抛到主线程，
+        // 开局即崩且没有任何可查线索；读取失败在这里就地收口，降级成「主线路不可用」，
+        // 官网线路仍可播放，失败原因写进黑匣子。
+        val config = runCatching {
+            assets.open("upstream.json").bufferedReader().use { it.readText() }
+        }.onFailure { failure ->
+            CrashLogger.updatePlayback(
+                stage = "upstream-config-read-failed",
+                extra = failure.javaClass.name,
+            )
+        }.getOrNull()
         // 主线路初始化以前是裸调用：一旦 upstream.json 有变动或身份文件损坏，异常会直接从
         // onCreate 抛到主线程，App 开局即崩且没有任何可查线索。现在失败只降级主线路，
         // 官网线路（OFFICIAL）仍可用，并把失败原因写进黑匣子。
         runCatching {
-            Config.initialize(config, cacheDir.resolve("media").absolutePath, deviceId, hardware)
+            // config 为 null 说明上面读取已失败，走同一条降级路径，不再往下初始化。
+            Config.initialize(
+                config ?: error("upstream.json 不可用"),
+                cacheDir.resolve("media").absolutePath,
+                deviceId,
+                hardware,
+            )
             AppSource.initializePlaybackIdentityStorage(noBackupFilesDir, hardware)
             PlaybackDevice.initializeRecommendationIdentityStorage(noBackupFilesDir, hardware)
         }.onFailure { failure ->

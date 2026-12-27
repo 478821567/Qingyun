@@ -13,11 +13,14 @@ import com.hongguo.account.protocol.RelatedWork
 import com.hongguo.account.protocol.ReservationOrigin
 import com.hongguo.account.protocol.WebLogin
 import com.hongguo.account.protocol.WebsiteProfile
+import com.myhongguo.android.baseHttpClient
 import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-internal fun accountHttp() = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS)
+// 从全应用共享底座派生：旧写法每次都 newBuilder 一条全新连接池与调度线程，
+// 账号请求和媒体请求各自握手、各自占线程，换不来任何隔离收益。
+internal fun accountHttp() = baseHttpClient.newBuilder().callTimeout(25, TimeUnit.SECONDS)
     .retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
 
 internal class LiveAccountGateway(http: OkHttpClient) : AccountGateway {
