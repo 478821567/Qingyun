@@ -70,7 +70,13 @@ public final class PublicEpisodeSource {
         InvalidResponseException(String message) { super(message); }
     }
 
-    static Stream.VideoTrack fetch(String seriesId, String vid, long deadlineNanos) throws IOException {
+    /**
+     * 壳层 OFFICIAL 线路的唯一入口：只解析官网对匿名访客开放的那一集片源。
+     *
+     * 放开为 public 是为了让壳层直接复用本实现，不必在 api 目录之外再冻结一份副本；
+     * 带 transport 参数的重载保持包私有，仅本类内部使用。
+     */
+    public static Stream.VideoTrack fetch(String seriesId, String vid, long deadlineNanos) throws IOException {
         return fetch(seriesId, vid, deadlineNanos, HTTP);
     }
 

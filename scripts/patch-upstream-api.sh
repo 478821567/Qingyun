@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 上游 api 补丁注入（H2 响应截断 / H3 JSON 递归深度）
+# 上游 api 补丁注入（H2 响应截断 / H3 JSON 递归深度 / M10 签名占位身份 / P1 官网入口可见性）
 #
 # 背景：线路 1（OOIUA）的 api 目录每天被 sync-upstream-api.yml 用上游文件整目录覆盖，
-# 本地手改会在下一次同步后消失。这里把两处已确认的缺陷修复做成"同步后幂等重放"：
+# 本地手改会在下一次同步后消失。这里把几处已确认的修复做成"同步后幂等重放"：
 # 包名归一化之后调用本脚本，补丁命中即写入，未命中（上游已修）就跳过，绝不失败。
 #
 #   H2 util/Http.java：readAll 用 `while ((n = in.read(buf)) > 0)` 判结束，
@@ -10,15 +10,16 @@
 #      正确写法是 `!= -1` 判结束，并且对 0 字节返回 `continue`。
 #   H3 util/Json.java：parseValue/parseObj/parseArr 互相递归但没有深度上限，
 #      上游返回畸形 JSON（被劫持、截断后拼接、错误页 HTML 伪装）会打成 StackOverflowError。
-#      这里补 MAX_DEPTH=64，与 MYLINE 快照里的实现保持一致。
+#      这里补 MAX_DEPTH=64。
 #   M10 playback/Signer.kt：签名在调用方没传身份时静默回退到 VendorConstants 里的共享静态
 #      iid/device_id，服务端会把多台装机当成同一台（风控、限流、弹幕子集分配都受影响）。
 #      这里只注入一次告警出口，不改签名结果：应用层接管后写 WARN 日志，未接管则静默。
+#   P1 service/PublicEpisodeSource.java：官网游客解析入口原本是包私有静态方法，壳层的
+#      OFFICIAL 线路在 api 目录之外，无法直接复用；这里放开为 public，避免在壳层再维护
+#      一份官网解析副本（副本会随上游改版逐渐失效）。
 #
 # 用法：scripts/patch-upstream-api.sh [api 目录]
 #   默认 app/src/main/java/com/hongguo/api
-#   MYLINE 快照目录同样可传入：
-#   app/src/main/java/com/myhongguo/android/source/myline
 
 set -euo pipefail
 
@@ -201,8 +202,45 @@ def patch_signer(api_dir: pathlib.Path) -> None:
     print(f"{path.name}：已注入 M10 占位身份告警（{len(SIGNER_PATCHES)} 处）")
 
 
+OFFICIAL_DECL_OLD = (
+    "    static Stream.VideoTrack fetch(String seriesId, String vid, long deadlineNanos) "
+    "throws IOException {\n"
+)
+
+OFFICIAL_DECL_NEW = (
+    "    /**\n"
+    "     * 壳层 OFFICIAL 线路的唯一入口：只解析官网对匿名访客开放的那一集片源。\n"
+    "     *\n"
+    "     * 放开为 public 是为了让壳层直接复用本实现，不必在 api 目录之外再冻结一份副本；\n"
+    "     * 带 transport 参数的重载保持包私有，仅本类内部使用。\n"
+    "     */\n"
+    "    public static Stream.VideoTrack fetch(String seriesId, String vid, long deadlineNanos) "
+    "throws IOException {\n"
+)
+
+
+def patch_public_episode_source(api_dir: pathlib.Path) -> None:
+    path = api_dir / "service" / "PublicEpisodeSource.java"
+    if not path.is_file():
+        print(f"::warning::{path} 不存在，跳过 P1 补丁")
+        return
+    text = read_text(path)
+    if "public static Stream.VideoTrack fetch(" in text:
+        print(f"{path.name}：P1 已注入，跳过")
+        return
+    hits = text.count(OFFICIAL_DECL_OLD)
+    if hits != 1:
+        print(f"::warning::{path.name}：P1 锚点命中 {hits} 次（期望 1 次），"
+              "上游实现可能已变，本次不做改动，请人工确认官网解析入口。")
+        return
+    text = text.replace(OFFICIAL_DECL_OLD, OFFICIAL_DECL_NEW, 1)
+    write_text(path, text)
+    print(f"{path.name}：已注入 P1 官网入口可见性（{hits} 处）")
+
+
 patch_http(root)
 patch_json(root)
 patch_signer(root)
+patch_public_episode_source(root)
 print("上游 api 补丁注入完成。")
 PY

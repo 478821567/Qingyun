@@ -13,7 +13,7 @@ layout 与 config/detekt/detekt.yml 保持一致（detekt 默认值）：
 2. 只重排文件顶部的 import 块，其余字节原样保留（含行尾风格）。
 3. 幂等：已符合规则的文件不会被改写。
 
-为什么需要它：上游 OOIUA 与 MYLINE 快照的 import 风格不受本仓库控制，
+为什么需要它：上游 OOIUA 的 import 风格不受本仓库控制，
 同步覆盖后经常把 java.* 写在 org.* 前面，直接顶掉 detekt 的 ImportOrdering
 门禁（build.gradle.kts 里 lintDebug 已绑定 detekt，maxIssues=0）。与其每次
 上游覆盖后手工再修一遍，不如在同步提交前机械归一化一次。

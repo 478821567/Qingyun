@@ -2,13 +2,10 @@
 """把 Signer.kt 的编解码原语拆到同目录 SignerCodec.kt，保证单文件低于 600 行。
 
 背景：
-    Signer.kt 有两份副本（com/hongguo/api/playback 与
-    com/myhongguo/android/source/myline/playback），都由 workflow 从上游同步覆盖：
-      * .github/workflows/sync-upstream-api.yml        每天覆盖 com/hongguo/api
-      * .github/workflows/sync-myline-snapshot.yml     覆盖 myline 快照
-    手工拆分会在下一次同步时被覆盖，所以拆分必须由 workflow 在同步之后自动重建。
-    同步时上游文件会先把本目录的 SignerCodec.kt 删掉（上游没有该文件），
-    本脚本因此每次都重新生成，不做增量合并。
+    Signer.kt 位于 com/hongguo/api/playback，由 .github/workflows/sync-upstream-api.yml
+    每天从上游整目录覆盖。手工拆分会在下一次同步时被覆盖，所以拆分必须由 workflow
+    在同步之后自动重建。同步时上游文件会先把本目录的 SignerCodec.kt 删掉
+    （上游没有该文件），本脚本因此每次都重新生成，不做增量合并。
 
 幂等：
     已拆分的 Signer.kt 带 @signer-split 标记，再次执行直接跳过。

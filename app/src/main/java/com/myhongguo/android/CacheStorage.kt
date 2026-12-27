@@ -22,12 +22,14 @@ internal data class CacheSnapshot(
 /** Measures and clears only temporary cache directories; never touches favorites, history, preferences, or account files. */
 internal object CacheStorage {
     /**
-     * 视频缓存目录：主线路用 cacheDir/media，线路 2（MYLINE）用 cacheDir/myline-media。
-     * 两者必须一起统计与清理，否则只在界面上清一半，剩下的一半永远清不掉。
+     * 视频缓存目录：主线路写入 cacheDir/media。
+     *
+     * 官网线路（OFFICIAL）只做在线解析、不落地视频缓存，因此这里只有一条目录；
+     * 仍在用旧版本装机时残留的其它媒体目录会被 [measure] 之外的清理流程忽略，
+     * 不影响统计与清理的一致性。
      */
     private fun mediaCacheDirs(app: Context): List<File> = listOf(
         File(app.cacheDir, "media"),
-        File(app.cacheDir, "myline-media"),
     )
 
     suspend fun measure(context: Context): CacheSnapshot = withContext(Dispatchers.IO) {

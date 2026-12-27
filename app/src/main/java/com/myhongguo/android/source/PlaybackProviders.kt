@@ -1,11 +1,12 @@
 package com.myhongguo.android.source
 
 import com.hongguo.api.service.AppSource
+import com.hongguo.api.service.PublicEpisodeSource
 import com.hongguo.api.service.Stream
 import com.myhongguo.android.CrashLogger
 import com.myhongguo.android.PlaybackDiag
-import com.myhongguo.android.source.myline.MylineSource
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 /**
  * 取源线路抽象：把「如何拿到某一集的播放轨道」与播放壳解耦。
@@ -18,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  * encrypt / definition / size / publicDurationSeconds。
  */
 interface PlaybackProvider {
-    /** 持久化与设置页使用的稳定标识，例如 ooiua / myline / official。 */
+    /** 持久化与设置页使用的稳定标识，例如 ooiua / official。 */
     val id: String
 
     /** 设置页展示名。 */
@@ -54,53 +55,27 @@ object MainlineState {
 }
 
 /**
- * 线路 2 MYLINE：自维护 API 快照（方案 B）。
- *
- * 冻结在 `com.myhongguo.android.source.myline` 下的一份独立协议实现，与线路 1 不共享
- * 任何代码、配置和匿名设备身份。上游停更或改坏时线路 1 失效，本线路仍可独立取源，
- * 通常只需在上游出现签名/设备字段变更时人工打一次小补丁。
- */
-object MylineProvider : PlaybackProvider {
-    override val id = "myline"
-    override val label = "MYLINE"
-
-    override val available: Boolean get() = MylineSource.available
-
-    override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
-        bridge(MylineSource.apiFetch(vid, quality, seriesId))
-}
-
-/**
- * 线路 3 OFFICIAL：官网游客链路。
+ * 线路 2 OFFICIAL：官网游客链路。
  *
  * 直接走 hongguoduanju.com 的匿名访客播放页，只对官网开放的剧集有效，
  * 且必须知道剧集编号；超出官网开放范围时抛异常，由调度层回落其它线路。
+ *
+ * 官网链路自身有 6 秒单请求上限，整体预算给到 8 秒足够跑完页面 + 模型两次请求；
+ * 自动模式整轮封顶 12 秒，这条线路不再预留 15 秒长尾。
  */
 object OfficialProvider : PlaybackProvider {
     override val id = "official"
     override val label = "OFFICIAL"
 
-    override val available: Boolean get() = MylineSource.available
+    private const val BUDGET_MS = 8_000L
 
-    override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack =
-        bridge(MylineSource.officialFetch(vid, quality, seriesId))
-}
-
-/**
- * 线路 2、3 走的是独立副本，返回的是副本包里的 `Stream.VideoTrack`；壳层与播放器只知道
- * `com.hongguo.api.service.Stream.VideoTrack`。两者字段完全对应，这里逐字段搬运，
- * 使副本对壳层完全透明。字段增删时只需改这一处。
- */
-private fun bridge(
-    track: com.myhongguo.android.source.myline.service.Stream.VideoTrack,
-): Stream.VideoTrack = Stream.VideoTrack().also { out ->
-    out.url = track.url
-    out.backupUrls.addAll(track.backupUrls)
-    out.spadeA = track.spadeA
-    out.encrypt = track.encrypt
-    out.definition = track.definition
-    out.size = track.size
-    out.publicDurationSeconds = track.publicDurationSeconds
+    @Suppress("UnusedParameter")
+    override fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack {
+        // 官网播放页 URL 由剧集编号拼出，缺失时直接失败，交由调度层回落其它线路。
+        require(!seriesId.isNullOrBlank()) { "官网线路需要剧集编号才能取源" }
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(BUDGET_MS)
+        return PublicEpisodeSource.fetch(seriesId, vid, deadline)
+    }
 }
 
 /**
@@ -115,11 +90,11 @@ object PlaybackProviders {
     /**
      * 已登记线路；接入新上游时在此追加，顺序即「自动」模式的优先顺序。
      *
-     * 顺序含义：主线路上游最新 → 自维护快照最稳定 → 官网游客链路覆盖最窄。
+     * 顺序含义：主线路上游最新 → 官网游客链路覆盖最窄。
      * 前一条失败才顺延下一条，因此「自动」模式下任何一条可用都能出片。
      */
     private val registry: List<PlaybackProvider> =
-        listOf(OoiuaProvider, MylineProvider, OfficialProvider)
+        listOf(OoiuaProvider, OfficialProvider)
 
     @Volatile
     private var selected: String = AUTO
@@ -188,7 +163,7 @@ object PlaybackProviders {
     @Throws(Exception::class)
     fun fetchRouted(vid: String, quality: String, seriesId: String?): RoutedTrack {
         val order = candidates()
-        // 只有「自动」模式才竞速：两条线路并行探路，谁先出片用谁，整轮封顶
+        // 只有「自动」模式才竞速：多条线路并行探路，谁先出片用谁，整轮封顶
         // PlaybackRace.TOTAL_BUDGET_MS，避免线路都慢时让用户干等近一分钟。
         // 固定线路时用户已经点名了具体某一条，让别的线路并行抢答等于把选择权从用户手里拿走。
         if (selected == AUTO && order.size > 1 && PlaybackRace.isEnabled()) {
@@ -392,7 +367,7 @@ object PlaybackProviders {
         val usable = registry.filter { it.available }
         if (usable.isEmpty()) throw IllegalStateException("没有可用的取源线路")
         // 自动：最近成功过的线路优先；从未成功或刚刚失败过的保持登记顺序排在后面。
-        // sortedByDescending 是稳定排序，未命中过的线路因此仍按 OOIUA → MYLINE → OFFICIAL 排列。
+        // sortedByDescending 是稳定排序，未命中过的线路因此仍按 OOIUA → OFFICIAL 排列。
         return usable.sortedByDescending { lastSuccessAt[it.id] ?: Long.MIN_VALUE }
     }
 }

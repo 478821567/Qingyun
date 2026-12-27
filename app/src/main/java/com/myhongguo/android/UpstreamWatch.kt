@@ -48,8 +48,7 @@ internal object UpstreamWatch {
     /**
      * 只跟踪线路 1 的上游仓库。
      *
-     * 线路 2（MYLINE）是本仓库内冻结的自维护快照，不随任何外部仓库变动；
-     * 线路 3（OFFICIAL）直连官网，也不存在「上游仓库发布」这回事。
+     * 线路 2（OFFICIAL）直连官网游客页，不存在「上游仓库发布」这回事。
      * 因此这里不再登记其它同源仓库，避免用与播放无关的更新提示干扰判断。
      */
     private val targets = listOf(
