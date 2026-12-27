@@ -262,6 +262,12 @@ jobs:
           # 因此这里对 MYLINE 目录也跑一遍，防止以后把 Signer.kt 放回同步覆盖名单时悄悄丢掉。
           bash scripts/patch-upstream-api.sh "$CUR"
 
+          # 上游 import 顺序不受本仓库控制，覆盖后容易顶掉 detekt 的 ImportOrdering
+          # 门禁（lintDebug 已绑定 detekt，maxIssues=0）。提交前机械归一化一次，
+          # 保证「同步 -> 提交 -> CI」链路不因纯格式问题变红。
+          python3 scripts/normalize-imports.py --quiet \
+            || echo "::warning::import 归一化失败，请检查 detekt 门禁"
+
           TOTAL=$(find "$CUR" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l | tr -d ' ')
           echo "同步完成，当前 MYLINE 文件数：${TOTAL}"
 

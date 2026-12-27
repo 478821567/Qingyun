@@ -47,6 +47,11 @@ jobs:
         run: chmod +x gradlew
 
       # 只跑 debug 编译：不生成签名包，不碰 update.json，避免与 build-apk 抢发布通道。
+      # import 排序门禁：与 detekt formatting/ImportOrdering 同一口径。
+      # 放在编译前，乱序 import 直接红，不用等构建跑完才失败。
+      - name: Check import ordering
+        run: python3 scripts/normalize-imports.py --check
+
       - name: Assemble debug
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 

@@ -66,16 +66,24 @@ jobs:
           keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
           echo "keystore ok"
 
-      # versionCode 以上一次发布的 update.json 为基准 +1，彻底摆脱 run_number 归零
-      # （删重建 workflow、re-run 同一 run 编号）导致的版本号回退。
-      - name: Resolve versionCode from last release
+      # 版本口径（固定规则，不随 run 编号漂移）：
+      #   versionName = 当天日期 YYYY.MM.DD（同一天构建多次保持不变）
+      #   build       = 当天第几次构建，从 01 起，跨天自动回到 01
+      #   versionCode = 上次 ci-latest/update.json 的 versionCode + 1，
+      #                 且不低于 1000+run_number，保证单调递增不回退。
+      - name: Resolve version and build number
         run: |
           set -euo pipefail
+          TODAY=$(TZ=Asia/Shanghai date +%Y.%m.%d)
           BASE=$(( 1000 + ${{ github.run_number }} ))
           PREV=""
+          PREV_VN=""
+          PREV_BN=""
           URL="https://github.com/478821567/Qingyun/releases/download/ci-latest/update.json"
           if curl -fsSL --retry 3 --retry-delay 2 --max-time 30 "$URL" -o /tmp/prev-update.json; then
             PREV=$(python3 -c "import json;print(json.load(open('/tmp/prev-update.json')).get('versionCode') or '')" 2>/dev/null || true)
+            PREV_VN=$(python3 -c "import json;print(json.load(open('/tmp/prev-update.json')).get('versionName') or '')" 2>/dev/null || true)
+            PREV_BN=$(python3 -c "import json,re;d=json.load(open('/tmp/prev-update.json'));m=re.search(r'build\s*0*([0-9]+)',str(d.get('notes') or ''));print(m.group(1) if m else '')" 2>/dev/null || true)
           fi
           if printf '%s' "$PREV" | grep -Eq '^[0-9]+$'; then
             VC=$(( PREV + 1 ))
@@ -85,7 +93,16 @@ jobs:
             VC="$BASE"
             echo "::warning::未读到 ci-latest/update.json 的 versionCode，本次回退到 run_number 口径：$VC"
           fi
+          # build 号：同一天在同一 versionName 下自增，否则从 01 开始。
+          BN=1
+          if [ "$PREV_VN" = "$TODAY" ] && printf '%s' "$PREV_BN" | grep -Eq '^[0-9]+$'; then
+            BN=$(( PREV_BN + 1 ))
+          fi
+          BN=$(printf '%02d' "$BN")
+          echo "versionName=$TODAY build=$BN versionCode=$VC"
           echo "APP_VC=$VC" >> "$GITHUB_ENV"
+          echo "APP_VN=$TODAY" >> "$GITHUB_ENV"
+          echo "APP_BN=$BN" >> "$GITHUB_ENV"
 
       # Signer.kt 的拆分由同步 workflow 在上游覆盖后重建；这里再兜一次，
       # 防止有人直接提交未拆分的上游原始版本。超限只告警不阻断，避免上游结构变化卡死构建。
@@ -127,18 +144,13 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build release APK
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set -e
           chmod +x gradlew
-          BN=$(printf '%02d' "$BUILD_NUMBER")
+          BN="${APP_BN:?build 号未解析，拒绝以空值构建}"
           VC="${APP_VC:?versionCode 未解析，拒绝以空值构建}"
-          VN=$(TZ=Asia/Shanghai date +%Y.%m.%d)
+          VN="${APP_VN:?versionName 未解析，拒绝以空值构建}"
           echo "build=$BN versionCode=$VC versionName=$VN"
-          echo "APP_BN=$BN" >> "$GITHUB_ENV"
-          echo "APP_VC=$VC" >> "$GITHUB_ENV"
-          echo "APP_VN=$VN" >> "$GITHUB_ENV"
           ./gradlew :app:assembleRelease --no-daemon --stacktrace \
             -PappVersionCode="$VC" -PappVersionName="$VN"
 
@@ -187,7 +199,7 @@ jobs:
             "sha256": "${SHA}",
             "sizeBytes": ${SIZE},
             "minSdk": 26,
-            "notes": "我的红果 ${APP_VN}（build ${APP_BN}）",
+            "notes": "我的红果 ${APP_VN} (build ${APP_BN})",
             "publishedAt": "${PUB}"
           }
           EOF

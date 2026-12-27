@@ -153,6 +153,11 @@ jobs:
           # 本目录每次同步都被上游文件整覆盖，所以修复只能在归一化之后重放一次；
           # 脚本幂等，上游自己修好后锚点匹配不到即跳过，不会覆盖上游实现。
           bash scripts/patch-upstream-api.sh "$UPSTREAM_PATH"
+
+          # 同上：上游 api 目录每次被整覆盖，import 顺序随之回到上游风格，
+          # 提交前归一化一次，否则 CI 的 detekt 门禁会红。
+          python3 scripts/normalize-imports.py --quiet \
+            || echo "::warning::import 归一化失败，请检查 detekt 门禁"
           # 上游 Signer.kt 是 600+ 行的单文件；拆到同目录 SignerCodec.kt 才能守住文件体量上限。
           # 上游没有 SignerCodec.kt，上面的 rm -rf 又清过目录，所以每次同步都必须重建一次，
           # 否则手写的拆分结果会在下一次同步后被整个覆盖掉。

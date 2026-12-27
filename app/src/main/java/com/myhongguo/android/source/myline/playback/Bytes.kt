@@ -6,10 +6,10 @@ package com.myhongguo.android.source.myline.playback
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import java.util.Base64
 
 internal fun Byte.u() = toInt() and 255
 
