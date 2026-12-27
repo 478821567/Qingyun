@@ -1,0 +1,240 @@
+name: 更新源码
+
+# 拉线路 1（OOIUA）的上游 api 目录覆盖本仓库对应目录并提交，提交后触发一次 APK 构建。
+# 线路 2（MYLINE）是仓库内自维护快照，只做文件数一致性提示，不会被覆盖；
+# 线路 3（OFFICIAL）直连官网，无外部仓库可拉。
+#
+# 包名说明：本仓库应用包名是 com.myhongguo.android，上游 OOIUA 用的是 com.hongguo.android。
+# 上游 api 目录里 AppSource.java 引用了 com.hongguo.android.BuildConfig.DEBUG，
+# 原样拉到本地会指向本仓库不存在的类、直接编译失败，所以同步后必须把应用包名归一化回来。
+# 注意：com.hongguo.api 是上游固有命名空间，无论何时都不改写。
+#
+# 版本闸门（本工作流的核心判断）：
+# 定时任务每天照常醒来，但只做一件事——比对上游「正式版本号」。
+# 只有正式版本升级（例如 0.9.3 → 0.9.4）才真正拉上游 api、提交、构建 APK；
+# 版本没变就立刻结束，不产生提交、不构建 APK。
+# 预发布版本（如 v0.9.4-beta.4 这类 Pre-release）一律忽略，不作为升级依据。
+# 已同步到的正式版本号记录在 .github/upstream-version.txt，由本工作流自动维护。
+
+on:
+  # 每天 18:00 UTC（北京时间次日 02:00）检查一次上游正式版本号。
+  # 注意：这是「检查」不是「同步」，绝大多数天版本未变，跑几秒就结束。
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+    inputs:
+      force_sync:
+        description: "忽略版本号，强制同步一次上游 api"
+        type: boolean
+        default: false
+      force_build:
+        description: "无代码变化时也构建一次 APK"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-upstream-api
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # 定时与手动都走同一套逻辑：先看版本号，版本升级才同步，同步出变更才构建。
+    runs-on: ubuntu-latest
+    env:
+      # 上游仓库（正式版本号从这里的 Releases 读）
+      UPSTREAM_REPO: OOIUA/hongguo-android
+      # 参与编译的目录：上游 api 源码，拉下来就地覆盖。
+      UPSTREAM_PATH: app/src/main/java/com/hongguo/api
+      # 自维护快照目录：只用于一致性提示，绝不被本工作流覆盖。
+      MYLINE_PATH: app/src/main/java/com/myhongguo/android/source/myline
+      # 已同步到的上游正式版本号（本工作流自动写入）
+      VERSION_FILE: .github/upstream-version.txt
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 闸门：只有一个正式的稳定版本号才有资格触发后面的同步与构建。
+      # 判断依据优先用 Releases API 的 latest——GitHub 对 latest 的定义就是
+      # 「最新且非预发布、非草稿」，所以 v0.9.4-beta.4 这类 Pre-release 天然被排除。
+      # API 不可用时回退到 tag 列表，只保留形如 vX.Y.Z 的纯正式标签（带后缀的自动过滤）。
+      - name: Check upstream stable version
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_SYNC: ${{ inputs.force_sync }}
+        run: |
+          set -euo pipefail
+          LOCAL_VER=""
+          if [ -f "$VERSION_FILE" ]; then
+            LOCAL_VER="$(tr -d ' \r\n' < "$VERSION_FILE")"
+          fi
+          if [ -z "$LOCAL_VER" ]; then
+            LOCAL_VER="0.0.0"
+            echo "::notice::本地还没有记录已同步的上游版本，按 ${LOCAL_VER} 处理。"
+          fi
+
+          REMOTE_TAG="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name' 2>/dev/null || true)"
+          if [ -z "$REMOTE_TAG" ]; then
+            echo "::warning::Releases API 不可用，回退到 tag 列表判断。"
+            REMOTE_TAG="$(git ls-remote --tags "https://github.com/${UPSTREAM_REPO}.git" \
+              | sed 's#.*refs/tags/##' \
+              | grep -Ex 'v?[0-9]+\.[0-9]+\.[0-9]+' \
+              | sort -V | tail -n1 || true)"
+          fi
+          REMOTE_VER="${REMOTE_TAG#v}"
+
+          echo "本地已同步正式版本：${LOCAL_VER}"
+          echo "上游最新正式版本：${REMOTE_VER:-（未取到）}"
+          echo "local=${LOCAL_VER}" >> "$GITHUB_OUTPUT"
+          echo "remote=${REMOTE_VER}" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$REMOTE_VER" ]; then
+            echo "::warning::取不到上游正式版本号，本次不同步也不构建，避免误判。"
+            echo "should_sync=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SHOULD_SYNC=false
+          # sort -V 取两者中较大者：相等说明没有升级，较小说明上游版本反而退回去了。
+          HIGHEST="$(printf '%s\n%s\n' "$LOCAL_VER" "$REMOTE_VER" | sort -V | tail -n1)"
+          if [ "$REMOTE_VER" = "$LOCAL_VER" ]; then
+            echo "上游正式版本未变化，跳过同步与构建。"
+          elif [ "$HIGHEST" = "$REMOTE_VER" ]; then
+            echo "上游正式版本已升级：${LOCAL_VER} -> ${REMOTE_VER}，准备同步。"
+            SHOULD_SYNC=true
+          else
+            echo "::warning::上游正式版本（${REMOTE_VER}）低于本地记录（${LOCAL_VER}），按无需同步处理。"
+          fi
+
+          if [ "${FORCE_SYNC}" = "true" ]; then
+            echo "::notice::手动勾选了强制同步，本次忽略版本号判断。"
+            SHOULD_SYNC=true
+          fi
+          echo "should_sync=${SHOULD_SYNC}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream OOIUA
+        id: ooiua
+        if: steps.ver.outputs.should_sync == 'true'
+        run: |
+          set -euo pipefail
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git" 2>/dev/null \
+            || git remote set-url upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --depth=1 upstream main
+          OOIUA_SHA="$(git rev-parse upstream/main)"
+          echo "OOIUA 上游 commit: ${OOIUA_SHA}"
+          echo "sha=${OOIUA_SHA}" >> "$GITHUB_OUTPUT"
+          # 目录不存在时只告警跳过，不把工作流跑成红灯（结构变化需要人工介入，但不是同步失败）。
+          if ! git cat-file -e "upstream/main:${UPSTREAM_PATH}" 2>/dev/null; then
+            echo "::warning::OOIUA 上游仓库里找不到 ${UPSTREAM_PATH}，目录结构可能已变化，本次跳过。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "structure_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "structure_ok=true" >> "$GITHUB_OUTPUT"
+          # 先清空本地目录再检出：git checkout <rev> -- <path> 不删上游已删掉的文件，
+          # 残留旧类会变成仍在编译的「幽灵类」。
+          rm -rf "$UPSTREAM_PATH"
+          mkdir -p "$UPSTREAM_PATH"
+          git checkout "upstream/main" -- "$UPSTREAM_PATH"
+          # 包名归一化（关键）：上游应用包名是 com.hongguo.android，本仓库是 com.myhongguo.android。
+          # 上游 AppSource.java 里有一句 com.hongguo.android.BuildConfig.DEBUG，
+          # 原样保留会指向本仓库不存在的类，编译期直接报错，所以必须在提交前改写回来。
+          # 只改写应用包名；com.hongguo.api 是上游命名空间，sed 模式里不含它，不会被误伤。
+          find "$UPSTREAM_PATH" -type f \( -name '*.java' -o -name '*.kt' \) -print0 \
+            | xargs -0 -r sed -i 's/com\.hongguo\.android\b/com.myhongguo.android/g'
+          # 上游已知缺陷的本地补丁注入：H2（Http.readAll 用 > 0 判结束会把 0 字节返回当成流结束，
+          # 截断后的响应被当完整响应解析）、H3（Json 递归解析没有深度上限，畸形 JSON 直接栈溢出）。
+          # 本目录每次同步都被上游文件整覆盖，所以修复只能在归一化之后重放一次；
+          # 脚本幂等，上游自己修好后锚点匹配不到即跳过，不会覆盖上游实现。
+          bash scripts/patch-upstream-api.sh "$UPSTREAM_PATH"
+          # 上游 Signer.kt 是 600+ 行的单文件；拆到同目录 SignerCodec.kt 才能守住文件体量上限。
+          # 上游没有 SignerCodec.kt，上面的 rm -rf 又清过目录，所以每次同步都必须重建一次，
+          # 否则手写的拆分结果会在下一次同步后被整个覆盖掉。
+          python3 scripts/split-signer.py "${UPSTREAM_PATH}/playback/Signer.kt" \
+            || echo "::warning::Signer 拆分失败，保留上游原始文件"
+          git add -A "$UPSTREAM_PATH"
+          # 必须用 add 之后的暂存区来判断：之前用 git status 判断，
+          # 结果状态有变化但归一化后无实际差异，走到 commit 就报 nothing to commit 失败。
+          if git diff --cached --quiet -- "$UPSTREAM_PATH"; then
+            echo "线路 1（OOIUA）代码无变化"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          git diff --cached --stat -- "$UPSTREAM_PATH"
+
+      # 只提示、不改动：确认上游文件集合与 MYLINE 快照是否还对得上。
+      # 数量不等通常意味着上游新增/删除了文件，属于需要人工判断是否升级快照的信号；
+      # 数量相等但播放仍失败时，才是签名/设备字段这类小补丁（直接改 myline 内对应文件）。
+      - name: Check MYLINE snapshot drift
+        if: steps.ooiua.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          # SignerCodec.kt 是同步时本地生成的拆分产物，不属于上游文件集合，计数时排除。
+          UP_COUNT=$(find "$UPSTREAM_PATH" -type f \( -name '*.java' -o -name '*.kt' \) \
+            ! -name 'SignerCodec.kt' | wc -l)
+          MY_COUNT=$(find "$MYLINE_PATH" -type f \( -name '*.java' -o -name '*.kt' \) \
+            ! -name 'MylineSource.kt' ! -name 'MylineBridge.java' ! -name 'SignerCodec.kt' | wc -l)
+          echo "上游 api 文件数：${UP_COUNT}，MYLINE 快照文件数：${MY_COUNT}"
+          if [ "$UP_COUNT" != "$MY_COUNT" ]; then
+            echo "::warning::MYLINE 快照与上游文件数不一致，上游可能新增或删除了类，请评估是否需要同步快照。"
+          else
+            echo "MYLINE 快照文件集合与上游一致，无需调整。"
+          fi
+          # 数量一致不代表内容一致：上游改方法体不会改变文件数。
+          # 这里追加内容级比对，只提示不失败——漂移是「评估信号」，不是「构建阻断」。
+          if [ -x scripts/check-snapshot-drift.sh ]; then
+            scripts/check-snapshot-drift.sh "$UPSTREAM_PATH" "$MYLINE_PATH" || true
+          else
+            bash scripts/check-snapshot-drift.sh "$UPSTREAM_PATH" "$MYLINE_PATH" || true
+          fi
+
+      - name: Commit and push
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "api-sync-bot"
+          git config user.email "api-sync-bot@users.noreply.github.com"
+          # 版本记录随本次提交一起落库：即使上游 api 目录代码一字未改，
+          # 也要把新版本号记下来，否则明天还会重复判定「已升级」，天天跑一遍同步。
+          if [ "${{ steps.ver.outputs.should_sync }}" = "true" ] \
+             && [ "${{ steps.ooiua.outputs.structure_ok }}" != "false" ]; then
+            mkdir -p "$(dirname "$VERSION_FILE")"
+            printf '%s\n' "${{ steps.ver.outputs.remote }}" > "$VERSION_FILE"
+            git add "$VERSION_FILE"
+            echo "已记录上游正式版本：${{ steps.ver.outputs.remote }}"
+          fi
+          git add -A
+          if git diff --cached --quiet; then
+            echo "上游无变化，不提交。"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "本次变更文件："
+          git diff --cached --name-only
+          OOIUA_SHA="${{ steps.ooiua.outputs.sha }}"
+          VER="${{ steps.ver.outputs.remote }}"
+          if [ -n "$OOIUA_SHA" ]; then
+            git commit -m "chore: 同步上游源（OOIUA ${VER} / ${OOIUA_SHA:0:12}）"
+          else
+            git commit -m "chore: 同步上游源（OOIUA ${VER}）"
+          fi
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN 推送不会触发其它 workflow，必须显式触发一次构建。
+      # 只有上游 api 代码真的变了才构建；版本号推进但代码没改时不构建，避免刷出多余的 APK。
+      - name: Trigger APK build
+        if: steps.ooiua.outputs.changed == 'true' || inputs.force_build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build-apk.yml --ref main -R 478821567/Qingyun
+          echo "已触发 Build APK"

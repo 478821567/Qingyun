@@ -1,0 +1,213 @@
+name: 构建 APK
+
+on:
+  # 仅手动触发。曾经是 push 到 main 即构建，现已停用；
+  # 因此 my.txt 的保活提交不会再触发构建，无需 paths-ignore 排除。
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 同一个 ci-latest Release 只能串行发布：并发 run 会互相覆盖 tag 与 update.json，
+# 先跑完的反而可能被后跑完的旧版本号盖住，造成版本回退。串行即可根除。
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # gradle/actions 接管 Gradle 依赖缓存与守护进程，比 setup-java 内置的 cache 覆盖更完整。
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # ubuntu runner 自带 Android SDK，直接用，避免额外的 setup action 失败。
+      - name: Use preinstalled Android SDK
+        run: |
+          if [ -z "$ANDROID_HOME" ]; then
+            echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+            export ANDROID_HOME=/usr/local/lib/android/sdk
+          fi
+          echo "sdk=$ANDROID_HOME"
+          ls "$ANDROID_HOME" 2>/dev/null || ls /usr/local/lib/android/sdk
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          ls /usr/local/lib/android/sdk/platforms 2>/dev/null || true
+
+      # 签名材料只走仓库 Secrets，公开仓库里不再放 keystore 与任何明文口令。
+      # 需要的 Secrets：KEYSTORE_BASE64（my.jks 的 base64）、KEYSTORE_PASSWORD、KEY_PASSWORD、KEY_ALIAS。
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "$(printenv "$name")" ]; then
+              echo "缺少 Secrets：$name，请在 Settings -> Secrets and variables -> Actions 中补上"; exit 1
+            fi
+          done
+          KS="$RUNNER_TEMP/my.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KS"
+          test -s "$KS"
+          echo "KS_PATH=$KS" >> "$GITHUB_ENV"
+          keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          echo "keystore ok"
+
+      # versionCode 以上一次发布的 update.json 为基准 +1，彻底摆脱 run_number 归零
+      # （删重建 workflow、re-run 同一 run 编号）导致的版本号回退。
+      - name: Resolve versionCode from last release
+        run: |
+          set -euo pipefail
+          BASE=$(( 1000 + ${{ github.run_number }} ))
+          PREV=""
+          URL="https://github.com/478821567/Qingyun/releases/download/ci-latest/update.json"
+          if curl -fsSL --retry 3 --retry-delay 2 --max-time 30 "$URL" -o /tmp/prev-update.json; then
+            PREV=$(python3 -c "import json;print(json.load(open('/tmp/prev-update.json')).get('versionCode') or '')" 2>/dev/null || true)
+          fi
+          if printf '%s' "$PREV" | grep -Eq '^[0-9]+$'; then
+            VC=$(( PREV + 1 ))
+            if [ "$VC" -lt "$BASE" ]; then VC="$BASE"; fi
+            echo "上次发布 versionCode=$PREV -> 本次 $VC"
+          else
+            VC="$BASE"
+            echo "::warning::未读到 ci-latest/update.json 的 versionCode，本次回退到 run_number 口径：$VC"
+          fi
+          echo "APP_VC=$VC" >> "$GITHUB_ENV"
+
+      # Signer.kt 的拆分由同步 workflow 在上游覆盖后重建；这里再兜一次，
+      # 防止有人直接提交未拆分的上游原始版本。超限只告警不阻断，避免上游结构变化卡死构建。
+      - name: Normalize Signer split
+        run: |
+          set -e
+          python3 scripts/split-signer.py \
+            app/src/main/java/com/hongguo/api/playback/Signer.kt \
+            app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt
+          for f in app/src/main/java/com/hongguo/api/playback/Signer.kt \
+                   app/src/main/java/com/myhongguo/android/source/myline/playback/Signer.kt; do
+            n=$(wc -l < "$f")
+            echo "$f: ${n} 行"
+            if [ "$n" -ge 600 ]; then
+              echo "::warning::$f 仍有 ${n} 行，超过 600 行上限"
+            fi
+          done
+
+      # 单元测试必须在打包前跑：只有这一步能拦住持久化/播放策略这类纯逻辑回退。
+      - name: Run unit tests
+        run: |
+          set -e
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      # 静态检查：lint 已是阻断门禁（app/build.gradle.kts 中 abortOnError = true），
+      # 出错即让构建失败；报告仍上传，便于定位具体规则与行号。
+      - name: Run lint
+        run: |
+          set -e
+          ./gradlew :app:lintDebug --no-daemon --stacktrace
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+      - name: Build release APK
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -e
+          chmod +x gradlew
+          BN=$(printf '%02d' "$BUILD_NUMBER")
+          VC="${APP_VC:?versionCode 未解析，拒绝以空值构建}"
+          VN=$(TZ=Asia/Shanghai date +%Y.%m.%d)
+          echo "build=$BN versionCode=$VC versionName=$VN"
+          echo "APP_BN=$BN" >> "$GITHUB_ENV"
+          echo "APP_VC=$VC" >> "$GITHUB_ENV"
+          echo "APP_VN=$VN" >> "$GITHUB_ENV"
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace \
+            -PappVersionCode="$VC" -PappVersionName="$VN"
+
+      - name: Sign APK
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          UNSIGNED="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          echo "unsigned=$UNSIGNED"
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks "$KS_PATH" \
+            --ks-pass "env:KEYSTORE_PASSWORD" --key-pass "env:KEY_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" --out hongguo.apk aligned.apk
+          "$BT/apksigner" verify --print-certs hongguo.apk | head -5
+          ls -lh hongguo.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hongguo-apk
+          path: hongguo.apk
+          retention-days: 90
+
+      - name: Build update manifest
+        run: |
+          set -e
+          SHA=$(sha256sum hongguo.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s hongguo.apk)
+          PUB=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # 直接读签名后 APK 的实际包名，保证清单与应用内校验始终一致。
+          BT2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APP_ID="$("$BT2/aapt2" dump packagename hongguo.apk 2>/dev/null | tr -d '\r' | tail -1)"
+          if [ -z "$APP_ID" ]; then APP_ID="com.myhongguo.android"; fi
+          echo "applicationId=$APP_ID"
+          cat > update.json <<EOF
+          {
+            "schemaVersion": 1,
+            "applicationId": "${APP_ID}",
+            "versionCode": ${APP_VC},
+            "versionName": "${APP_VN}",
+            "apkUrl": "https://github.com/478821567/Qingyun/releases/download/ci-latest/hongguo.apk",
+            "sha256": "${SHA}",
+            "sizeBytes": ${SIZE},
+            "minSdk": 26,
+            "notes": "我的红果 ${APP_VN}（build ${APP_BN}）",
+            "publishedAt": "${PUB}"
+          }
+          EOF
+          cat update.json
+          python3 -c "import json;json.load(open('update.json'))"
+
+      - name: Publish latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-latest
+          name: ci-latest
+          prerelease: true
+          files: |
+            hongguo.apk
+            update.json
+          body: |
+            自动构建 build ${{ env.APP_BN }}（versionCode ${{ env.APP_VC }}，${{ env.APP_VN }}）
+            安装包直链：
+            https://github.com/478821567/Qingyun/releases/download/ci-latest/hongguo.apk
+            更新清单：
+            https://github.com/478821567/Qingyun/releases/download/ci-latest/update.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
