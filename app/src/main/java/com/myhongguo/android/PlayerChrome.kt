@@ -414,7 +414,8 @@ internal fun PlayerLockButton(locked: Boolean, modifier: Modifier, onClick: () -
             .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal))
             .padding(start = 12.dp)
             .testTag(if (locked) "player_touch_unlock" else "player_touch_lock"),
-        color = Color.Black.copy(alpha = .54f),
+        // 锁定态只留一把白锁：背景全透明，不再画半透明黑块。
+        color = if (locked) Color.Transparent else Color.Black.copy(alpha = .54f),
         contentColor = Color.White,
         shape = RoundedCornerShape(12.dp),
     ) {

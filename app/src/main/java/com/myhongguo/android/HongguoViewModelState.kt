@@ -14,9 +14,15 @@ internal val libraryPersistence = CoroutineScope(SupervisorJob() + Dispatchers.I
 internal const val PERIODIC_CHECKPOINT_INTERVAL_MS = 10_000L
 internal const val PERIODIC_CLOUD_REPORT_INTERVAL_MS = 15_000L
 
-/** 下一集预取失败后的重试节奏：只重试 1 次，间隔 4 秒（网络抖动给一次机会，够用且不折腾）。 */
-internal const val MAX_PREFETCH_RETRIES = 1
+/** 下一集预取失败后的重试节奏：最多 4 次，间隔 4 秒（累计扛住约 16 秒的断网/换网，够走完一轮抖动）。 */
+internal const val MAX_PREFETCH_RETRIES = 4
 internal const val PREFETCH_RETRY_DELAY_MS = 4_000L
+
+/** 片源获取的软提醒：超过这个时长仍未就绪，把状态文案换成"网络不稳，正在重试"，别让界面看起来在正常播放。 */
+internal const val PREPARE_SOFT_NOTICE_MS = 12_000L
+
+/** 片源获取的硬上限：内部取源重试最坏约 37 秒，40 秒兜底取消，回滚成可重试状态等亮屏自愈。 */
+internal const val PREPARE_HARD_TIMEOUT_MS = 40_000L
 
 /** 首页去重兜底：完整历史把内容池排空时，只保留最近这些已看作品再去重，避免首页空白。 */
 internal const val RELAXED_FEED_FILTER = 36

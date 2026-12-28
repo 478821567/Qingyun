@@ -3,11 +3,14 @@ package com.myhongguo.android
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 internal fun HongguoViewModel.playEpisode(position: Int, restart: Boolean = false, resumeOverrideMs: Long? = null, automatic: Boolean = false,
                 playWhenReady: Boolean = true) =
@@ -77,13 +80,28 @@ internal fun HongguoViewModel.startEpisode(
         try {
             val prepared = preload?.awaitVideo()
                 ?: recommendationPreloads.takeEpisode(detail, episode, historyOwner, current.settings.playbackQuality)
-                ?: repository.prepare(episode, detail.id, quality = current.settings.playbackQuality) { stage, done, total ->
-                if (version == mediaVersion) mutableState.update {
-                    it.copy(
-            playback = it.playback.copy(preparationStage = stage, preparationDone = done, preparationTotal = total)
-        )
+                ?: run {
+                    // 慢网/换网时任务本身不打断，只先换文案，避免"看着在播其实没片源"的错觉。
+                    val notice = this.launch {
+                        delay(PREPARE_SOFT_NOTICE_MS)
+                        if (version == mediaVersion) mutableState.update {
+                            it.copy(playback = it.playback.copy(playbackStatus = "网络不稳，正在重试…"))
+                        }
+                    }
+                    try {
+                        withTimeout(PREPARE_HARD_TIMEOUT_MS) {
+                            repository.prepare(episode, detail.id, quality = current.settings.playbackQuality) { stage, done, total ->
+                                if (version == mediaVersion) mutableState.update {
+                                    it.copy(
+                                        playback = it.playback.copy(preparationStage = stage, preparationDone = done, preparationTotal = total)
+                                    )
+                                }
+                            }
+                        }
+                    } finally {
+                        notice.cancel()
+                    }
                 }
-            }
             if (version != mediaVersion || !currentCoroutineContext().isActive) {
                 releaseVideo(prepared)
                 return@launch
@@ -91,6 +109,19 @@ internal fun HongguoViewModel.startEpisode(
             mutableState.update { it.copy(
             playback = it.playback.copy(video = prepared.copy(requestId = requestId), preparing = false, playbackStatus = "正在载入播放器")
         ) }
+        } catch (error: TimeoutCancellationException) {
+            // 硬上限兜底：内部取源重试已跑满，再等下去只会让用户以为在正常播放。
+            com.hongguo.api.util.Log.error("准备播放超时", error)
+            CrashLogger.updatePlayback(stage = "prepare-timeout", extra = "budget=" + PREPARE_HARD_TIMEOUT_MS)
+            if (version == mediaVersion) {
+                mutableState.update {
+                    it.copy(
+                        playback = it.playback.copy(preparing = false, playbackError = "网络不稳，片源获取超时，请检查网络后重试", playbackStatus = "")
+                    )
+                }
+                resumePreparationOnForeground = true
+                prefetchAttemptedFor = -1L
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
