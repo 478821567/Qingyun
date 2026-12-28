@@ -92,9 +92,8 @@ internal fun HongguoViewModel.startEpisode(
                         withTimeout(PREPARE_HARD_TIMEOUT_MS) {
                             repository.prepare(episode, detail.id, quality = current.settings.playbackQuality) { stage, done, total ->
                                 if (version == mediaVersion) mutableState.update {
-                                    it.copy(
-                                        playback = it.playback.copy(preparationStage = stage, preparationDone = done, preparationTotal = total)
-                                    )
+                                    it.copy(playback = it.playback.copy(preparationStage = stage,
+                                        preparationDone = done, preparationTotal = total))
                                 }
                             }
                         }
