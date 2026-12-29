@@ -34,6 +34,9 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
     private var fadeTotal = 1
     /** 上次配置的音频链路指纹（采样率/声道/编码），变化即代表 AudioTrack 被重建。 */
     private var lastLinkKey: String? = null
+    /** 上一段出流结束时的增益与电平估计；同一链路 flush 后从这里接着走，不归零。 */
+    private var resumeGain = 1.0
+    private var resumeMeanSquare = 0.0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat =
         if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT &&
@@ -43,6 +46,8 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
     /** sink 被整体释放时清掉链路指纹，下次配置必然是一次真正的重建。 */
     override fun onReset() {
         lastLinkKey = null
+        resumeGain = 1.0
+        resumeMeanSquare = 0.0
         fadeFrames = 0
     }
 
@@ -50,20 +55,31 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
         sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(1)
         channels = inputAudioFormat.channelCount.coerceAtLeast(1)
         blockSize = (sampleRate / 100).coerceAtLeast(1)
-        meanSquare = 0.0
-        target = 1.0
-        gain = 1.0
-        // 蓝牙耳机起播时链路刚唤醒、功放刚上电，任何非零起始波形都会被放大成一记“啪”，
-        // 所以重建后要淡入。但 seek、重新缓冲同样会 flush —— 那时 AudioTrack 还在原样出声，
-        // 再加淡入就会听成“拖进度后声音先变小再回来”。因此只在链路指纹变化时淡入。
-        fadeTotal = AudioLinkPolicy.framesFor(sampleRate, FADE_IN_MS.toLong()).coerceAtLeast(1)
         val linkKey = AudioLinkPolicy.linkKey(sampleRate, channels, inputAudioFormat.encoding)
         val rebuilt = AudioLinkPolicy.needsStartMask(lastLinkKey, linkKey, false)
         lastLinkKey = linkKey
-        fadeFrames = if (rebuilt) fadeTotal else 0
-        // 冷启动时 meanSquare 从 0 起算，rms 会被低估，target 立刻顶到 MAX_GAIN；
-        // 这正是片头弱人声被顶破的来源。预热期内只用原始增益，电平估计照常收敛。
-        warmupFrames = (sampleRate * WARMUP_MS / 1000).coerceAtLeast(1)
+        if (rebuilt) {
+            // 链路真的被重建：功放刚从冷态上电，任何非零起始波形都会被放大成一记“啪”。
+            // 从 0 起、60ms 淡入，并且 300ms 内只给原始增益，等电平估计重新收敛。
+            meanSquare = 0.0
+            target = 1.0
+            gain = 1.0
+            fadeTotal = AudioLinkPolicy.framesFor(sampleRate, FADE_IN_MS.toLong()).coerceAtLeast(1)
+            fadeFrames = fadeTotal
+            warmupFrames = (sampleRate * WARMUP_MS / 1000).coerceAtLeast(1)
+        } else {
+            // 同一个 AudioTrack 被复用：连播切集、seek、重新缓冲都走这里，链路本身没断过电。
+            // 早先这里一律清零，每集开头的人声增强就被清掉 300ms，听成“切集后声音先轻一下
+            // 再回来”，上下集明显不连贯。链路没重建，就不该丢掉已收敛的增益与电平估计。
+            meanSquare = resumeMeanSquare
+            target = resumeGain
+            gain = resumeGain
+            warmupFrames = 0
+            // flush 处旧样被截断、新样接上，波形本身有一个台阶，这一记“咔哒”才是爆音来源。
+            // 12ms 淡入足够吃掉台阶，又短到听不出音量变化。
+            fadeTotal = AudioLinkPolicy.framesFor(sampleRate, CUT_FADE_IN_MS.toLong()).coerceAtLeast(1)
+            fadeFrames = fadeTotal
+        }
         val need = blockSize * channels
         if (scratch.size < need) scratch = FloatArray(need)
     }
@@ -112,6 +128,9 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
         }
         // 不足一帧的尾巴（正常不会出现）原样带过去，绝不丢样。
         while (inputBuffer.hasRemaining()) output.put(inputBuffer.get())
+        // 记住本段结束时的增益与电平：同一链路的下一次 flush（连播切集 / seek）从这里接着走。
+        resumeGain = gain
+        resumeMeanSquare = meanSquare
         output.flip()
     }
 
@@ -135,6 +154,8 @@ internal class PlaybackLoudnessProcessor : BaseAudioProcessor() {
         const val MIN_SAMPLE = -32_768
         const val MAX_SAMPLE = 32_767
         const val FADE_IN_MS = 60
+        /** 同一链路 flush 处的极短淡入，只为吃掉波形台阶（爆音），不做音量渐入。 */
+        const val CUT_FADE_IN_MS = 12
         const val WARMUP_MS = 300
         const val ENVELOPE_TAU_S = 0.250
         const val GAIN_TAU_S = 0.080

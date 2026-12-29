@@ -63,11 +63,12 @@ internal fun createVideoPlayer(context: Context, loadControl: LoadControl): ExoP
 }
 
 /**
- * 前台预加载下一集的预算：预读约 3 秒，手动切集/自动连播都能直接出画面。
+ * 前台预加载下一集的预算：预读约 6 秒，手动切集/自动连播都能直接出画面。
  * 本集数据由播放器自身按 maxBuffer 连续缓冲，这里只补“下一集开头”。
- * 实测 720P 约 0.11MB/s，3 秒≈0.33MB，起播只要首帧就绪，再多只是白烧流量和弱网带宽。
+ * 实测 720P 约 0.11MB/s，6 秒≈0.7MB；3 秒时连播切集赶上弱网抖动就会先停一下再出声，
+ * 这点额外缓存放大了切集瞬间的安全余量，代价只有不到 1MB。
  */
-internal const val FOREGROUND_PRELOAD_US = 3_000_000L
+internal const val FOREGROUND_PRELOAD_US = 6_000_000L
 
 /**
  * 后台听剧（只解码音轨）的预加载预算：与前台一致预读约 3 秒。
