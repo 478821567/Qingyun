@@ -87,10 +87,9 @@ internal class DanmakuLoader(
     /**
      * Comments anchored in [fromMs, [toMs]); the list is sorted by offset. UI-thread safe.
      *
-     * 每帧都会被调用一次。正常播放时 [fromMs] 单调递增，所以用一个单调游标代替整表过滤：
-     * 每帧只扫过本帧真正新进的那几行，开销与已缓冲的弹幕总量无关（一集动辄上千条，
-     * 原来的写法每帧都要把整张表过一遍并新建一个 List）。seek 会让区间回退，此时游标
-     * 失效，改用二分把起点找回来。返回内容与原实现完全一致。
+     * 每帧调用一次。正常播放时 [fromMs] 单调递增，用单调游标代替整表过滤：
+     * 每帧只扫过本帧新进入的行，开销与已缓冲的弹幕总量无关。
+     * seek 会让区间回退，游标随之失效，改用二分把起点找回来。
      */
     fun between(fromMs: Long, toMs: Long): List<Danmaku> = synchronized(this) {
         if (fromMs >= toMs || comments.isEmpty()) return@synchronized emptyList()

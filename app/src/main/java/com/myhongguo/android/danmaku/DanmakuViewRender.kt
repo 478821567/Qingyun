@@ -343,8 +343,7 @@ internal const val MAX_BITMAP_HEIGHT = 256
             lastFrameNanos = if (playing) nowNanos else 0L
         }
 
-        // Detect seeks against the player clock itself. 之前拿渲染时钟（lastEmit）比对，一旦渲染为了
-        // 平滑而稍微落后播放器，就会被误判成 seek → 清屏重排，表现就是弹幕整屏闪一下。
+        // seek 用播放器时钟判断：拿渲染时钟比对会把「渲染落后」误判成 seek，弹幕整屏闪一下。
         val hardSyncDrift = if (lowFps) HARD_SYNC_DRIFT_MS_LOW_FPS else HARD_SYNC_DRIFT_MS
         val jump = if (lastPlayerSample >= 0L) playerPos - lastPlayerSample else 0L
         lastPlayerSample = playerPos

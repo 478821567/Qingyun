@@ -1,16 +1,4 @@
-﻿import java.io.File
-import java.net.HttpURLConnection
-import java.net.URI
-import org.gradle.api.DefaultTask
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.Optional
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.TaskAction
-
+﻿
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -75,102 +63,12 @@ android {
     }
 }
 
-/**
- * 打包时把两条上游此刻的最新版本写进 APK。
- * App 侧用这份快照当基线，和上游最新标记不同就提示“已更新”，
- * 与用户是否点过 Actions 无关，也不会因为点了没构建而丢掉提示。
- * 取不到网络时写空值，等于这份包没有基线，不做提示。
- */
-abstract class StampUpstreamSnapshotTask : DefaultTask() {
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    /** 仓库内固定的上游快照：存在即直接使用，构建不再依赖网络，产物可复现。 */
-    @get:InputFile
-    @get:Optional
-    abstract val pinnedSnapshot: RegularFileProperty
-
-    /** 只有显式传 -PrefreshUpstreamSnapshot=true 才会联网刷新并回写固定快照。 */
-    @get:Input
-    abstract val refresh: Property<Boolean>
-
-    @TaskAction
-    fun stamp() {
-        val outFile = File(outputDirectory.get().asFile, "upstream_snapshot.properties")
-        outFile.parentFile.mkdirs()
-        val pinned = pinnedSnapshot.orNull?.asFile
-        if (!refresh.get() && pinned != null && pinned.isFile) {
-            pinned.copyTo(outFile, overwrite = true)
-            logger.lifecycle("upstream snapshot pinned: ${pinned.readText().trim().replace("\n", " ")}")
-            return
-        }
-
-        fun fetch(url: String): String = runCatching {
-            val conn = URI(url).toURL().openConnection() as HttpURLConnection
-            conn.connectTimeout = 8000
-            conn.readTimeout = 8000
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
-            conn.setRequestProperty("User-Agent", "qingyun-build")
-            try {
-                conn.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrDefault("")
-
-        fun field(json: String, key: String): String =
-            Regex("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").find(json)?.groupValues?.get(1).orEmpty()
-
-        // 版本号统一成 vX.Y.Z；纯提交号只留前 8 位，与 App 侧取值规则保持一致。
-        fun stamp(raw: String): String {
-            if (raw.isEmpty()) return ""
-            if (Regex("^[0-9a-f]{40}$").matches(raw)) return raw.take(8)
-            val ver = Regex("""\d+(?:\.\d+){1,3}""").findAll(raw).lastOrNull()?.value
-            return if (ver != null) "v$ver" else raw.take(24)
-        }
-
-        val ooiua = stamp(field(fetch("https://api.github.com/repos/OOIUA/hongguo-android/releases/latest"), "tag_name"))
-        var n3raw = field(fetch("https://api.github.com/repos/N3urda/hongguoTV/releases/latest"), "tag_name")
-        if (n3raw.isEmpty()) n3raw = field(fetch("https://api.github.com/repos/N3urda/hongguoTV/tags?per_page=1"), "name")
-        if (n3raw.isEmpty()) n3raw = field(fetch("https://api.github.com/repos/N3urda/hongguoTV/commits?per_page=1"), "sha")
-        val hongguotv = stamp(n3raw)
-
-        outFile.writeText("ooiua=$ooiua\nhongguotv=$hongguotv\n")
-        logger.lifecycle("upstream snapshot ooiua=$ooiua hongguotv=$hongguotv")
-        // 刷新成功后回写固定快照，下次构建不联网也能得到同一份产物。
-        if (pinned != null && (ooiua.isNotEmpty() || hongguotv.isNotEmpty())) {
-            runCatching {
-                pinned.parentFile?.mkdirs()
-                pinned.writeText("ooiua=$ooiua\nhongguotv=$hongguotv\n")
-            }
-        }
-    }
-}
-
-val stampUpstreamSnapshot = tasks.register<StampUpstreamSnapshotTask>("stampUpstreamSnapshot") {
-    pinnedSnapshot.set(rootProject.layout.projectDirectory.file("gradle/upstream_snapshot.properties"))
-    refresh.set(
-        providers.gradleProperty("refreshUpstreamSnapshot")
-            .map { it.toBoolean() }
-            .orElse(false),
-    )
-}
-
 // release 构建前必须跑通单元测试：CI 只有 assembleRelease 一条命令，把质量门禁挂在它上面。
 // 用 configureEach 而不是 whenTaskAdded：AGP 可能在脚本求值后才创建 assembleRelease，
 // whenTaskAdded 会漏挂（表现为 CI 日志里根本没有 testReleaseUnitTest 任务）。
 tasks.configureEach {
     if (name == "assembleRelease" || name == "bundleRelease") {
         dependsOn(tasks.matching { it.name == "testReleaseUnitTest" })
-    }
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(
-            stampUpstreamSnapshot,
-            StampUpstreamSnapshotTask::outputDirectory,
-        )
     }
 }
 

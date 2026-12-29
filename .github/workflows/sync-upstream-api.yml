@@ -16,9 +16,9 @@ name: 更新源码
 # 已同步到的正式版本号记录在 .github/upstream-version.txt，由本工作流自动维护。
 
 on:
-  # 定时检测已下线：协议版号改由 App 运行时读本机官方 App 的 versionCode，
-  # 接口域名与路径改由 remote-config.json 下发，不再需要每天跑 CI 探测上游。
-  # 只保留手动入口，需要手工拉一次上游 api 时自己点。
+  # 每天北京时间 09:17 跑一次：上游出了新的正式版本才同步 api 并触发构建，没新版直接跳过。
+  schedule:
+    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       force_sync:

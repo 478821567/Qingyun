@@ -54,8 +54,7 @@ internal class GlassRecordCache {
 /** Caches gradient brushes by dimension & theme so scrolling and steady drags allocate zero objects. */
 internal class IosGlassBrushCache {
     /**
-     * 兜底画刷：缓存字段理论上不会为空，但历史详情页已经因为一处 `!!` 直接崩过。
-     * 宁可少一层高光，也不让渲染路径因为一次空值把整个页面带走。
+     * 兜底画刷：宁可少一层高光，也不让渲染路径因为一次空值把整个页面带走。
      */
     private val emptyBrush: Brush =
         Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))

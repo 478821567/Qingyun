@@ -158,8 +158,7 @@ internal fun ImmersiveHome(
             else -> {
                 // A saved page index belongs to the same recommendation list, including its first card.
                 val pager = key(state.homeFeed, items.first().id) { rememberPagerState(pageCount = { items.size }) }
-                // 从播放器回到首页时，把试播区翻到刚刚在播的那部剧：整部剧播完自动接档下一部后，
-                // 首页原来那一页的预览会停在上一部，点进去又播旧剧。
+                // 从播放器回到首页时，把试播区翻到刚在播的那部剧，避免停在上一部。
                 LaunchedEffect(state.feedFollowCardId, items) {
                     val followId = state.feedFollowCardId ?: return@LaunchedEffect
                     val index = items.indexOfFirst { it.id == followId }

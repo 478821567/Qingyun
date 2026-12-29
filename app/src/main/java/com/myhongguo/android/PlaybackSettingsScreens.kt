@@ -91,7 +91,7 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                     }
                 }
                 Text(
-                    text = "三套主题均有浅色与深色；沉浸暗场的刷剧画面始终保持深色。",
+                    text = "主题有浅色与深色，但刷剧界面始终保持深色。",
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 19.sp,

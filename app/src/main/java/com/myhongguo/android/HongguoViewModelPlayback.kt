@@ -124,7 +124,7 @@ internal fun HongguoViewModel.startEpisode(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            // 取不到片源这条路径以前完全静默：界面只弹一句"准备播放失败"，日志里什么都没有。
+            // 准备失败要留日志与黑匣子现场，否则只剩界面一句「准备播放失败」。
             com.hongguo.api.util.Log.error("准备播放失败", error)
             CrashLogger.updatePlayback(
                 stage = "prepare-failed",

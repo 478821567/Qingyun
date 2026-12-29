@@ -24,9 +24,7 @@ internal object CacheStorage {
     /**
      * 视频缓存目录：主线路写入 cacheDir/media。
      *
-     * 官网线路（OFFICIAL）只做在线解析、不落地视频缓存，因此这里只有一条目录；
-     * 仍在用旧版本装机时残留的其它媒体目录会被 [measure] 之外的清理流程忽略，
-     * 不影响统计与清理的一致性。
+     * 官网线路（OFFICIAL）只做在线解析、不落地视频缓存，因此这里只有一条目录。
      */
     private fun mediaCacheDirs(app: Context): List<File> = listOf(
         File(app.cacheDir, "media"),

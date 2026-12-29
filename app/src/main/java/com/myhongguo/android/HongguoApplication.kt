@@ -51,9 +51,7 @@ class HongguoApplication : Application() {
                 extra = failure.javaClass.name,
             )
         }.getOrNull()
-        // 主线路初始化以前是裸调用：一旦 upstream.json 有变动或身份文件损坏，异常会直接从
-        // onCreate 抛到主线程，App 开局即崩且没有任何可查线索。现在失败只降级主线路，
-        // 官网线路（OFFICIAL）仍可用，并把失败原因写进黑匣子。
+        // 主线路初始化失败只降级主线路：官网线路（OFFICIAL）照常可用，失败原因写进黑匣子。
         runCatching {
             // config 为 null 说明上面读取已失败，走同一条降级路径，不再往下初始化。
             Config.initialize(

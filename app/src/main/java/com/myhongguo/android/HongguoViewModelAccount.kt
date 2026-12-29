@@ -12,7 +12,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** 账号会话与 Tab 导航相关的 ViewModel 行为。 */
 internal fun HongguoViewModel.onAccountSession(signedIn: Boolean) {
-    // 库页来源不再有手动切换入口，云/本片单直接跟随登录态，与旧行为等价。
+    // 云库直接跟随登录态，没有手动切换开关。
     mutableState.update { it.copy(library = it.library.copy(libraryCloud = signedIn)) }
 }
 

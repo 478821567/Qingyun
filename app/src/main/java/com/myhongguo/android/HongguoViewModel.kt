@@ -42,9 +42,7 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     internal val episodeCommentAccount get() = accounts.state
     internal val episodeCommentOwner get() = accounts.ownerKey
     internal val preferences = application.getSharedPreferences(ThemePreferences.FILE, 0)
-    // 旧版本允许「后台播放」与「返回桌面自动画中画」同时开启，两者抢同一路音频与前台服务，
-    // 表现为返回桌面后只有后台听剧、不出小窗。启动时归一化一次：保留「后台播放」，关掉后者并写回，
-    // 否则老用户升级后即使有了互斥逻辑，持久化里的双开会让它继续复现。
+    // 两者同时开启会抢同一路音频与前台服务，启动时归一化持久化：只保留「后台播放」。
     internal val initialBackgroundPlayback = preferences.getBoolean("background_playback", false)
     internal val initialAutoPictureInPicture = preferences.getBoolean("auto_picture_in_picture", false).let { enabled ->
         if (!enabled || !initialBackgroundPlayback) enabled else {
