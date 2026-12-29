@@ -207,7 +207,7 @@ object PlaybackProviders {
                 val track = provider.fetch(vid, quality, seriesId)
                 markSucceeded(provider.id)
                 PlaybackDiag.record(
-                    "取源命中 " + provider.id + " " + track.definition +
+                    "取源命中 " + provider.label + " " + track.definition +
                         " 耗时" + ((System.nanoTime() - startedAt) / 1_000_000) + "ms mode=serial"
                 )
                 // 成功命中也记一笔：闪退后能确认"当时拿到过哪个地址"，用来排除取源失败的猜测。
@@ -231,7 +231,7 @@ object PlaybackProviders {
                 // 耗时是判断"秒失败"还是"超时失败"的关键：秒失败多为签名/风控拒绝，超时多为网络或线路不可达。
                 val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
                 PlaybackDiag.record(
-                    "取源失败 " + provider.id + " 耗时" + elapsedMs + "ms " + failure.javaClass.simpleName
+                    "取源失败 " + provider.label + " 耗时" + elapsedMs + "ms " + failure.javaClass.simpleName
                 )
                 com.hongguo.api.util.Log.error(
                     "取源失败 线路=" + provider.id + " 耗时ms=" + elapsedMs,
@@ -283,7 +283,7 @@ object PlaybackProviders {
             if (track != null) {
                 markSucceeded(probe.provider.id)
                 PlaybackDiag.record(
-                    "取源命中 " + probe.provider.id + " " + track.definition +
+                    "取源命中 " + probe.provider.label + " " + track.definition +
                         " 耗时" + probe.elapsedMs + "ms mode=race"
                 )
                 CrashLogger.updatePlayback(
@@ -298,7 +298,7 @@ object PlaybackProviders {
             } else {
                 markFailed(probe.provider.id)
                 PlaybackDiag.record(
-                    "取源失败 " + probe.provider.id + " 耗时" + probe.elapsedMs + "ms " +
+                    "取源失败 " + probe.provider.label + " 耗时" + probe.elapsedMs + "ms " +
                         (probe.error?.javaClass?.simpleName ?: "unknown") + " mode=race"
                 )
                 com.hongguo.api.util.Log.error(

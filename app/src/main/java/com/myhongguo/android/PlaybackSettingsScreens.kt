@@ -91,7 +91,7 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                     }
                 }
                 Text(
-                    text = "主题有浅色与深色，但刷剧界面始终保持深色。",
+                    text = "背景可切换为浅色或深色，但看剧界面始终会保持深色。",
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 19.sp,
