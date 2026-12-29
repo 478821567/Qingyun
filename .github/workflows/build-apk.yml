@@ -1,9 +1,13 @@
 name: 构建 APK
 
 on:
-  # 仅手动触发。曾经是 push 到 main 即构建，现已停用；
-  # 因此 my.txt 的保活提交不会再触发构建，无需 paths-ignore 排除。
+  # 只有手动点按钮、或推 v* 版本的 tag 时才构建。
+  # 曾经是 push 到 main 即构建，已停用；因此 my.txt 的保活提交不会再触发构建。
+  # 日常接口变化不需要构建：域名、路径、协议版号都在 remote-config.json 里改。
   workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: write

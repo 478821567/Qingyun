@@ -28,12 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -42,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myhongguo.android.config.RemoteConfigRepository
+import kotlinx.coroutines.launch
 
 /** 关于软件：应用版本、更新设置和开源许可。 */
 @Composable
@@ -262,6 +266,7 @@ internal fun AboutSoftwareScreen(
             }
         }
         PlaybackSourceCard(state, model, cardShape)
+        RemoteConfigCard(cardShape)
         Surface(
             shape = cardShape,
             color = CardSurface,
@@ -302,6 +307,73 @@ internal fun AboutSoftwareScreen(
                     Text("GPL-3.0-only", color = Muted, fontSize = 12.sp)
                 }
             }
+        }
+    }
+}
+
+/** 远程配置：展示当前生效的配置版本、来源与协议版号，并支持手动立即刷新。 */
+@Composable
+private fun RemoteConfigCard(cardShape: Shape) {
+    var status by remember { mutableStateOf(RemoteConfigRepository.statusText()) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    Surface(
+        shape = cardShape,
+        color = CardSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Line, cardShape),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("remote_config_refresh")
+                    .clickable(enabled = !busy) {
+                        busy = true
+                        scope.launch {
+                            val result = runCatching { RemoteConfigRepository.refreshNow() }
+                                .getOrElse { "刷新异常：" + it.javaClass.simpleName }
+                            status = RemoteConfigRepository.statusText()
+                            message = result
+                            busy = false
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("远程配置", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text("接口域名与协议版号，改完提交即生效", color = Muted, fontSize = 12.sp)
+                }
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentInk)
+                } else {
+                    Text("立即刷新", color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+            HorizontalDivider(
+                color = Line.copy(alpha = 0.55f),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            message?.let {
+                Text(
+                    text = it,
+                    color = if (it.startsWith("已更新")) StatusOk else Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
+            }
+            Text(
+                text = status,
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
     }
 }

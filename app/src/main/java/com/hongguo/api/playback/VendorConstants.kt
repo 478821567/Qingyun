@@ -4,9 +4,10 @@
 package com.hongguo.api.playback
 
 internal object VendorConstants {
-    const val VIDEO_UA = AndroidPlaybackProfile.USER_AGENT
-    const val APP_UA = AndroidPlaybackProfile.USER_AGENT
-    const val PLAYER_UA = AndroidPlaybackProfile.USER_AGENT
+    // UA 会随协议版本号在运行期变化，不能再当编译期常量用。
+    val VIDEO_UA: String get() = AndroidPlaybackProfile.USER_AGENT
+    val APP_UA: String get() = AndroidPlaybackProfile.USER_AGENT
+    val PLAYER_UA: String get() = AndroidPlaybackProfile.USER_AGENT
     val device = linkedMapOf("iid" to "1905892595382586", "device_id" to "1905892595378490")
         .apply { putAll(AndroidPlaybackProfile.query()) }
     val sbox =

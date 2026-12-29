@@ -1,0 +1,36 @@
+{
+  "_comment_1": "改完这份文件直接 Commit，手机 App 打开「关于软件 → 远程配置 → 立即刷新」即可生效，不用重新打包 APK。",
+  "_comment_2": "config_version 每次改动必须 +1，App 只接受比本地新的版本，写小了不生效。",
+  "_comment_3": "带 _comment/_desc 的字段程序一律忽略，随便写。",
+  "config_version": 1,
+  "identity": {
+    "ua_version_code": 75232,
+    "ua_version_name": "7.5.2.32",
+    "auto_follow_official": true,
+    "_desc_identity": "故障一：官方提高最低版本门槛时，改 ua_version_code / ua_version_name 为官方最新版号即可。auto_follow_official=true 时，App 会优先读手机里已装官方 App 的 versionCode，只要本机装了官方 App 且版本更新，这两项都可不改。"
+  },
+  "hosts": {
+    "list": [
+      {
+        "host": "api5-normal-sinfonlineb.fqnovel.com",
+        "priority": 10,
+        "enabled": true
+      },
+      {
+        "host": "api5-normal-hl.fqnovel.com",
+        "priority": 20,
+        "enabled": true
+      }
+    ],
+    "_desc_hosts": "故障二：某个域名挂了，把它的 enabled 改成 false；想让备用域名顶上来，把它的 priority 数字改小。按 priority 从小到大依次尝试，全部失败才报错。"
+  },
+  "endpoints": {
+    "multi_video_model": "/novel/player/multi_video_model/v1/",
+    "video_model": "/novel/player/video_model/v1/",
+    "_desc_endpoints": "故障三：接口路径或版本号变了，只改 path，不要动别的。必须以 / 开头、以 / 结尾。"
+  },
+  "log": {
+    "show_error_detail": true,
+    "_desc_log": "true 时播放失败页会附上接口名、HTTP 状态和业务 code，方便判断是哪一类故障；确认稳定后可改 false 隐藏技术细节。"
+  }
+}

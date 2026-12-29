@@ -10,6 +10,7 @@ import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.util.Config
 import com.hongguo.api.util.Log
+import com.myhongguo.android.config.RemoteConfigRepository
 import com.myhongguo.android.source.MainlineState
 import com.myhongguo.android.source.PlaybackProviders
 import com.myhongguo.android.source.PrefsPlaybackHealthStore
@@ -35,6 +36,10 @@ class HongguoApplication : Application() {
         }
         val hardware = AndroidPlaybackProfile.Hardware(Build.MODEL, Build.BRAND, Build.MANUFACTURER)
         AndroidPlaybackProfile.setCurrentHardware(hardware)
+        // 远程配置接管接口主机、接口路径与协议版号：先套本地缓存，再后台拉远端。
+        // 任何异常都只降级配置，不允许拖垮启动。
+        runCatching { RemoteConfigRepository.install(this) }
+            .onFailure { failure -> Log.warn("远程配置初始化失败: " + failure.javaClass.name) }
         // upstream.json 一旦没打进包或内容损坏，这行会在 onCreate 里把异常抛到主线程，
         // 开局即崩且没有任何可查线索；读取失败在这里就地收口，降级成「主线路不可用」，
         // 官网线路仍可播放，失败原因写进黑匣子。

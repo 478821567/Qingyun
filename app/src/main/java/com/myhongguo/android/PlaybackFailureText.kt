@@ -3,13 +3,37 @@ package com.myhongguo.android
 import com.hongguo.api.service.AppSource
 import com.hongguo.api.service.PlaybackDevice
 import com.hongguo.api.service.PublicEpisodeSource
+import com.myhongguo.android.config.RemoteConfigRepository
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
 /** Never expose provider response bodies, signed URLs or device identifiers in UI. */
+fun readableFailure(error: Throwable, action: String): String =
+    readableFailureBase(error, action) + detailSuffix(error)
+
+/** 远程配置 log.show_error_detail 打开后，失败文案末尾附上接口名、HTTP 状态与业务 code。 */
+private fun detailSuffix(error: Throwable): String {
+    if (!RemoteConfigRepository.detailedErrorEnabled()) return ""
+    val parts = generateSequence(error) { it.cause }.take(8).mapNotNull { item ->
+        val name = item.javaClass.simpleName
+        val message = item.message?.trim()?.takeIf { it.isNotEmpty() }?.let { sanitizeDetail(it) }
+        if (message == null) name else name + "(" + message + ")"
+    }.distinct().toList()
+    if (parts.isEmpty()) return ""
+    return "\n\n技术详情：" + parts.joinToString(" → ")
+}
+
+/** 链接和长数字串必须抹掉，免得把签名 URL 与设备标识带到界面上。 */
+private fun sanitizeDetail(text: String): String {
+    val stripped = text
+        .replace(Regex("https?://\\S+"), "[链接]")
+        .replace(Regex("\\d{6,}"), "[数字]")
+    return if (stripped.length > 80) stripped.take(80) + "…" else stripped
+}
+
 @Suppress("CyclomaticComplexMethod", "ComplexCondition", "LongMethod") // TODO(P0): split complex conditions
-fun readableFailure(error: Throwable, action: String): String {
+private fun readableFailureBase(error: Throwable, action: String): String {
     val chain = generateSequence(error) { it.cause }.take(8).toList()
     val hint = chain.joinToString(" ") { it.message.orEmpty() }.lowercase()
     // 上游自带文案只有“短且纯中文”才可以直接给用户看，其它一律换成固定人话，

@@ -90,19 +90,75 @@ public final class AppSource {
         playbackIdentities = new PlaybackIdentityCache(noBackupDirectory, hardware);
     }
 
-    /** 接口地址（尾斜杠照抄原实现，签名与路由都以它为准）。 */
-    private static final String VIDEO_API =
-            "https://api5-normal-sinfonlineb.fqnovel.com/novel/player/multi_video_model/v1/";
+    /** 多集接口主机；运行时可被远程配置覆盖。 */
+    public static volatile String VIDEO_API_HOST = "api5-normal-sinfonlineb.fqnovel.com";
 
-    /** 接口主机（自检与排障用）。 */
-    public static final String VIDEO_API_HOST = "api5-normal-sinfonlineb.fqnovel.com";
+    /** 空响应后重试用的备用主机（hongguo-drama 5.4）；运行时可被远程配置覆盖。 */
+    static volatile String RETRY_HOST = "api5-normal-hl.fqnovel.com";
 
-    /** 空响应后重试用的备用主机（hongguo-drama 5.4）。 */
-    static final String RETRY_HOST = "api5-normal-hl.fqnovel.com";
+    /** 播放路由主机顺序：第一个是主源，其余为故障时自动换源的目标。 */
+    private static volatile String[] PLAYBACK_HOSTS = {VIDEO_API_HOST, RETRY_HOST};
 
-    static final String PLAYBACK_UA = AndroidPlaybackProfile.USER_AGENT;
-    private static final String PLAYBACK_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
-    private static final String PLAYBACK_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+    /** 多集接口路径（尾斜杠照抄原实现，签名与路由都以它为准）。 */
+    private static volatile String MULTI_VIDEO_MODEL_PATH = "/novel/player/multi_video_model/v1/";
+
+    /** 单集接口路径；官方改版本时只动这里。 */
+    private static volatile String SINGLE_VIDEO_MODEL_PATH = "/novel/player/video_model/v1/";
+
+    static volatile String PLAYBACK_UA = AndroidPlaybackProfile.USER_AGENT;
+    private static volatile String PLAYBACK_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+    private static volatile String PLAYBACK_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+
+    /** 接口地址（由主机与路径拼出，支持运行时改配置）。 */
+    private static String videoApi() {
+        return "https://" + VIDEO_API_HOST + MULTI_VIDEO_MODEL_PATH;
+    }
+
+    /** 版本号被远程配置或本机官方 App 改写后，同步刷新本类缓存的 UA 与版本号。 */
+    public static void refreshIdentityConstants() {
+        PLAYBACK_UA = AndroidPlaybackProfile.USER_AGENT;
+        PLAYBACK_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+        PLAYBACK_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+        SINGLE_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+        SINGLE_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+        RECOMMENDATION_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+        RECOMMENDATION_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+        RECOMMENDATION_UA = AndroidPlaybackProfile.USER_AGENT;
+    }
+
+    /**
+     * 应用远程配置里的主机列表：第一个当主源，其余按顺序用于自动换源。
+     * 非法值逐条丢弃，全部非法时保留当前值，避免一份坏配置把播放链路彻底掐断。
+     */
+    public static void applyRemoteHosts(List<String> hosts) {
+        if (hosts == null) return;
+        List<String> cleaned = new ArrayList<>();
+        for (String host : hosts) {
+            if (host == null) continue;
+            String trimmed = host.trim();
+            if (!trimmed.matches("[A-Za-z0-9.\\-]+")) continue;
+            if (!cleaned.contains(trimmed)) cleaned.add(trimmed);
+        }
+        if (cleaned.isEmpty()) return;
+        VIDEO_API_HOST = cleaned.get(0);
+        RETRY_HOST = cleaned.size() > 1 ? cleaned.get(1) : cleaned.get(0);
+        PLAYBACK_HOSTS = cleaned.toArray(new String[0]);
+    }
+
+    /** 应用远程配置里的接口路径；不是以 / 开头的值直接丢弃。 */
+    public static void applyRemoteEndpoints(String multiVideoModel, String videoModel) {
+        String multi = normalizeApiPath(multiVideoModel);
+        if (multi != null) MULTI_VIDEO_MODEL_PATH = multi;
+        String single = normalizeApiPath(videoModel);
+        if (single != null) SINGLE_VIDEO_MODEL_PATH = single;
+    }
+
+    private static String normalizeApiPath(String path) {
+        if (path == null) return null;
+        String trimmed = path.trim();
+        if (!trimmed.startsWith("/") || trimmed.contains(" ")) return null;
+        return trimmed.endsWith("/") ? trimmed : trimmed + "/";
+    }
 
     /** 请求域名白名单（他的 checkedUrl 域名表，防签名 body 被带往第三方）。 */
     private static final String[] API_DOMAINS = {"fqnovel.com", "snssdk.com"};
@@ -214,7 +270,7 @@ public final class AppSource {
             }
         }
 
-        for (PlaybackRoute route : PLAYBACK_ROUTES) {
+        for (PlaybackRoute route : playbackRoutes()) {
             checkPlaybackCancellation();
             long nativeDeadline = attempts.nativeDeadline();
             if (System.nanoTime() >= nativeDeadline) break;
@@ -416,11 +472,21 @@ public final class AppSource {
         }
     }
 
-    static final PlaybackRoute[] PLAYBACK_ROUTES = {
-            new PlaybackRoute(false, VIDEO_API_HOST),
-            new PlaybackRoute(true, VIDEO_API_HOST),
-            new PlaybackRoute(true, RETRY_HOST),
-    };
+    /**
+     * 播放路由：主源先 GET 再 POST，其余主机只 POST。
+     * 主机列表来自远程配置，某台接口机器坏掉时改配置即可自动切走。
+     */
+    static PlaybackRoute[] playbackRoutes() {
+        String[] hosts = PLAYBACK_HOSTS;
+        if (hosts.length == 0) return new PlaybackRoute[0];
+        List<PlaybackRoute> routes = new ArrayList<>();
+        routes.add(new PlaybackRoute(false, hosts[0]));
+        routes.add(new PlaybackRoute(true, hosts[0]));
+        for (int i = 1; i < hosts.length; i++) {
+            routes.add(new PlaybackRoute(true, hosts[i]));
+        }
+        return routes.toArray(new PlaybackRoute[0]);
+    }
 
     /** 一次取片源的总时限；单次请求另有 {@link #PLAYBACK_TIMEOUT_MS}。 */
     static final long PLAYBACK_BUDGET_MS = 20_000L;
@@ -915,9 +981,9 @@ public final class AppSource {
     }
 
     /** 推荐流使用的官方 App 版本（hongguoTV 0.1.26 依官方 7.4.3.32 APK 调用链统一）。 */
-    public static final String RECOMMENDATION_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
-    public static final String RECOMMENDATION_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
-    static final String RECOMMENDATION_UA = AndroidPlaybackProfile.USER_AGENT;
+    public static volatile String RECOMMENDATION_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+    public static volatile String RECOMMENDATION_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+    static volatile String RECOMMENDATION_UA = AndroidPlaybackProfile.USER_AGENT;
 
     /**
      * 推荐流的完整签名请求（同步自 hongguoTV 0.1.26 {@code RecommendationFeed}，commit {@code 62910e0}）：
@@ -992,10 +1058,13 @@ public final class AppSource {
     // ==================== 单集接口（2026-11-11） ====================
     // 同步自 LiuWQ0809/hongguo-android（commits 675f895、10bda56、1765bfa，2026-11-11，GPL-3.0）。
 
-    /** 单集接口地址。 */
-    private static final String SINGLE_API = "https://" + VIDEO_API_HOST + "/novel/player/video_model/v1/";
-    private static final String SINGLE_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
-    private static final String SINGLE_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
+    /** 单集接口地址（主机与路径都可被远程配置覆盖）。 */
+    private static String singleApi() {
+        return "https://" + VIDEO_API_HOST + SINGLE_VIDEO_MODEL_PATH;
+    }
+
+    private static volatile String SINGLE_VERSION_CODE = AndroidPlaybackProfile.VERSION_CODE;
+    private static volatile String SINGLE_VERSION_NAME = AndroidPlaybackProfile.VERSION_NAME;
 
     /** 单集沿用完整注册画像；query 按键名排序，签名对最终发送的 query 计算。 */
     static String singleUrl(PlaybackDevice.Identity identity, long now) {
@@ -1014,7 +1083,7 @@ public final class AppSource {
             if (query.length() > 0) query.append('&');
             query.append(Http.urlencode(e.getKey())).append('=').append(Http.urlencode(String.valueOf(e.getValue())));
         }
-        return SINGLE_API + "?" + query;
+        return singleApi() + "?" + query;
     }
 
     /** 单集接口请求体。 */
@@ -1298,8 +1367,9 @@ public final class AppSource {
     }
 
     /** video_tab 接口地址（与旧接口同主机）。 */
-    private static final String TAB_API = "https://" + VIDEO_API_HOST
-            + "/reading/bookapi/video_tab/multi_video_model/v1/";
+    private static String tabApi() {
+        return "https://" + VIDEO_API_HOST + "/reading/bookapi/video_tab/multi_video_model/v1/";
+    }
 
     /** GetVideoModelRequest 的全部字段：缺任一字段服务端回 100103 PARAM_INVALID。该接口一次只接受一集。 */
     static Map<String, String> tabQuery(String vid) {
@@ -1319,7 +1389,7 @@ public final class AppSource {
     /** 兼容 GET 在原请求和整次取流的时限内处理短暂连接故障。 */
     private static Map<String, Object> getTabModel(String vid, PlaybackDevice.Identity identity, long deadline)
             throws Exception {
-        SignedPlayback signed = signPlayback(TAB_API, identity, tabQuery(vid), null, System.currentTimeMillis());
+        SignedPlayback signed = signPlayback(tabApi(), identity, tabQuery(vid), null, System.currentTimeMillis());
         Http.Req req = new Http.Req(signed.url).method("GET").timeout(PLAYBACK_TIMEOUT_MS);
         req.followRedirect = false;
         for (Map.Entry<String, String> e : signed.headers.entrySet()) req.header(e.getKey(), e.getValue());
@@ -1351,7 +1421,7 @@ public final class AppSource {
     /** 单次签名 POST。 */
     private static Map<String, Object> postPlayback(byte[] body, PlaybackDevice.Identity identity,
             String host, long deadline) throws Exception {
-        SignedPlayback signed = signPlayback(VIDEO_API.replace(VIDEO_API_HOST, host), identity,
+        SignedPlayback signed = signPlayback(videoApi().replace(VIDEO_API_HOST, host), identity,
                 new LinkedHashMap<>(), body, System.currentTimeMillis());
         Http.Req req = new Http.Req(signed.url).method("POST").timeout(PLAYBACK_TIMEOUT_MS);
         req.followRedirect = false;

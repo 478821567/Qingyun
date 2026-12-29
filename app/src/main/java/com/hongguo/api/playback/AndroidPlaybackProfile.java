@@ -13,8 +13,16 @@ import java.util.Objects;
  */
 public final class AndroidPlaybackProfile {
     private AndroidPlaybackProfile() {}
-    public static final String VERSION_CODE = "74332";
-    public static final String VERSION_NAME = "7.4.3.32";
+    /**
+     * 内置协议版本号候选：远程配置与本机官方 App 都取不到时的兜底顺序。
+     * 只在重建 APK 时才需要动这里，日常改版号走 {@link #applyVersionOverride}。
+     */
+    public static final String[] VERSION_CODE_CANDIDATES = {"74332", "75232", "76600", "72232"};
+    public static final String[] VERSION_NAME_CANDIDATES = {"7.4.3.32", "7.5.2.32", "7.6.6.32", "7.2.2.32"};
+
+    /** 当前生效的协议版本号；启动时由远程配置或本机官方 App 覆盖。 */
+    public static volatile String VERSION_CODE = VERSION_CODE_CANDIDATES[0];
+    public static volatile String VERSION_NAME = VERSION_NAME_CANDIDATES[0];
     public static final String CHANNEL = "vivo_8662_64";
     public static final String MODEL = "PGT-AN10";
     public static final String BRAND = "HONOR";
@@ -23,9 +31,31 @@ public final class AndroidPlaybackProfile {
     public static final int DPI = 280;
     public static final String BUILD = "V417IR";
     public static final String ROM_VERSION = BUILD + "+release-keys";
-    public static final String USER_AGENT = "com.phoenix.read/" + VERSION_CODE
-            + " (Linux; U; Android " + OS_VERSION + "; zh_CN_#Hans; " + MODEL
-            + "; Build/" + BUILD + ";tt-ok/3.12.13.20)";
+    public static volatile String USER_AGENT = buildUserAgent(MODEL);
+
+    /** 按当前生效的版本号拼出播放 UA；版本号一变就必须重新生成。 */
+    private static String buildUserAgent(String model) {
+        return "com.phoenix.read/" + VERSION_CODE + " (Linux; U; Android " + OS_VERSION
+                + "; zh_CN_#Hans; " + model + "; Build/" + BUILD + ";tt-ok/3.12.13.20)";
+    }
+
+    /**
+     * 运行时覆盖协议版本号：远程配置、或本机已装官方 App 读到的版本号都从这里进来。
+     * code 必须是纯数字，否则整次覆盖被忽略，避免坏配置把 UA 拼坏后所有请求一起失效。
+     */
+    public static void applyVersionOverride(String code, String name) {
+        if (code == null) return;
+        String trimmedCode = code.trim();
+        if (!trimmedCode.matches("\\d{4,9}")) return;
+        String trimmedName = name == null ? "" : name.trim();
+        String resolvedName = trimmedName.isEmpty() ? trimmedCode : trimmedName;
+        if (trimmedCode.equals(VERSION_CODE) && resolvedName.equals(VERSION_NAME)) return;
+        VERSION_CODE = trimmedCode;
+        VERSION_NAME = resolvedName;
+        USER_AGENT = buildUserAgent(MODEL);
+        Hardware hardware = localHardware;
+        if (hardware != null) hardware.refreshUserAgent();
+    }
     public static final Hardware DEFAULT_HARDWARE = new Hardware(MODEL, BRAND, BRAND);
     private static volatile Hardware localHardware;
 
@@ -59,18 +89,22 @@ public final class AndroidPlaybackProfile {
         public final String model;
         public final String brand;
         public final String manufacturer;
-        private final String userAgent;
+        private volatile String userAgent;
 
         public Hardware(String model, String brand, String manufacturer) {
             this.model = reportedValue(model);
             this.brand = reportedValue(brand);
             this.manufacturer = reportedValue(manufacturer);
-            this.userAgent = "com.phoenix.read/" + VERSION_CODE + " (Linux; U; Android " + OS_VERSION
-                    + "; zh_CN_#Hans; " + headerModel(this.model) + "; Build/" + BUILD + ";tt-ok/3.12.13.20)";
+            this.userAgent = buildUserAgent(headerModel(this.model));
         }
 
         public String userAgent() {
             return userAgent;
+        }
+
+        /** 版本号被远程配置改写后，重算这个实例缓存的 UA。 */
+        void refreshUserAgent() {
+            this.userAgent = buildUserAgent(headerModel(model));
         }
 
         public static String reportedValue(String value) {
