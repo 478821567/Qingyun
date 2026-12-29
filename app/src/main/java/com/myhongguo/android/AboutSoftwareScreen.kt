@@ -194,7 +194,6 @@ internal fun AboutSoftwareScreen(
                     tag = "settings_auto_update",
                     onChange = updateModel::setAutomaticChecksEnabled,
                 )
-
             }
         }
         // 播放线路单独成卡，和上方设置项留出间隙，不再连在一起。
