@@ -33,10 +33,10 @@ interface PlaybackProvider {
     fun fetch(vid: String, quality: String, seriesId: String?): Stream.VideoTrack
 }
 
-/** 线路 1 OOIUA：每天跟随上游 OOIUa/hongguo-android 更新的主线路。 */
+/** 线路 1 APP：每天跟随上游 OOIUa/hongguo-android 更新的主线路。 */
 object OoiuaProvider : PlaybackProvider {
     override val id = "ooiua"
-    override val label = "OOIUA"
+    override val label = "APP"
 
     /**
      * 主线路依赖 Config 初始化（assets/upstream.json）。初始化失败时 AppSource 内部状态不完整，
@@ -55,7 +55,7 @@ object MainlineState {
 }
 
 /**
- * 线路 2 OFFICIAL：官网游客链路。
+ * 线路 2 网页：官网游客链路。
  *
  * 直接走 hongguoduanju.com 的匿名访客播放页，只对官网开放的剧集有效，
  * 且必须知道剧集编号；超出官网开放范围时抛异常，由调度层回落其它线路。
@@ -65,7 +65,7 @@ object MainlineState {
  */
 object OfficialProvider : PlaybackProvider {
     override val id = "official"
-    override val label = "OFFICIAL"
+    override val label = "网页"
 
     private const val BUDGET_MS = 8_000L
 

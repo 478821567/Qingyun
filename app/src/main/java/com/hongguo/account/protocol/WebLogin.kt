@@ -169,7 +169,7 @@ class WebLogin internal constructor(http: OkHttpClient, private val base: HttpUr
     }
 
     companion object {
-        const val BASE = "https://hongguoduanju.com"
+        val BASE: String get() = com.hongguo.api.service.WebSource.origin()
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
         /**
          * 协议字段混淆：服务端以 mix_mode=1 期望收到 XOR-5 后的小写十六进制串。

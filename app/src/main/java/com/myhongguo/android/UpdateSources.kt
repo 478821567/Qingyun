@@ -9,8 +9,7 @@ enum class UpdateSource(val label: String) {
     AUTO("自动"),
     DIRECT("GitHub 直连"),
     PROXY_PRIMARY("加速线路 1"),
-    PROXY_BACKUP("加速线路 2"),
-    PROXY_MONLOR("加速线路 3"),
+    PROXY_MONLOR("加速线路 2"),
 }
 
 data class UpdateRoute(val source: UpdateSource, val url: String)
@@ -19,7 +18,6 @@ data class UpdateRoute(val source: UpdateSource, val url: String)
 object UpdateSources {
     private val proxyHosts = mapOf(
         UpdateSource.PROXY_PRIMARY to "gh-proxy.com",
-        UpdateSource.PROXY_BACKUP to "ghfast.top",
         UpdateSource.PROXY_MONLOR to "gh.monlor.com",
     )
     private val proxyOrder = proxyHosts.keys.toList()

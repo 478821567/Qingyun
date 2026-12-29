@@ -395,7 +395,7 @@ class OfficialLoginActivity : ComponentActivity() {
     companion object {
         private const val RESULT_SESSION = "com.myhongguo.android.OFFICIAL_LOGIN_SESSION"
         private const val HANDOFF_INTERFACE = "com.myhongguo.android.OfficialLoginHandoff"
-        private const val OFFICIAL_ORIGIN = "https://hongguoduanju.com/"
+        private val OFFICIAL_ORIGIN: String get() = com.hongguo.api.service.WebSource.origin() + "/"
         private const val MAX_COOKIE_CHARS = 65536
         // The official responsive hook treats Macintosh + touch points as iPad. A Windows desktop
         // UA keeps Android touch input usable while selecting the site's actual desktop login UI.
@@ -448,7 +448,7 @@ class OfficialLoginActivity : ComponentActivity() {
         })
 
         internal fun isOfficialNavigation(uri: Uri): Boolean =
-            uri.scheme == "https" && uri.host == "hongguoduanju.com" &&
+            uri.scheme == "https" && uri.host == com.hongguo.api.service.WebSource.host() &&
                 (uri.port == -1 || uri.port == 443) && uri.userInfo == null
 
         /** A challenge can navigate its HTTPS iframe; only the top document owns login cookies. */

@@ -223,8 +223,7 @@ internal fun updateSourceShortLabel(source: UpdateSource): String = when (source
     UpdateSource.AUTO -> "自动"
     UpdateSource.DIRECT -> "直连"
     UpdateSource.PROXY_PRIMARY -> "加速1"
-    UpdateSource.PROXY_BACKUP -> "加速2"
-    UpdateSource.PROXY_MONLOR -> "加速3"
+    UpdateSource.PROXY_MONLOR -> "加速2"
 }
 
 @Composable

@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,8 +59,6 @@ internal fun AboutSoftwareScreen(
     val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
     val update = updateState.update
-    var upstream by remember { mutableStateOf(emptyList<UpstreamWatch.Line>()) }
-    LaunchedEffect(Unit) { upstream = UpstreamWatch.refresh(context) }
 
     Column(
         modifier = Modifier
@@ -198,73 +195,9 @@ internal fun AboutSoftwareScreen(
                     onChange = updateModel::setAutomaticChecksEnabled,
                 )
 
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("about_update_source")
-                        .clickable(enabled = !updateState.downloading) {
-                            val entries = UpdateSource.entries
-                            val next = entries[(entries.indexOf(updateState.source) + 1) % entries.size]
-                            updateModel.selectSource(next)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("更新线路", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(updateSourceValue(updateState.source, updateState.activeSource), color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Icon(AppIcons.ChevronRight, null, Modifier.size(16.dp), tint = Muted)
-                    }
-                }
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("about_upstream_actions")
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(UpstreamWatch.ACTIONS_URL)),
-                                )
-                            }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("上游构建", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        if (upstream.isEmpty()) {
-                            Text("正在查询上游版本", color = Muted, fontSize = 12.sp)
-                        } else {
-                            upstream.forEach { line ->
-                                Text(
-                                    text = line.text,
-                                    color = if (line.fresh) AccentInk else Muted,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    Icon(AppIcons.ChevronRight, null, Modifier.size(16.dp), tint = Muted)
-                }
-                // 播放线路单独成卡，和上游构建之间留出间隙，不再连在一起。
             }
         }
+        // 播放线路单独成卡，和上方设置项留出间隙，不再连在一起。
         PlaybackSourceCard(state, model, cardShape)
         RemoteConfigCard(cardShape)
         Surface(
@@ -376,10 +309,4 @@ private fun RemoteConfigCard(cardShape: Shape) {
             )
         }
     }
-}
-
-/** 更新线路右侧展示值：自动命中时显示「自动 · 加速线路 1」，否则照常显示所选线路。 */
-private fun updateSourceValue(source: UpdateSource, active: UpdateSource?): String {
-    if (source != UpdateSource.AUTO || active == null || active == UpdateSource.AUTO) return source.label
-    return "${source.label} · ${active.label}"
 }

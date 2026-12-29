@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myhongguo.android.source.PlaybackProviders
 
-/** 播放线路右侧展示值：自动命中时显示「自动 · OOIUA」，让用户知道自动落在了哪条线路。 */
+/** 播放线路右侧展示值：自动命中时显示「自动 · APP」，让用户知道自动落在了哪条线路。 */
 internal fun playbackSourceValue(sourceId: String): String {
     val label = PlaybackProviders.optionLabel(sourceId)
     if (sourceId != PlaybackProviders.AUTO) return label

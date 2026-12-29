@@ -18,6 +18,7 @@ internal data class PlaybackRemoteConfig(
     val multiVideoModelPath: String?,
     val videoModelPath: String?,
     val showErrorDetail: Boolean,
+    val webHost: String,
 ) {
     companion object {
         /** APK 内置主源，与改造前硬编码值保持一致。 */
@@ -25,9 +26,13 @@ internal data class PlaybackRemoteConfig(
 
         /** APK 内置备用源，与改造前硬编码值保持一致。 */
         const val DEFAULT_HOST_RETRY = "api5-normal-hl.fqnovel.com"
+        const val DEFAULT_WEB_HOST = "hongguoduanju.com"
 
         /** 与 AppSource.API_DOMAINS 同口径，配置里的主机必须落在这些后缀下。 */
         private val ALLOWED_HOST_SUFFIXES = listOf("fqnovel.com", "snssdk.com")
+
+        /** 网页线路只允许官网域名后缀，配置改不动后缀以外的主机。 */
+        private val ALLOWED_WEB_SUFFIXES = listOf("hongguoduanju.com")
 
         private const val DEFAULT_MULTI_PATH = "/novel/player/multi_video_model/v1/"
         private const val DEFAULT_SINGLE_PATH = "/novel/player/video_model/v1/"
@@ -42,6 +47,7 @@ internal data class PlaybackRemoteConfig(
             multiVideoModelPath = DEFAULT_MULTI_PATH,
             videoModelPath = DEFAULT_SINGLE_PATH,
             showErrorDetail = true,
+            webHost = DEFAULT_WEB_HOST,
         )
 
         /** 解析远端 JSON；不是合法 JSON 或缺 config_version 时返回 null，调用方保留旧配置。 */
@@ -61,6 +67,7 @@ internal data class PlaybackRemoteConfig(
                 multiVideoModelPath = text(endpoints, "multi_video_model"),
                 videoModelPath = text(endpoints, "video_model"),
                 showErrorDetail = log?.optBoolean("show_error_detail", true) ?: true,
+                webHost = parseWebHost(root.optJSONObject("web")),
             )
         }
 
@@ -83,6 +90,16 @@ internal data class PlaybackRemoteConfig(
         /** 只承认官方域名后缀：远程配置即使被改坏，也指不到第三方主机。 */
         private fun hostAllowed(host: String): Boolean =
             ALLOWED_HOST_SUFFIXES.any { suffix -> host == suffix || host.endsWith("." + suffix) }
+
+        /** web.host 缺失或不在官网后缀内时退回内置域名。 */
+        private fun parseWebHost(web: org.json.JSONObject?): String {
+            val host = web?.optString("host")?.trim()?.trimEnd('/').orEmpty()
+                .removePrefix("https://").removePrefix("http://")
+            return if (host.isEmpty() || !webHostAllowed(host)) DEFAULT_WEB_HOST else host
+        }
+
+        private fun webHostAllowed(host: String): Boolean =
+            ALLOWED_WEB_SUFFIXES.any { suffix -> host == suffix || host.endsWith("." + suffix) }
 
         private fun text(source: JSONObject?, key: String): String? {
             val value = source?.optString(key)?.trim().orEmpty()

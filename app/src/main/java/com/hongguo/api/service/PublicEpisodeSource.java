@@ -84,11 +84,11 @@ public final class PublicEpisodeSource {
         if (seriesId == null || vid == null || !ID.matcher(seriesId).matches() || !ID.matcher(vid).matches()) {
             throw invalid();
         }
-        Request page = new Request.Builder().url(WebSource.SITE_ORIGIN + "/player/" + seriesId + "/" + vid)
+        Request page = new Request.Builder().url(WebSource.SITE_ORIGIN() + "/player/" + seriesId + "/" + vid)
                 .header("Accept", "text/html").build();
         String html = load(page, PAGE_BYTES, deadlineNanos, transport);
         Stream.VideoTrack track = pageTrack(html, seriesId, vid);
-        Request model = new Request.Builder().url(WebSource.SITE_ORIGIN + "/api/video/protected/fallback-play-info")
+        Request model = new Request.Builder().url(WebSource.SITE_ORIGIN() + "/api/video/protected/fallback-play-info")
                 .header("Accept", "application/json")
                 .post(RequestBody.create(Json.stringify(Collections.singletonMap("item_id", vid)), JSON)).build();
         track.url = mediaUrl(load(model, MODEL_BYTES, deadlineNanos, transport), System.currentTimeMillis() / 1000.0);

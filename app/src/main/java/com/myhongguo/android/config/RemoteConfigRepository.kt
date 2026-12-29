@@ -4,6 +4,7 @@ package com.myhongguo.android.config
 import android.content.Context
 import com.hongguo.api.playback.AndroidPlaybackProfile
 import com.hongguo.api.service.AppSource
+import com.hongguo.api.service.WebSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,6 +15,7 @@ import okhttp3.Request
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -34,17 +36,30 @@ internal object RemoteConfigRepository {
 
     private const val HTTP_TIMEOUT_SECONDS = 8L
 
+    /** 线路测速只给 3 秒，和「检查更新」的线路探测保持一致。 */
+    private const val PROBE_TIMEOUT_MS = 3_000L
+    private const val PROBE_TTL_MS = 60_000L
+
     /** 配置文件固定在仓库根目录；换仓库只改这三个常量。 */
     private const val OWNER = "478821567"
     private const val REPO = "Qingyun"
     private const val BRANCH = "main"
     private const val CONFIG_PATH = "remote-config.json"
 
-    /** 多源探测顺序：先 CDN，再 raw.githubusercontent，任一成功即停。 */
-    private val sources = listOf(
-        "https://cdn.jsdelivr.net/gh/$OWNER/$REPO@$BRANCH/$CONFIG_PATH",
-        "https://raw.githubusercontent.com/$OWNER/$REPO/$BRANCH/$CONFIG_PATH",
+    /**
+     * 配置线路池，和「检查更新」保持一致：加速线路 2、GitHub 直连、加速线路 1。
+     * 先并发测速，再按快慢依次尝试，任一成功即停。
+     */
+    private val configLines = listOf(
+        ConfigLine("加速线路 2", "https://gh.monlor.com/"),
+        ConfigLine("GitHub 直连", ""),
+        ConfigLine("加速线路 1", "https://gh-proxy.com/"),
     )
+
+    private data class ConfigLine(val label: String, val prefix: String) {
+        fun url(owner: String, repo: String, branch: String, path: String): String =
+            prefix + "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/" + path
+    }
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -119,10 +134,12 @@ internal object RemoteConfigRepository {
         lastFetchedAt = prefs.getLong(KEY_FETCHED_AT, 0L)
         lastSource = prefs.getString(KEY_LAST_SOURCE, null) ?: "内置默认值"
         lastError = prefs.getString(KEY_LAST_ERROR, null)
-        val cached = prefs.getString(KEY_JSON, null) ?: return
-        val parsed = PlaybackRemoteConfig.parse(cached) ?: return
-        active = parsed
-        applyToEngine(parsed)
+        val cached = prefs.getString(KEY_JSON, null)
+        val parsed = cached?.let { PlaybackRemoteConfig.parse(it) }
+        if (parsed != null) active = parsed
+        // 首装没有缓存时也要套用一次：跟随官方版号的逻辑挂在 applyToEngine 上，
+        // 否则开关显示为开、协议版号却仍停在内置默认值。
+        applyToEngine(active)
     }
 
     /**
@@ -135,8 +152,9 @@ internal object RemoteConfigRepository {
             return "距上次刷新不足 30 分钟"
         }
         val problems = ArrayList<String>()
-        val hit = sources.firstNotNullOfOrNull { url ->
-            val name = if (url.contains("jsdelivr")) "CDN" else "GitHub"
+        val hit = orderedLines().firstNotNullOfOrNull { line ->
+            val name = line.label
+            val url = line.url(OWNER, REPO, BRANCH, CONFIG_PATH)
             val raw = runCatching {
                 val request = Request.Builder().url(url).header("Cache-Control", "no-cache").build()
                 client.newCall(request).execute().use { response ->
@@ -188,6 +206,7 @@ internal object RemoteConfigRepository {
         AppSource.refreshIdentityConstants()
         AppSource.applyRemoteHosts(config.hostList)
         AppSource.applyRemoteEndpoints(config.multiVideoModelPath, config.videoModelPath)
+        WebSource.applyRemoteOrigin(config.webHost)
     }
 
     /**
@@ -212,4 +231,57 @@ internal object RemoteConfigRepository {
         val resolved = code ?: return null
         return resolved to (name ?: resolved)
     }
+
+    /**
+     * 线路排序：三条线路并发测首字节，按快慢排序，60 秒内复用探测结果。
+     * 探测失败或超时的线路排到最后，但仍保留为后备，不会因此少一条可用线路。
+     */
+    private fun orderedLines(): List<ConfigLine> {
+        val now = System.currentTimeMillis()
+        lastProbe?.let { if (now - it.at <= PROBE_TTL_MS) return it.order }
+        val latency = ConcurrentHashMap<ConfigLine, Long>()
+        val workers = configLines.map { line ->
+            Thread({
+                latency[line] = probe(line.url(OWNER, REPO, BRANCH, CONFIG_PATH))
+            }, "config-probe").apply {
+                isDaemon = true
+                start()
+            }
+        }
+        val deadline = System.currentTimeMillis() + PROBE_TIMEOUT_MS + 1_000L
+        for (worker in workers) {
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining > 0) worker.join(remaining)
+        }
+        val order = configLines.sortedBy { latency[it] ?: Long.MAX_VALUE }
+        lastProbe = Probed(order, now)
+        return order
+    }
+
+    /** 只取 1 个字节测速，避免为了排序把整份配置拉两遍。 */
+    private fun probe(url: String): Long {
+        val started = System.nanoTime()
+        return runCatching {
+            val request = Request.Builder()
+                .url(url)
+                .header("Range", "bytes=0-0")
+                .header("Cache-Control", "no-cache")
+                .build()
+            probeClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return Long.MAX_VALUE
+                response.body?.byteStream()?.read()
+                (System.nanoTime() - started) / 1_000_000L
+            }
+        }.getOrDefault(Long.MAX_VALUE)
+    }
+
+    private data class Probed(val order: List<ConfigLine>, val at: Long)
+
+    @Volatile
+    private var lastProbe: Probed? = null
+
+    private val probeClient = OkHttpClient.Builder()
+        .connectTimeout(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .readTimeout(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        .build()
 }

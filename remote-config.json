@@ -2,7 +2,7 @@
   "_comment_1": "改完这份文件直接 Commit，手机 App 打开「关于软件 → 远程配置 → 立即刷新」即可生效，不用重新打包 APK。",
   "_comment_2": "config_version 每次改动必须 +1，App 只接受比本地新的版本，写小了不生效。",
   "_comment_3": "带 _comment/_desc 的字段程序一律忽略，随便写。",
-  "config_version": 1,
+  "config_version": 2,
   "identity": {
     "ua_version_code": 75232,
     "ua_version_name": "7.5.2.32",
@@ -28,6 +28,10 @@
     "multi_video_model": "/novel/player/multi_video_model/v1/",
     "video_model": "/novel/player/video_model/v1/",
     "_desc_endpoints": "故障三：接口路径或版本号变了，只改 path，不要动别的。必须以 / 开头、以 / 结尾。"
+  },
+  "web": {
+    "host": "hongguoduanju.com",
+    "_desc_web": "故障四：网页线路（播放线路「网页」和官网登录）域名变更时改这里，只接受 hongguoduanju.com 后缀。"
   },
   "log": {
     "show_error_detail": true,
