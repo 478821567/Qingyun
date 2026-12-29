@@ -26,6 +26,9 @@ internal data class PlaybackRemoteConfig(
         /** APK 内置备用源，与改造前硬编码值保持一致。 */
         const val DEFAULT_HOST_RETRY = "api5-normal-hl.fqnovel.com"
 
+        /** 与 AppSource.API_DOMAINS 同口径，配置里的主机必须落在这些后缀下。 */
+        private val ALLOWED_HOST_SUFFIXES = listOf("fqnovel.com", "snssdk.com")
+
         private const val DEFAULT_MULTI_PATH = "/novel/player/multi_video_model/v1/"
         private const val DEFAULT_SINGLE_PATH = "/novel/player/video_model/v1/"
 
@@ -67,7 +70,7 @@ internal data class PlaybackRemoteConfig(
             val entries = (0 until array.length()).mapNotNull { index ->
                 val item = array.optJSONObject(index)
                 val host = item?.optString("host")?.trim().orEmpty()
-                if (item == null || host.isEmpty()) {
+                if (item == null || host.isEmpty() || !hostAllowed(host)) {
                     null
                 } else {
                     Triple(host, item.optInt("priority", 100), item.optBoolean("enabled", true))
@@ -76,6 +79,10 @@ internal data class PlaybackRemoteConfig(
             val ordered = entries.filter { it.third }.sortedBy { it.second }.map { it.first }
             return ordered.ifEmpty { BUILT_IN.hostList }
         }
+
+        /** 只承认官方域名后缀：远程配置即使被改坏，也指不到第三方主机。 */
+        private fun hostAllowed(host: String): Boolean =
+            ALLOWED_HOST_SUFFIXES.any { suffix -> host == suffix || host.endsWith("." + suffix) }
 
         private fun text(source: JSONObject?, key: String): String? {
             val value = source?.optString(key)?.trim().orEmpty()
