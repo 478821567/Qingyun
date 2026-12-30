@@ -16,9 +16,9 @@ name: 更新源码
 # 已同步到的正式版本号记录在 .github/upstream-version.txt，由本工作流自动维护。
 
 on:
-  # 每天北京时间 09:17 跑一次：上游出了新的正式版本才同步 api 并触发构建，没新版直接跳过。
+  # 每天北京时间 01:17 跑一次：上游出了新的正式版本才同步 api 并触发构建，没新版直接跳过。
   schedule:
-    - cron: "17 1 * * *"
+    - cron: "17 17 * * *"
   workflow_dispatch:
     inputs:
       force_sync:
