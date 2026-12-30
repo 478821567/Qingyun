@@ -149,9 +149,9 @@ internal class Signer(
     // medusa 内嵌的设备身份必须与 query 中的注册身份一致（服务端核对 medusa 明文里的
     // device_id 与请求参数）；identity 为空时沿用构造时的静态占位身份。
     /**
-     * 只在「调用方完全没有传身份」时上报一次：这时签名用的是 [VendorConstants.device] 里那份
+     * 只在「调用方完全没有传身份」时上报一次：这时签名用的是 VendorConstants.device 里那份
      * 共享静态 iid/device_id，服务端会把本机与其它装机当成同一台设备。协议层不依赖 Android
-     * 日志，事实通过 [placeholderIdentityWarning] 交给应用层记录，行为保持不变。
+     * 日志，事实通过 placeholderIdentityWarning 交给应用层记录，行为保持不变。
      */
     private fun warnPlaceholderIdentity() {
         if (!placeholderWarned.compareAndSet(false, true)) return
