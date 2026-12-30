@@ -49,6 +49,18 @@ require "$API_DIR/playback/Signer.kt" "placeholderIdentityWarning" "M10 签名�
 # P1 service/PublicEpisodeSource.java：官网游客解析入口必须对壳层可见，否则得在 api 之外再冻一份副本。
 require "$API_DIR/service/PublicEpisodeSource.java" "public static Stream.VideoTrack fetch(String seriesId, String vid, long deadlineNanos)" "P1 官网入口可见性"
 
+# P2 本地定制文件：远程配置要能改版号 / 主机 / 接口路径 / 网页域名，
+# 全靠下面这几个入口方法。它们被上游覆盖冲掉时壳层有 7 处引用直接编译失败，
+# 所以逐个断言，缺任何一个都停在提交之前，main 保持可用。
+require "$API_DIR/service/WebSource.java" "public static void applyRemoteOrigin(String rawHost)" "P2 网页域名可配置"
+require "$API_DIR/service/WebSource.java" "static String SITE_ORIGIN()" "P2 网页域名取值入口"
+require "$API_DIR/service/AppSource.java" "public static void applyRemoteHosts(List<String> hosts)" "P2 接口主机可配置"
+require "$API_DIR/service/AppSource.java" "public static void applyRemoteEndpoints(String multiVideoModel, String videoModel)" "P2 接口路径可配置"
+require "$API_DIR/service/AppSource.java" "public static void refreshIdentityConstants()" "P2 版号刷新入口"
+require "$API_DIR/playback/AndroidPlaybackProfile.java" "public static void applyVersionOverride(String code, String name)" "P2 版号可覆盖"
+require "$API_DIR/playback/VendorConstants.kt" "get() = AndroidPlaybackProfile.USER_AGENT" "P2 UA 跟随版号"
+require "$API_DIR/service/PublicEpisodeSource.java" "WebSource.SITE_ORIGIN()" "P2 官网入口走可配域名"
+
 if [ "$FAILED" -ne 0 ]; then
   echo "::error::上游 api 补丁校验未通过，本次同步已终止，main 未被改动。"
   exit 1

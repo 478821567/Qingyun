@@ -1,4 +1,31 @@
 #!/usr/bin/env bash
+# P0 本地定制保护：必须在打补丁之前执行。
+#
+# 远程配置能改「版号 / 接口主机 / 接口路径 / 网页域名」，靠的是下面 5 个 api 文件里的
+# 入口方法（AppSource.applyRemoteHosts / WebSource.applyRemoteOrigin /
+# AndroidPlaybackProfile.applyVersionOverride / VendorConstants 的 UA getter）。
+# 上游整目录覆盖会把这些方法冲掉，而壳层有 7 处引用它们 —— 结果就是同步成功了、
+# APK 构建却编译失败。这里在覆盖之后立刻回滚成 HEAD 版本：
+# 这 5 个文件的改动一律以本地定制为准，上游对它们的变更需要人工核对后再合入。
+KEEP_LOCAL_FILES=(
+  "service/AppSource.java"
+  "service/WebSource.java"
+  "service/PublicEpisodeSource.java"
+  "playback/AndroidPlaybackProfile.java"
+  "playback/VendorConstants.kt"
+)
+API_DIR="${1:-app/src/main/java/com/hongguo/api}"
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+for keep_file in "${KEEP_LOCAL_FILES[@]}"; do
+  if git -C "$REPO_ROOT" cat-file -e "HEAD:${API_DIR}/${keep_file}" 2>/dev/null; then
+    git -C "$REPO_ROOT" checkout HEAD -- "${API_DIR}/${keep_file}"
+    echo "保留本地定制：${keep_file}"
+  else
+    echo "::error::本地定制文件在 HEAD 中不存在：${keep_file}，同步终止。" >&2
+    exit 1
+  fi
+done
+
 # 上游 api 补丁注入（H2 响应截断 / H3 JSON 递归深度 / M10 签名占位身份 / P1 官网入口可见性）
 #
 # 背景：线路 1（OOIUA）的 api 目录每天被 sync-upstream-api.yml 用上游文件整目录覆盖，
