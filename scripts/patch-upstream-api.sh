@@ -170,11 +170,7 @@ SIGNER_DECL_NEW = '''    companion object {
         fun encode(values: Map<String, String>) =
 '''
 
-SIGNER_WARN_OLD = '''    private fun deviceProto(identity: Map<String, String>? = null) =
-        SignerCodec.deviceProto(identity ?: device, processNonce, processStarted)
-'''
-
-SIGNER_WARN_NEW = '''    /**
+SIGNER_WARN_BODY = '''    /**
      * 只在「调用方完全没有传身份」时上报一次：这时签名用的是 VendorConstants.device 里那份
      * 共享静态 iid/device_id，服务端会把本机与其它装机当成同一台设备。协议层不依赖 Android
      * 日志，事实通过 placeholderIdentityWarning 交给应用层记录，行为保持不变。
@@ -187,9 +183,19 @@ SIGNER_WARN_NEW = '''    /**
         )
     }
 
-    private fun deviceProto(identity: Map<String, String>? = null) =
+'''
+
+# deviceProto 有两种形态：上游原版是内联实现（声明后紧跟 proto( 调用），本地手工拆分过的
+# 才是委托给 SignerCodec。工作流每次同步拿到的都是上游原版，只认拆分形态会让 M10 永远注入
+# 不进去，verify 直接红灯，所以两种形态各准备一份锚点。
+SIGNER_WARN_SPLIT_OLD = '''    private fun deviceProto(identity: Map<String, String>? = null) =
         SignerCodec.deviceProto(identity ?: device, processNonce, processStarted)
 '''
+
+SIGNER_WARN_RAW_OLD = '''    private fun deviceProto(identity: Map<String, String>? = null) =
+        proto(
+'''
+
 
 SIGNER_MEDUSA_OLD = '''    fun medusa(url: String, body: ByteArray?, ts: Int, identity: Map<String, String>? = null): String {
         if (mobileV5) return medusaV5(url, body, ts, identity ?: device)
@@ -200,11 +206,13 @@ SIGNER_MEDUSA_NEW = '''    fun medusa(url: String, body: ByteArray?, ts: Int, id
         if (mobileV5) return medusaV5(url, body, ts, identity ?: device)
 '''
 
-SIGNER_PATCHES = [
-    (SIGNER_DECL_OLD, SIGNER_DECL_NEW),
-    (SIGNER_WARN_OLD, SIGNER_WARN_NEW),
-    (SIGNER_MEDUSA_OLD, SIGNER_MEDUSA_NEW),
-]
+def signer_patches(text: str) -> list:
+    decl_old = SIGNER_WARN_SPLIT_OLD if SIGNER_WARN_SPLIT_OLD in text else SIGNER_WARN_RAW_OLD
+    return [
+        (SIGNER_DECL_OLD, SIGNER_DECL_NEW),
+        (decl_old, SIGNER_WARN_BODY + decl_old),
+        (SIGNER_MEDUSA_OLD, SIGNER_MEDUSA_NEW),
+    ]
 
 
 def patch_signer(api_dir: pathlib.Path) -> None:
@@ -216,17 +224,18 @@ def patch_signer(api_dir: pathlib.Path) -> None:
     if "placeholderIdentityWarning" in text:
         print(f"{path.name}：M10 已注入，跳过")
         return
-    missing = [old for old, _ in SIGNER_PATCHES if text.count(old) != 1]
+    patches = signer_patches(text)
+    missing = [old for old, _ in patches if text.count(old) != 1]
     if missing:
         print(f"::warning::{path.name}：M10 有 {len(missing)} 处锚点未唯一命中，"
               "上游实现可能已变，本次不做改动，请人工确认签名入口。")
         for old in missing:
             print(f"  未命中：{old.strip().splitlines()[0]}")
         return
-    for old, new in SIGNER_PATCHES:
+    for old, new in patches:
         text = text.replace(old, new, 1)
     write_text(path, text)
-    print(f"{path.name}：已注入 M10 占位身份告警（{len(SIGNER_PATCHES)} 处）")
+    print(f"{path.name}：已注入 M10 占位身份告警（{len(patches)} 处）")
 
 
 OFFICIAL_DECL_OLD = (
