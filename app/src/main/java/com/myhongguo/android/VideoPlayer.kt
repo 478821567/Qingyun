@@ -602,10 +602,20 @@ internal fun rememberVideoPlayback(
                     slots.wasInBackground = true
                     val active = player
                     val current = model.state.value
+                    val slotRequest = slots.current?.video?.requestId
+                    val currentRequest = current.video?.requestId
                     val changingEpisode = current.playerOpen && current.resumePlayWhenReady &&
-                        (current.preparing || current.video?.let { it.requestId != slots.current?.video?.requestId } == true)
+                        (current.preparing || current.video?.let { it.requestId != slotRequest } == true)
+                    // 用户暂停后切后台：播放器与媒体会话都保留，锁屏 / 超级岛停在「已暂停」，并可从这里直接继续播放。
+                    val pausedReady = if (active != null) {
+                        val sameEpisode = current.playerOpen && current.resumePlayWhenReady &&
+                            currentRequest != null && currentRequest == slotRequest
+                        val settled = active.playerError == null && active.playbackState == Player.STATE_READY
+                        sameEpisode && settled && !active.playWhenReady && !slots.gestureHold
+                    } else false
                     val keepPlaying = latestKeepAlive.value && active != null &&
-                        ((active.playWhenReady || slots.gestureHold) && active.playbackState != Player.STATE_ENDED || changingEpisode)
+                        ((active.playWhenReady || slots.gestureHold) && active.playbackState != Player.STATE_ENDED ||
+                            changingEpisode || pausedReady)
                     if (!keepPlaying) releasePlayer()
                 }
                 else -> Unit

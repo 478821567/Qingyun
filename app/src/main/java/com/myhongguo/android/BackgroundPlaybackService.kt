@@ -334,6 +334,8 @@ class BackgroundPlaybackService : Service() {
                 hasPrev,
                 hasNext,
             )
+            // 重新开始播放说明用户已经离开了「停止」状态，恢复暂停会话的资格。
+            if (status.playing) dismissedByUser = false
             if (durationMs > 0) progressDurationMs = durationMs
             progressPositionMs = positionMs.coerceAtLeast(0L)
             progressSpeed = if (speed > 0f) speed else 1f
@@ -360,6 +362,8 @@ class BackgroundPlaybackService : Service() {
         @Volatile private var lastSyncAtMs = 0L
 
         @Volatile private var networkWaiting = false
+
+        @Volatile private var dismissedByUser = false
 
         @Volatile private var waitingTitle: String? = null
 
@@ -399,6 +403,17 @@ class BackgroundPlaybackService : Service() {
             stopHandler.removeCallbacks(stopRunnable)
             stopHandler.postDelayed(stopRunnable, 5_000L)
         }
+
+        /**
+         * 用户在通知 / 锁屏点了「停止」：随后的暂停事件不得再把暂停通知重新拉起来。
+         * 重新开始播放（sync playing = true）时自动解除。
+         */
+        fun stopByUser() {
+            dismissedByUser = true
+            stop()
+        }
+
+        fun isDismissedByUser(): Boolean = dismissedByUser
 
         /** Pushed about once per second by the player screen so the system progress bar keeps advancing. */
         fun updateProgress(positionMs: Long, durationMs: Long, speed: Float = 1f) {

@@ -287,7 +287,7 @@ internal fun SyncEpisodeBackgroundPlayback(
             override fun onStopBackground() {
                 if (model.state.value.preparing) model.cancelPreparation()
                 latestPlayback.player?.pause()
-                BackgroundPlaybackService.stop()
+                BackgroundPlaybackService.stopByUser()
             }
         })
         onDispose {
@@ -376,9 +376,14 @@ internal fun SyncEpisodeBackgroundPlayback(
                 (foreground && latestHoldingForSwipe && latestPlayback.playWhenReady)
             val playing = currentMedia && requestedPlaying && player != null && player.playerError == null &&
                 (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
-            val pausedInBackground = !foreground && currentMedia && !requestedPlaying &&
-                notifiedSeriesId == detail.id && player?.playbackState == Player.STATE_READY
-            if (playing || pausedInBackground) {
+            // 已暂停且当前媒体就绪：前台立刻把「已暂停」写进媒体会话（暂停态速度 0，系统不再外推进度），
+            // 退到后台沿用同一会话，锁屏 / 超级岛就能停在暂停态而不是继续按「播放中」跑到尾。
+            // 定时关闭会把 resumePlayWhenReady 置 false，那种情况不保留暂停会话，仍按原逻辑停掉服务。
+            val pausedMedia = currentMedia && !requestedPlaying && current.resumePlayWhenReady
+            val pausedReady = pausedMedia && player?.playerError == null && player?.playbackState == Player.STATE_READY
+            val pausedSession = pausedReady && !BackgroundPlaybackService.isDismissedByUser() &&
+                (foreground || notifiedSeriesId == detail.id)
+            if (playing || pausedSession) {
                 notifiedSeriesId = detail.id
                 val sleepLabel = current.settings.sleepTimer.badgeText?.let { " · 定时 $it" }.orEmpty()
                 BackgroundPlaybackService.sync(
